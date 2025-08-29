@@ -1,5 +1,5 @@
 # services/crm-core-service/main.py
-# VERSIONE AGGIORNATA CON LE NUOVE API PER I CONTATTI
+# VERSIONE AGGIORNATA POST-REFACTORING VERSIONE 2.0 (EVO BI)
 
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
@@ -10,13 +10,13 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from pydantic import BaseModel, EmailStr
 
-# Importiamo TUTTI i nuovi modelli da Prisma
+# Importiamo i modelli necessari
 from prisma import Prisma
-from prisma.models import Contact, Interaction, Lead, Order, Proposal, User, Visit
-from prisma.errors import UniqueViolationError # Importiamo l'errore per gestirlo
+from prisma.models import User, Contact
+from prisma.errors import UniqueViolationError
 
 # --- Configurazione ---
-app = FastAPI(title="Nexus CRM Core API - v2")
+app = FastAPI(title="Nexus CRM Core API - v3.2 (Soft-Delete Ready)")
 prisma = Prisma(auto_register=True)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -43,24 +43,28 @@ class UserOut(BaseModel):
     id: str
     email: EmailStr
 
-# +++ NUOVI MODELLI PYDANTIC PER I CONTATTI +++
-class ContactCreate(BaseModel):
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+
+class ContactBase(BaseModel):
     firstName: str
     lastName: str
     email: EmailStr
     phone: str | None = None
     company: str | None = None
 
-class ContactOut(BaseModel):
+class ContactCreate(ContactBase):
+    pass
+
+class ContactUpdate(ContactBase):
+    pass
+
+class ContactOut(ContactBase):
     id: str
-    firstName: str
-    lastName: str
-    email: EmailStr
-    phone: str | None = None
-    company: str | None = None
     ownerId: str
 
-# --- Funzioni di Utilità (Hashing e Token) ---
+# --- Funzioni di Utilità e Sicurezza ---
 def hash_password(password: str):
     return pwd_context.hash(password)
 
@@ -74,7 +78,6 @@ def create_access_token(data: dict):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
-# --- Dipendenza di Sicurezza ---
 async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -89,7 +92,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Use
     except JWTError:
         raise credentials_exception
     
-    user = await User.prisma().find_unique(where={"email": email})
+    user = await User.prisma().find_unique(where={"email": email, "deletedAt": None}) # Aggiunto controllo soft-delete
     if user is None:
         raise credentials_exception
     return user
@@ -99,86 +102,85 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Use
 
 @app.get("/", tags=["Status"])
 def read_root():
-    return {"status": "Nexus CRM Core Service v2 is running"}
+    return {"status": "Nexus CRM Core Service v3.2 is running"}
 
 # --- Autenticazione ---
-
-class UserCreate(BaseModel):
-    email: EmailStr
-    password: str
-
 @app.post("/auth/register", status_code=status.HTTP_201_CREATED, response_model=UserOut, tags=["Authentication"])
 async def register_user(user_data: UserCreate):
     existing_user = await User.prisma().find_unique(where={"email": user_data.email})
     if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Un utente con questa email esiste già.",
-        )
-
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Un utente con questa email esiste già.")
     hashed_password = hash_password(user_data.password)
-    new_user = await User.prisma().create(
-        data={"email": user_data.email, "password": hashed_password}
-    )
+    new_user = await User.prisma().create(data={"email": user_data.email, "password": hashed_password})
     return new_user
 
 @app.post("/auth/login", tags=["Authentication"])
 async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
-    user = await User.prisma().find_unique(where={"email": form_data.username})
+    user = await User.prisma().find_first(where={"email": form_data.username, "deletedAt": None}) # Aggiunto controllo soft-delete
     if not user or not verify_password(form_data.password, user.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email o password non corretti",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email o password non corretti", headers={"WWW-Authenticate": "Bearer"})
     access_token = create_access_token(data={"sub": user.email})
     return {"access_token": access_token, "token_type": "bearer"}
 
 @app.get("/users/me", response_model=UserOut, tags=["Users"])
 async def read_users_me(current_user: Annotated[User, Depends(get_current_user)]):
-    """Restituisce i dati dell'utente attualmente autenticato."""
     return current_user
 
-# +++ NUOVE API RICOSTRUITE PER I CONTATTI +++
+# --- API CRUD CON LOGICA SOFT-DELETE PER I CONTATTI ---
 
-@app.post(
-    "/contacts",
-    response_model=ContactOut,
-    tags=["Contacts"],
-    status_code=status.HTTP_201_CREATED,
-)
-async def create_contact(
-    contact_data: ContactCreate,
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """
-    Crea un nuovo contatto per l'utente autenticato.
-    Gestisce l'errore nel caso in cui l'email del contatto esista già.
-    """
+@app.post("/contacts", response_model=ContactOut, tags=["Contacts"], status_code=status.HTTP_201_CREATED)
+async def create_contact(contact_data: ContactCreate, current_user: Annotated[User, Depends(get_current_user)]):
     try:
         new_contact = await Contact.prisma().create(
-            data={
-                "firstName": contact_data.firstName,
-                "lastName": contact_data.lastName,
-                "email": contact_data.email,
-                "phone": contact_data.phone,
-                "company": contact_data.company,
-                "ownerId": current_user.id,
-            }
+            data={**contact_data.dict(), "ownerId": current_user.id}
         )
         return new_contact
     except UniqueViolationError:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Un contatto con l'email '{contact_data.email}' esiste già.",
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Un contatto con l'email '{contact_data.email}' esiste già.")
 
 @app.get("/contacts", response_model=list[ContactOut], tags=["Contacts"])
-async def get_contacts_for_current_user(
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    """
-    Restituisce la lista dei contatti che appartengono all'utente autenticato.
-    """
-    contacts = await Contact.prisma().find_many(where={"ownerId": current_user.id})
-    return contacts
+async def get_my_contacts(current_user: Annotated[User, Depends(get_current_user)]):
+    """Restituisce la lista dei contatti ATTIVI che appartengono all'utente autenticato."""
+    return await Contact.prisma().find_many(where={"ownerId": current_user.id, "deletedAt": None})
+
+@app.get("/contacts/{contact_id}", response_model=ContactOut, tags=["Contacts"])
+async def get_contact_by_id(contact_id: str, current_user: Annotated[User, Depends(get_current_user)]):
+    """Restituisce un singolo contatto ATTIVO per ID, solo se appartiene all'utente."""
+    contact = await Contact.prisma().find_first(where={"id": contact_id, "ownerId": current_user.id, "deletedAt": None})
+    if contact is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contatto non trovato o non autorizzato.")
+    return contact
+
+@app.put("/contacts/{contact_id}", response_model=ContactOut, tags=["Contacts"])
+async def update_contact(contact_id: str, contact_data: ContactUpdate, current_user: Annotated[User, Depends(get_current_user)]):
+    """Aggiorna un contatto ATTIVO, solo se appartiene all'utente."""
+    contact_to_update = await Contact.prisma().find_first(
+        where={"id": contact_id, "ownerId": current_user.id, "deletedAt": None}
+    )
+    if not contact_to_update:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contatto non trovato o non autorizzato.")
+    try:
+        updated_contact = await Contact.prisma().update(
+            where={"id": contact_id},
+            data=contact_data.dict()
+        )
+        return updated_contact
+    except UniqueViolationError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Un altro contatto con l'email '{contact_data.email}' esiste già.")
+
+# +++ NUOVA LOGICA PER DELETE (SOFT-DELETE) +++
+@app.delete("/contacts/{contact_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Contacts"])
+async def delete_contact(contact_id: str, current_user: Annotated[User, Depends(get_current_user)]):
+    """Archivia un contatto (soft-delete), solo se appartiene all'utente."""
+    contact_to_delete = await Contact.prisma().find_first(
+        where={"id": contact_id, "ownerId": current_user.id, "deletedAt": None}
+    )
+    if not contact_to_delete:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contatto non trovato o non autorizzato.")
+
+    # Invece di cancellare, impostiamo il campo deletedAt
+    await Contact.prisma().update(
+        where={"id": contact_id},
+        data={"deletedAt": datetime.now(timezone.utc)}
+    )
+    return None
