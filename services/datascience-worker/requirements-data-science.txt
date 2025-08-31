@@ -1,0 +1,22 @@
+# Core Libraries
+pandas
+numpy
+PyYAML
+
+# Statistical Analysis
+scipy
+statsmodels
+
+# Data Visualization
+matplotlib
+seaborn
+
+# Database Connector
+sqlalchemy
+psycopg2-binary
+
+# Excel File Reading
+openpyxl
+
+# Fuzzy String Matching
+thefuzz

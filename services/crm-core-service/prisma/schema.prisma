@@ -1,4 +1,5 @@
 // services/crm-core-service/prisma/schema.prisma
+// VERSIONE 2.1 (EVO BI + Prodotti Normalizzati)
 
 generator client {
   provider = "prisma-client-py"
@@ -9,17 +10,21 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// --- ENTITÀ PRINCIPALI ---
+// --- ENTITÀ CORE ---
 
 model User {
   id           String        @id @default(cuid())
   email        String        @unique
   password     String
+  
   contacts     Contact[]
   leads        Lead[]
   orders       Order[]
   visits       Visit[]
+  proposals    Proposal[]
   interactions Interaction[]
+
+  deletedAt    DateTime?
 }
 
 model Contact {
@@ -29,8 +34,10 @@ model Contact {
   email                String        @unique
   phone                String?
   company              String?
+  
   ownerId              String
   owner                User          @relation(fields: [ownerId], references: [id])
+  
   leads                Lead[]
   orders               Order[]
   visits               Visit[]
@@ -38,9 +45,29 @@ model Contact {
   
   newsletterSubscribed Boolean       @default(false)
   whatsappOptIn        Boolean       @default(false)
+
+  deletedAt            DateTime?
 }
 
-// --- FLUSSO PUSH (SALES PIPELINE) ---
+// +++ MODELLO PRODUCT AGGIORNATO +++
+model Product {
+  // product_uuid è la Primary Key (PK) e proviene dal file CSV (colonna "Codice_Attualizzato").
+  product_uuid  String      @id
+  
+  // Campi dall'anagrafica prodotti
+  nome_prodotto String
+  categoria     String?
+  classe_prodotto String?
+  note          String?
+
+  // Relazione con le righe d'ordine
+  orderLines  OrderLine[]
+
+  // Soft Delete
+  deletedAt   DateTime?
+}
+
+// --- FLUSSO PUSH E PULL ---
 
 model Lead {
   id           String        @id @default(cuid())
@@ -48,77 +75,115 @@ model Lead {
   status       LeadStatus    @default(NEW)
   value        Float?
   source       String?
+  
   ownerId      String
   owner        User          @relation(fields: [ownerId], references: [id])
+  
   contactId    String
   contact      Contact       @relation(fields: [contactId], references: [id])
+  
   proposals    Proposal[]
   interactions Interaction[]
   generatedOrder Order?
+
+  deletedAt      DateTime?
 }
 
 model Proposal {
-  id           String        @id @default(cuid())
+  id           String         @id @default(cuid())
   version      Int
   status       ProposalStatus @default(DRAFT)
   value        Float
   filePath     String?
   sentDate     DateTime?
   expiresDate  DateTime?
-  leadId       String
-  lead         Lead          @relation(fields: [leadId], references: [id])
-}
+  
+  ownerId      String
+  owner        User           @relation(fields: [ownerId], references: [id])
 
-// --- FLUSSO PULL (E CONVERGENZA) ---
+  leadId       String
+  lead         Lead           @relation(fields: [leadId], references: [id])
+
+  deletedAt    DateTime?
+}
 
 model Order {
-  id             String      @id @default(cuid())
-  orderDate      DateTime    @default(now())
-  status         OrderStatus @default(PENDING_APPROVAL)
-  totalValue     Float
-  source         OrderSource @default(MANUAL)
-  ownerId        String
-  owner          User        @relation(fields: [ownerId], references: [id])
-  contactId      String
-  contact        Contact     @relation(fields: [contactId], references: [id])
+  id                  String      @id @default(cuid())
+  orderDate           DateTime    @default(now())
+  status              OrderStatus @default(PENDING_APPROVAL)
+  totalValue          Float
+  source              OrderSource @default(MANUAL)
   
-  generatedFromLeadId String?  @unique
-  generatedFromLead   Lead?    @relation(fields: [generatedFromLeadId], references: [id])
+  ownerId             String
+  owner               User        @relation(fields: [ownerId], references: [id])
+  
+  contactId           String
+  contact             Contact     @relation(fields: [contactId], references: [id])
+  
+  generatedFromLeadId String?     @unique
+  generatedFromLead   Lead?       @relation(fields: [generatedFromLeadId], references: [id])
+  
+  lines               OrderLine[]
+
+  deletedAt           DateTime?
 }
 
-// --- ENTITÀ DI SUPPORTO E TRACCIAMENTO (Customer Journey) ---
+// +++ MODELLO ORDERLINE AGGIORNATO +++
+model OrderLine {
+  id         String  @id @default(cuid())
+  quantity   Int
+  unitPrice  Float
+  
+  orderId    String
+  order      Order   @relation(fields: [orderId], references: [id])
+  
+  // La Foreign Key (FK) ora è "product_uuid" e si collega al modello Product
+  product_uuid String
+  product      Product @relation(fields: [product_uuid], references: [product_uuid])
+}
+
+// --- ENTITÀ DI SUPPORTO ---
 
 model Visit {
-  id                 String        @id @default(cuid())
+  id                 String    @id @default(cuid())
   status             String
   visitDate          DateTime
   outcome            String?
   durationMinutes    Int?
   productsDiscussed  String?
   nextStep           String?
-  notes              String?       @db.Text
+  notes              String?   @db.Text
+  
   ownerId            String
-  owner              User          @relation(fields: [ownerId], references: [id])
+  owner              User      @relation(fields: [ownerId], references: [id])
+  
   contactId          String
-  contact            Contact       @relation(fields: [contactId], references: [id])
+  contact            Contact   @relation(fields: [contactId], references: [id])
+
+  deletedAt          DateTime?
 }
 
 model Interaction {
-  id          String    @id @default(cuid())
+  id          String        @id @default(cuid())
   type        InteractionType
-  date        DateTime  @default(now())
-  notes       String?   @db.Text
+  date        DateTime      @default(now())
+  notes       String?       @db.Text
   outcome     String?
   channel     String?
+  
   ownerId     String
-  owner       User      @relation(fields: [ownerId], references: [id])
+  owner       User          @relation(fields: [ownerId], references: [id])
+  
   contactId   String
-  contact     Contact   @relation(fields: [contactId], references: [id])
+  contact     Contact       @relation(fields: [contactId], references: [id])
+  
   leadId      String?
-  lead        Lead?     @relation(fields: [leadId], references: [id])
+  lead        Lead?         @relation(fields: [leadId], references: [id])
+
+  deletedAt   DateTime?
 }
 
-// --- ENUMS PER LA GRANULARITÀ ---
+// --- ENUMS ---
 
 enum LeadStatus {
   NEW
