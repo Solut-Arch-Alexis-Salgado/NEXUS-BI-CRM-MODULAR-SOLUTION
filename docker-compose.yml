@@ -1,7 +1,10 @@
+# docker-compose.yml
+# (Versione 2.1)
+
 services:
   db:
     image: postgres:15-alpine
-    container_name: nexus_db
+    container_name: db
     restart: always
     ports:
       - "5432:5432"
@@ -15,9 +18,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
   crm-core-service:
     build: ./services/crm-core-service
-    container_name: crm_core_api
+    container_name: crm-core-service
     restart: on-failure
     ports:
       - "8000:8000"
@@ -28,5 +32,22 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  datascience-worker:
+    build: ./services/datascience-worker
+    container_name: datascience-worker
+    restart: unless-stopped
+    tty: true
+    environment:
+      - DATABASE_URL=postgresql://postgres:mysecretpassword@db:5432/nexus_crm
+    volumes:
+      - ./services/datascience-worker:/app         # Mappa il codice dello script
+      - ./data_exports:/app/data_exports           # Mappa la cartella di output
+      - ./data_sources:/app/data_sources:ro        # Mappa la cartella di input (read-only)
+      - ./docs:/app/docs:ro                        # Mappa la cartella della documentazione (read-only)
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres_data:

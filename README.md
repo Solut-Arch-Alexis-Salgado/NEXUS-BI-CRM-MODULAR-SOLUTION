@@ -1,32 +1,39 @@
-# Nexus CRM – Modular CRM per PMI e Team
+# Nexus CRM – Piattaforma Modulare di Intelligence per le Vendite
 
-Sistema CRM modulare, flessibile e self-hosted, sviluppato per l’ottimizzazione delle attività di marketing, vendite e customer experience.
+Nexus CRM è un sistema CRM modulare, self-hosted e orientato ai dati, progettato per team di vendita e marketing. La sua architettura a microservizi e la pipeline di dati integrata lo rendono uno strumento potente per trasformare i dati grezzi in strategie di business efficaci.
 
-## 📦 Struttura del progetto
+##  Architektur
 
-- `src/`: codice backend e frontend (moduli e app)
-- `db/`: schema e script SQL
-- `docker/`: ambienti di deploy containerizzati
-- `docs/`: documentazione tecnica e funzionale
-- `monitoring/`: strumenti per health check e logging
+Il sistema è basato su un'architettura a microservizi containerizzata con Docker:
 
-## 🚀 Tecnologie principali
+* **`crm-core-service`**: Un'API robusta basata su FastAPI che gestisce tutte le operazioni del CRM (utenti, contatti, ordini, etc.) e interagisce con il database principale.
+* **`datascience-worker`**: Un servizio Python dedicato all'esecuzione di pipeline ETL (Extract, Transform, Load), analisi statistiche (VAP) e futuri task di Machine Learning. Opera in modo isolato per non impattare le performance dell'API principale.
+* **`db`**: Un database PostgreSQL che funge da "Single Source of Truth" per tutti i dati operativi e analitici.
 
-- Python / FastAPI
-- PostgreSQL
-- Supabase
-- Streamlit
-- Docker / Docker Compose
+## 🚀 Tecnologie Principali
 
-## 🔐 Requisiti minimi
+- **Backend API**: Python / FastAPI
+- **Data Processing**: Python / Pandas
+- **Database**: PostgreSQL + Prisma ORM
+- **Containerizzazione**: Docker / Docker Compose
 
-- Docker e Docker Compose installati
-- Python 3.10+
-- Git
+## 🛠️ Setup e Avvio Rapido
 
-## 🛠️ Setup rapido
+1.  **Clona il repository:**
+    ```bash
+    git clone [https://github.com/AlexMechis73/nexus-modular-crm.git](https://github.com/AlexMechis73/nexus-modular-crm.git)
+    cd nexus-modular-crm
+    ```
+
+2.  **Avvia i servizi:**
+    ```bash
+    docker-compose up --build -d
+    ```
+    Questo comando costruirà le immagini e avvierà tutti i container in background.
+
+## 🔬 Esecuzione della Pipeline Dati
+
+Per processare i file CSV sorgente (che devono trovarsi nella cartella `data_sources`) e generare gli output puliti, esegui il seguente comando:
 
 ```bash
-git clone https://github.com/AlexMechis73/nexus-modular-crm.git
-cd nexus-modular-crm
-docker-compose up --build
+docker-compose exec datascience-worker python scripts/run_etl.py

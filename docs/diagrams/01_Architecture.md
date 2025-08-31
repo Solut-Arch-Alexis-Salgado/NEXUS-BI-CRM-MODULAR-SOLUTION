@@ -1,28 +1,30 @@
-# Diagramma dell'Architettura di Sistema
+# Diagramma dell'Architettura di Sistema (v2)
+
 ```mermaid
 graph TD
     subgraph "Infrastruttura Cloud (Hetzner)"
         subgraph "Docker Environment"
             A["Frontend - SvelteKit"] -->|"API Calls (HTTPS)"| B{"NEXUS-CRM Core API (FastAPI)"};
             B --> C["Database (PostgreSQL)"];
-            B --> D["Microservizio Percorsi"];
+
+            DSW{"Data Science Worker"} -->|Legge da| C;
+            DSW -->|Scrive in| V2["Volume: data_exports"];
+            V1["Volume: data_sources"] -->|Legge da| DSW;
         end
     end
+
     subgraph "Punti di Contatto (Inputs)"
       U["Azione Agente (Push)"] --> B;
       P["Chiamata Cliente (Pull)"] --> B;
-      W["Ordine E-commerce (Pull)"] --> B;
     end
-    subgraph "Servizi Esterni (per Analisi)"
-        F["TSvapo E-commerce DB"]
-        G["Google Analytics"]
-        H["SerpBear"]
+
+    subgraph "Fonti Dati Esterne"
+        Ext1["File CSV (Anagrafiche, Storici)"] --> V1;
     end
-    subgraph "Data Analytics Layer (Futuro)"
-        J["Data Warehouse"]
+
+    subgraph "Output Analitici"
+        V2 --> R["Report Statistici & Grafici (.csv, .png)"];
     end
-    C -->|ETL| J;
-    F -->|ETL| J;
-    G -->|API| J;
-    H -->|API| J;
-````
+
+    style DSW fill:#f9f,stroke:#333,stroke-width:2px
+    

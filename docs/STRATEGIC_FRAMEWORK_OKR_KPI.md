@@ -1,27 +1,32 @@
-# 🧠 Mappatura Customer Journey ⇄ Moduli CRM Nexus
+# 🎯 Framework Strategico: OKR & KPI per NEXUS-CRM
 *Ultimo Aggiornamento: 26 agosto 2025*
 
-Questo documento mappa i touchpoint del Customer Journey (CJ) con le entità del database di NEXUS-CRM e definisce i KPI prioritari per la Fase 2.
+Questo documento definisce gli Obiettivi e i Risultati Chiave (OKR) che guidano lo sviluppo di NEXUS-CRM e gli Indicatori di Performance (KPI) che verranno visualizzati sulla dashboard per monitorare la salute del business.
 
 ---
-## 🔁 Fasi del Customer Journey (CJ) e Dati Corrispondenti
+### OBIETTIVO STRATEGICO (Unico per tutti gli Stakeholder)
+* **"Rendere NEXUS-CRM il motore decisionale della rete vendita di TSvapo, aumentando l'efficienza operativa e la conoscenza del cliente entro la fine del Q4 2025."**
 
-| Fase | Descrizione | Touchpoint Principali | Entità CRM Correlata | KPI Suggeriti |
+---
+### 🔑 RISULTATI CHIAVE (Key Results)
+*Le 4 tappe misurabili per raggiungere l'Obiettivo.*
+
+1.  **KR1 (Adozione):** Raggiungere il 90% di adozione attiva da parte di tutti gli agenti commerciali entro 30 giorni dal lancio.
+2.  **KR2 (Efficienza):** Ridurre del 20% il tempo medio per chiudere una trattativa (da `Lead NEW` a `Lead WON`).
+3.  **KR3 (Data-Driven):** Aumentare del 30% il numero di ordini generati da clienti classificati come "Top" o "Leali" dal nostro modello RFM.
+4.  **KR4 (Valore):** Aumentare del 15% il valore medio degli ordini (Average Order Value).
+
+---
+### 📊 KPI PER LA DASHBOARD (Il Cruscotto)
+*Gli indicatori che verranno visualizzati per monitorare la performance in tempo reale.*
+
+| Nome KPI | Descrizione | Rilevanza CEO | Rilevanza CMO | Rilevanza DS/BA/PM |
 | :--- | :--- | :--- | :--- | :--- |
-| **Awareness** | Il potenziale cliente scopre TSvapo | Email marketing, fiera, social media, sito web | `Lead` (con source), `Interaction` (tipo: EMAIL) | Nuovi Lead per Fonte, Tasso di Conversione da Visita a Lead |
-| **Consideration** | Il prospect valuta TSvapo | Demo, call, follow-up, invio proposta | `Lead` (status), `Proposal`, `Interaction` (tipo: CALL, VISIT) | Tempo medio da `NEW` a `QUALIFIED`, N. Proposte Inviate |
-| **Decision** | Il cliente decide se acquistare | Negoziazione, accettazione proposta | `Lead` (status), `Proposal` (status) | Tasso di Conversione (WON/LOST), Valore Medio Trattativa Vinta |
-| **Activation** | Primo ordine e onboarding | Primo acquisto, setup iniziale | `Order` (source: FROM_LEAD o MANUAL) | Tempo medio al Primo Ordine, Valore Primo Ordine (AOV) |
-| **Retention** | Il cliente viene fidelizzato | Riordini, supporto post-vendita, visite periodiche | `Order`, `Interaction`, `Visit` | Frequenza di Riordino, Tasso di Abbandono (Churn Rate) |
-| **Loyalty** | Il cliente diventa promotore | Testimonianze, referral | `Interaction` (con note specifiche) | Net Promoter Score (NPS), N. di Referral |
-
----
-## 🎯 KPI Prioritari per la Dashboard (Task 2.1)
-
-| Nome KPI | Descrizione | Entità Dati da Usare |
-| :--- | :--- | :--- |
-| **Valore Totale Ordini (Mese Corrente)** | Somma del `totalValue` di tutti gli `Order` con status `APPROVED` o superiore nel mese. | `Order` |
-| **Nuovi Lead Creati (Mese Corrente)** | Conteggio dei `Lead` creati nel mese, suddivisi per `source`. | `Lead` |
-| **Tasso di Conversione Pipeline** | Percentuale di `Lead` che passano da `NEW` a `WON` nel periodo. | `Lead` |
-| **Distribuzione Clienti per RFM** | Grafico a torta che mostra i segmenti dei clienti importati. | `Contact` (con etichetta RFM) |
-| **Prodotti più Venduti (Quantità)** | Classifica dei `Product` più presenti nelle `OrderLine` degli ordini chiusi. | `Product`, `OrderLine` |
+| **Valore Totale Ordini (Mese)** | Fatturato generato dagli ordini approvati. | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| **Tasso di Conversione Lead -> Won** | % di trattative che si trasformano in ordini. | ⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐ |
+| **Valore Medio Ordine (AOV)** | Quanto vale in media un ordine. | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| **Nuovi Lead per Fonte** | Da dove arrivano le nuove opportunità. | ⭐ | ⭐⭐⭐ | ⭐⭐ |
+| **Distribuzione Clienti (RFM)** | Grafico dei segmenti RFM (Campioni, a Rischio...). | ⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
+| **Prodotti più Venduti** | Classifica dei prodotti per quantità e valore. | ⭐⭐ | ⭐⭐⭐ | ⭐ |
+| **Churn Rate Predittivo** | % di clienti a rischio abbandono secondo il modello. | ⭐⭐ | ⭐⭐ | ⭐⭐⭐ |
+| **Adozione Utenti (%)** | Quanti agenti usano attivamente il CRM. | ⭐ | ⭐ | ⭐⭐⭐ |

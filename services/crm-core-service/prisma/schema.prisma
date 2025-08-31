@@ -1,5 +1,5 @@
 // services/crm-core-service/prisma/schema.prisma
-// VERSIONE 2.0 (EVO BI)
+// VERSIONE 2.1 (EVO BI + Prodotti Normalizzati)
 
 generator client {
   provider = "prisma-client-py"
@@ -49,16 +49,21 @@ model Contact {
   deletedAt            DateTime?
 }
 
+// +++ MODELLO PRODUCT AGGIORNATO +++
 model Product {
-  id          String      @id @default(cuid())
-  sku         String      @unique
-  name        String
-  description String?
-  category    String?
-  price       Float
-  cost        Float?
+  // product_uuid è la Primary Key (PK) e proviene dal file CSV (colonna "Codice_Attualizzato").
+  product_uuid  String      @id
+  
+  // Campi dall'anagrafica prodotti
+  nome_prodotto String
+  categoria     String?
+  classe_prodotto String?
+  note          String?
+
+  // Relazione con le righe d'ordine
   orderLines  OrderLine[]
 
+  // Soft Delete
   deletedAt   DateTime?
 }
 
@@ -123,6 +128,7 @@ model Order {
   deletedAt           DateTime?
 }
 
+// +++ MODELLO ORDERLINE AGGIORNATO +++
 model OrderLine {
   id         String  @id @default(cuid())
   quantity   Int
@@ -131,8 +137,9 @@ model OrderLine {
   orderId    String
   order      Order   @relation(fields: [orderId], references: [id])
   
-  productId  String
-  product    Product @relation(fields: [productId], references: [id])
+  // La Foreign Key (FK) ora è "product_uuid" e si collega al modello Product
+  product_uuid String
+  product      Product @relation(fields: [product_uuid], references: [product_uuid])
 }
 
 // --- ENTITÀ DI SUPPORTO ---
