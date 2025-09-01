@@ -1,4 +1,5 @@
 # services/datascience-worker/scripts/run_data_validator.py
+# Versione 2.0 - Aggiunta VAP Fase 2: Analisi Bivariata
 
 import yaml
 import pandas as pd
@@ -6,12 +7,12 @@ import logging
 import os
 import matplotlib.pyplot as plt
 import seaborn as sns
-from scipy.stats import shapiro, skew, kurtosis
+from scipy.stats import skew, kurtosis
 
 # --- Configurazione ---
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - [%(levelname)s] - %(message)s')
 EXPORT_PATH_INTERNAL = "/app/data_exports"
-SCHEMA_PATH_INTERNAL = "/app/docs/data_schema.yml" # Assumendo che docs sia montato
+SCHEMA_PATH_INTERNAL = "/app/docs/data_schema.yml"
 
 def load_schema(path):
     """Carica il file di schema YAML."""
@@ -22,7 +23,7 @@ def load_schema(path):
         logging.error(f"❌ ERRORE CRITICO: File di schema non trovato in '{path}'.")
         return None
 
-def validate_and_analyze(schema_info):
+def validate_and_analyze(schema_info, key):
     """
     Esegue la validazione e l'analisi VAP per un dato definito nello schema.
     """
@@ -48,16 +49,15 @@ def validate_and_analyze(schema_info):
         logging.warning(f"  - Colonne mancanti nel file: {schema_columns - df_columns}")
         logging.warning(f"  - Colonne extra nel file: {df_columns - schema_columns}")
 
-    # 2. Analisi Univariata (VAP) per colonne numeriche
-    logging.info("Step 2: Analisi Univariata (VAP)...")
+    # 2. Analisi Univariata (VAP Fase 1)
+    logging.info("Step 2: Analisi Univariata (VAP Fase 1)...")
     numeric_schema_cols = [col['name'] for col in schema_info['columns'] if col['dtype'] in ['integer', 'float']]
 
     for col_name in numeric_schema_cols:
         if col_name in df.columns:
             data = df[col_name].dropna()
             if len(data) < 3: continue
-
-            # Calcoli Statistici
+            
             mean_val, median_val, std_val = data.mean(), data.median(), data.std()
             skewness, kurt_val = skew(data), kurtosis(data)
 
@@ -66,13 +66,34 @@ def validate_and_analyze(schema_info):
             print(f"  - Media: {mean_val:.2f}, Mediana: {median_val:.2f}, Dev. Std: {std_val:.2f}")
             print(f"  - Asimmetria (Skewness): {skewness:.2f}")
 
-            # Visualizzazione
             plt.figure(figsize=(12, 4))
             plt.subplot(1, 2, 1); sns.histplot(data, kde=True); plt.title(f'Distribuzione di {col_name}')
             plt.subplot(1, 2, 2); sns.boxplot(x=data); plt.title(f'Boxplot di {col_name}')
-            plot_path = os.path.join(EXPORT_PATH_INTERNAL, f"VAP_{file_name.split('.')[0]}_{col_name}.png")
+            plot_path = os.path.join(EXPORT_PATH_INTERNAL, f"VAP_Univariata_{key}_{col_name}.png")
             plt.savefig(plot_path); plt.close()
             logging.info(f"  -> Grafico salvato in: {os.path.basename(plot_path)}")
+
+    # 3. Analisi Bivariata (VAP Fase 2) - Solo per il golden record
+    if key == 'golden_record' and len(numeric_schema_cols) > 1:
+        logging.info("Step 3: Analisi Bivariata (VAP Fase 2) per Golden Record...")
+        
+        numeric_df = df[[col for col in numeric_schema_cols if col in df.columns]]
+        
+        # Calcola la matrice di correlazione di Spearman
+        corr_matrix = numeric_df.corr(method='spearman')
+
+        # Visualizza la heatmap
+        plt.figure(figsize=(10, 8))
+        sns.heatmap(corr_matrix, annot=True, fmt=".2f", cmap='coolwarm', linewidths=.5)
+        plt.title(f'Matrice di Correlazione (Spearman) per {file_name}')
+        plt.xticks(rotation=45, ha='right')
+        plt.yticks(rotation=0)
+        plt.tight_layout()
+        
+        plot_path = os.path.join(EXPORT_PATH_INTERNAL, f"VAP_Bivariata_{key}_CorrelationMatrix.png")
+        plt.savefig(plot_path)
+        plt.close()
+        logging.info(f"  -> Heatmap di correlazione salvata in: {os.path.basename(plot_path)}")
 
 def main():
     """
@@ -83,7 +104,7 @@ def main():
 
     if schema:
         for key, schema_info in schema.items():
-            validate_and_analyze(schema_info)
+            validate_and_analyze(schema_info, key)
         logging.info("🏁 Validazione e Analisi completate.")
 
 if __name__ == "__main__":

@@ -1,151 +1,274 @@
-# services/datascience-worker/scripts/run_etl.py 
-# (Versione 12.0 - Definitiva) Integra: MDM Clienti, Gestione Prodotti, Parsing Contatti, Feature Engineering
+# services/datascience-worker/scripts/run_etl.py
+# Versione 3.0 - Implementazione completa del processo MDM a 7 fasi
 
-import os
 import pandas as pd
-import logging
-import re
+import yaml
 import uuid
 from thefuzz import process, fuzz
+import os
+import logging
+import re
 
-# --- Configurazione ---
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
-DATA_PATH_INTERNAL = "/app/data_sources"
-EXPORT_PATH_INTERNAL = "/app/data_exports"
+# --- CONFIGURAZIONE ---
+# Configura un logger dettagliato per tracciare ogni passaggio del processo
+logging.basicConfig(
+    level=logging.INFO, 
+    format='%(asctime)s - [%(levelname)s] - %(message)s'
+)
 
-SOURCE_FILES = {
-    "raw_sales": {"path": os.path.join(DATA_PATH_INTERNAL, "01_raw_sales_export.csv"), "key_col": "cliente"},
-    "master_anagraphics": {"path": os.path.join(DATA_PATH_INTERNAL, "04_master_client_anagraphics.csv"), "key_col": "cliente"},
-    "products": {"path": os.path.join(DATA_PATH_INTERNAL, "Aechitettura_Prodotti_TSvapo_2024.csv")}
+# Definisce i percorsi dei file per evitare hardcoding
+PATHS = {
+    "sources": "data_sources",
+    "exports": "data_exports",
+    "schema": "docs/data_schema.yml"
 }
 
-# --- Funzioni di Utility e di Estrazione (Robuste e Finali) ---
-def robust_csv_reader(path, dtype_map=None):
+# --- FUNZIONI DI UTILITY ---
+
+def find_header_row(file_path, max_scan_rows=10):
+    """Identifica dinamicamente la riga dell'intestazione in un CSV."""
+    with open(file_path, 'r', encoding='utf-8') as f:
+        for i, line in enumerate(f):
+            if 'cliente' in line.lower() or 'codice' in line.lower():
+                logging.info(f"Intestazione trovata alla riga {i+1} per il file {os.path.basename(file_path)}")
+                return i
+            if i >= max_scan_rows:
+                break
+    logging.warning(f"Intestazione non trovata dinamicamente per {os.path.basename(file_path)}. Uso la riga 0.")
+    return 0
+
+def clean_currency(series):
+    """Pulisce una colonna Pandas contenente valori di valuta in formato stringa."""
+    if series.dtype == 'object':
+        series = series.str.replace('EUR', '', regex=False).str.replace(',', '.', regex=False).str.strip()
+    return pd.to_numeric(series, errors='coerce').fillna(0)
+
+def normalize_text(series):
+    """Normalizza una colonna testuale (es. Title Case)."""
+    if series.dtype == 'object':
+        return series.str.strip().str.title()
+    return series
+
+def get_schema(schema_path, key):
+    """Carica lo schema (colonne, nomi file) da un file YAML."""
     try:
-        df_temp = pd.read_csv(path, header=None, sep=None, engine='python', encoding='utf-8-sig', dtype=str, encoding_errors='ignore')
-        header_row_index = -1
-        for i, row in df_temp.head(10).iterrows():
-            row_str = ','.join(row.astype(str).str.lower())
-            if 'data' in row_str or 'cliente' in row_str or 'nome_prodotto' in row_str: header_row_index = i; break
-        df = pd.read_csv(path, header=header_row_index if header_row_index != -1 else 0, sep=None, engine='python', encoding='utf-8-sig', dtype=dtype_map or str)
-        return df
+        with open(schema_path, 'r') as f:
+            schema = yaml.safe_load(f)
+        return schema[key]
     except Exception as e:
-        logging.error(f"❌ ERRORE CRITICO durante la lettura di '{os.path.basename(path)}': {e}"); return None
+        logging.error(f"Errore nel caricamento dello schema da {schema_path} per la chiave {key}: {e}")
+        return None
 
-def clean_column_names(df):
-    cols = df.columns
-    new_cols = []
-    for col in cols:
-        if not isinstance(col, str): col = str(col)
-        new_col = col.lower().strip()
-        new_col = re.sub(r'[^a-z0-9_]+', '_', new_col)
-        new_col = new_col.strip('_')
-        new_cols.append(new_col)
-    df.columns = new_cols
-    return df
+# --- CLASSE PRINCIPALE ETL ---
 
-# --- Logica di Processing Specifica ---
-
-def parse_contact_info(input_string):
+class NexusMDM:
     """
-    Algoritmo di parsing per separare nome contatto e azienda.
+    Orchestra il processo di ETL e Master Data Management seguendo
+    la specifica a 7 fasi definita per il progetto NEXUS-CRM.
     """
-    if not isinstance(input_string, str):
-        return {'nome_contatto': '', 'azienda': ''}
+    def __init__(self, paths):
+        self.paths = paths
+        self.data = {}
+        self.master_records = {}
 
-    if '/' in input_string:
-        parts = input_string.split('/')
-        azienda = parts[0].strip()
-        nome_contatto = parts[1].strip()
-    else:
-        business_keywords = ['srl', 'sas', 'di', 'da', 'sigarette', 'elettroniche', 'svap', 'shop', 'store']
-        if any(keyword in input_string.lower() for keyword in business_keywords):
-            azienda = input_string.strip()
-            nome_contatto = ""
-        else:
-            azienda = ""
-            nome_contatto = input_string.strip()
-    return {'nome_contatto': nome_contatto, 'azienda': azienda}
+    def run_pipeline(self):
+        """Esegue l'intera pipeline di MDM in sequenza."""
+        try:
+            self.fase_1_ingest_standardize()
+            self.fase_2_customer_mdm()
+            self.fase_3_product_mdm()
+            self.fase_4_back_propagation()
+            self.fase_5_feature_engineering()
+            self.fase_6_segregate_data()
+            self.fase_7_apply_final_schema()
+            logging.info("✅ Pipeline completata con successo!")
+        except Exception as e:
+            logging.error(f"❌ Esecuzione della pipeline fallita: {e}", exc_info=True)
 
-def feature_engineering_dates(df, date_col='data'):
-    """
-    Crea feature temporali a partire da una colonna data.
-    """
-    if date_col not in df.columns:
-        logging.warning(f"Colonna data '{date_col}' non trovata per il feature engineering."); return df
+    def fase_1_ingest_standardize(self):
+        """FASE 1: Carica i dati grezzi, li pulisce e li standardizza."""
+        logging.info("--- INIZIO FASE 1: Ingestione e Standardizzazione ---")
+        
+        # Carica tutti i file sorgente
+        source_files = {
+            "sales_raw": "01_raw_sales_export.csv",
+            "segments": "02_crm_client_segments.csv",
+            "sales_hist": "03_historical_sales.csv",
+            "clients_master": "04_master_client_anagraphics.csv",
+            "products_master": "05_master_product_catalog.csv"
+        }
+        for key, filename in source_files.items():
+            path = os.path.join(self.paths["sources"], filename)
+            header_row = find_header_row(path)
+            self.data[key] = pd.read_csv(path, skiprows=header_row)
+            logging.info(f"Caricato: {filename} ({len(self.data[key])} righe)")
+        
+        # Unifica le vendite attuali e storiche in un unico DataFrame
+        self.data['sales_full'] = pd.concat([self.data['sales_raw'], self.data['sales_hist']], ignore_index=True)
+        
+        # Applica pulizia e normalizzazione
+        logging.info("Applicazione pulizia e normalizzazione dei tipi di dato...")
+        df = self.data['sales_full']
+        df['cap'] = df['cap'].astype(str).str.zfill(5)
+        df['imponibile'] = clean_currency(df['imponibile'])
+        df['iva'] = clean_currency(df['iva'])
+        df['quantita'] = pd.to_numeric(df['quantita'], errors='coerce').fillna(0)
+        df['cliente'] = normalize_text(df['cliente'])
+        df['data'] = pd.to_datetime(df['data'], errors='coerce')
+        
+        logging.info("--- FINE FASE 1 ---")
 
-    df[date_col] = pd.to_datetime(df[date_col], errors='coerce', dayfirst=True)
-    df['giorno_settimana'] = df[date_col].dt.dayofweek
-    df['settimana_anno'] = df[date_col].dt.isocalendar().week
-    df['mese'] = df[date_col].dt.month
-    df['trimestre'] = df[date_col].dt.quarter
-    df['giorno_mese'] = df[date_col].dt.day
-    df['giorno_anno'] = df[date_col].dt.dayofyear
-    # Calcolo settimana del mese
-    df['settimana_mese'] = df[date_col].dt.day.apply(lambda d: (d-1)//7 + 1)
-    return df
+    def fase_2_customer_mdm(self):
+        """FASE 2: Crea il Master Customer Record con UUID univoci."""
+        logging.info("--- INIZIO FASE 2: Consolidamento Clienti (MDM) ---")
+        
+        # Estrae i clienti unici da tutte le fonti
+        clients_sales = self.data['sales_full']['cliente'].unique()
+        clients_master_anagraphics = self.data['clients_master']['cliente registrato'].unique()
+        all_clients = pd.Series(list(set(clients_sales) | set(clients_master_anagraphics))).dropna()
 
-# --- Funzione Main Orchestrator ---
+        # Logica di Fuzzy Matching per consolidare i duplicati
+        unique_clients_map = {}
+        for client_name in all_clients:
+            match = process.extractOne(client_name, unique_clients_map.keys(), scorer=fuzz.token_set_ratio, score_cutoff=90)
+            if match:
+                # Trovato un duplicato, assegna lo stesso UUID
+                unique_clients_map[client_name] = unique_clients_map[match[0]]
+            else:
+                # Nuovo cliente unico, genera un nuovo UUID
+                unique_clients_map[client_name] = f"cust_{uuid.uuid4()}"
+        
+        # Crea il DataFrame del Master Customer Record
+        master_df = pd.DataFrame(unique_clients_map.items(), columns=['cliente', 'customer_uuid'])
+        
+        # Arricchimento: Calcolo prima/ultima data ordine
+        sales_dates = self.data['sales_full'].groupby('cliente')['data'].agg(['min', 'max']).reset_index()
+        sales_dates.rename(columns={'min': 'data_primo_ordine', 'max': 'data_ultimo_ordine'}, inplace=True)
+        
+        master_df = pd.merge(master_df, sales_dates, on='cliente', how='left')
+        self.master_records['customers'] = master_df
+        logging.info(f"Creato Master Customer Record con {len(master_df)} clienti unici.")
+        logging.info("--- FINE FASE 2 ---")
+
+    def fase_3_product_mdm(self):
+        """FASE 3: Crea il Master Product Record, gestendo anche i nuovi prodotti."""
+        logging.info("--- INIZIO FASE 3: Consolidamento Prodotti (MDM) ---")
+        
+        # Estrae i codici prodotto unici da tutte le vendite
+        product_codes_sales = self.data['sales_full']['codice'].dropna().unique()
+        
+        # Crea una mappa per assegnare un product_uuid univoco a ogni codice
+        product_uuid_map = {code: f"prod_{uuid.uuid4()}" for code in product_codes_sales}
+        
+        df_map = pd.DataFrame(product_uuid_map.items(), columns=['codice', 'product_uuid'])
+        
+        # Carica l'anagrafica prodotti esistente
+        df_products_master = self.data['products_master']
+        
+        # Unisce la mappa UUID con l'anagrafica esistente
+        # `how='left'` per mantenere TUTTI i prodotti delle vendite, anche quelli nuovi
+        master_df = pd.merge(df_map, df_products_master, on='codice', how='left')
+        
+        # Logica per gestire il "Codice_Attualizzato" se esiste, altrimenti usa il nuovo UUID
+        if 'Codice_Attualizzato' in master_df.columns:
+            # Se esiste, il Codice_Attualizzato ha la priorità, ma solo se non è nullo
+            master_df['product_uuid'] = master_df['Codice_Attualizzato'].fillna(master_df['product_uuid'])
+        
+        self.master_records['products'] = master_df
+        logging.info(f"Creato Master Product Record con {len(master_df)} prodotti unici.")
+        logging.info("--- FINE FASE 3 ---")
+
+    def fase_4_back_propagation(self):
+        """FASE 4: Propaga i `customer_uuid` e `product_uuid` sul dataset delle vendite."""
+        logging.info("--- INIZIO FASE 4: Back-Propagation dei Dati Master ---")
+        
+        df_sales = self.data['sales_full']
+        
+        # Propagazione customer_uuid
+        df_sales = pd.merge(df_sales, self.master_records['customers'][['cliente', 'customer_uuid']], on='cliente', how='left')
+        
+        # Propagazione product_uuid
+        # Usiamo solo le colonne 'codice' e 'product_uuid' per evitare colonne duplicate
+        df_sales = pd.merge(df_sales, self.master_records['products'][['codice', 'product_uuid']], on='codice', how='left')
+        
+        # Arricchimento con segmenti
+        # Assumiamo che il file segments usi 'customer_uuid' come chiave
+        if 'segments' in self.data:
+            df_sales = pd.merge(df_sales, self.data['segments'], on='customer_uuid', how='left')
+        
+        self.data['sales_enriched'] = df_sales
+        logging.info("Propagati UUID di clienti e prodotti sul dataset di vendita.")
+        logging.info("--- FINE FASE 4 ---")
+
+    def fase_5_feature_engineering(self):
+        """FASE 5: Crea nuove feature temporali."""
+        logging.info("--- INIZIO FASE 5: Feature Engineering ---")
+        
+        df = self.data['sales_enriched']
+        df['anno'] = df['data'].dt.year
+        df['mese'] = df['data'].dt.month
+        df['settimana'] = df['data'].dt.isocalendar().week
+        df['giorno_settimana'] = df['data'].dt.day_name()
+        
+        self.data['sales_final'] = df
+        logging.info("Create nuove feature temporali (anno, mese, settimana...).")
+        logging.info("--- FINE FASE 5 ---")
+
+    def fase_6_segregate_data(self):
+        """FASE 6: Separa i dati di vendita da costi e imposte."""
+        logging.info("--- INIZIO FASE 6: Segregazione dei Dati ---")
+        
+        df = self.data['sales_final']
+        
+        # Logica di segregazione: si assume che i costi abbiano imponibile <= 0 o codici specifici.
+        # Questa è una regola semplificata da affinare in base al business.
+        is_cost = (df['imponibile'] <= 0) | (df['codice'].str.contains('COSTO|IMPOSTA', na=False, flags=re.IGNORECASE))
+        
+        self.data['df_vendite_nette'] = df[~is_cost]
+        self.data['df_costi_imposte'] = df[is_cost]
+        
+        logging.info(f"Segregazione completata: {len(self.data['df_vendite_nette'])} righe di vendita, {len(self.data['df_costi_imposte'])} righe di costo.")
+        logging.info("--- FINE FASE 6 ---")
+
+    def fase_7_apply_final_schema(self):
+        """FASE 7: Applica lo schema finale e salva gli output CSV."""
+        logging.info("--- INIZIO FASE 7: Applicazione Schema e Salvataggio ---")
+        os.makedirs(self.paths["exports"], exist_ok=True)
+        
+        # Mappa dei DataFrame finali e delle loro chiavi nello schema
+        outputs = {
+            "golden_record": self.data['df_vendite_nette'],
+            "cost_archive": self.data['df_costi_imposte'],
+            "master_customer_anagraphics": self.master_records['customers']
+        }
+        
+        for schema_key, df in outputs.items():
+            schema_info = get_schema(self.paths["schema"], schema_key)
+            if not schema_info:
+                logging.warning(f"Salto output per '{schema_key}' - schema non trovato.")
+                continue
+            
+            file_name = schema_info.get("file_name", f"{schema_key}.csv")
+            final_columns = [col['name'] for col in schema_info.get("columns", [])]
+            
+            # Seleziona solo le colonne presenti sia nel DF che nello schema
+            available_columns = [col for col in final_columns if col in df.columns]
+            df_to_save = df[available_columns]
+            
+            output_path = os.path.join(self.paths["exports"], file_name)
+            df_to_save.to_csv(output_path, index=False)
+            logging.info(f"SALVATO: '{file_name}' con {len(available_columns)} colonne in '{self.paths['exports']}'.")
+            
+        logging.info("--- FINE FASE 7 ---")
+
+
 def main():
-    logging.info("🚀 Avvio Pipeline ETL & MDM Definitiva.")
-
-    # 1. Estrazione Dati
-    df_sales = robust_csv_reader(SOURCE_FILES['raw_sales']['path'], dtype_map={'cap': str})
-    df_master_anagraphics = robust_csv_reader(SOURCE_FILES['master_anagraphics']['path'], dtype_map={'cap': str})
-    df_products = robust_csv_reader(SOURCE_FILES['products']['path'])
-
-    if any(df is None for df in [df_sales, df_master_anagraphics, df_products]):
-        logging.error("Errore nel caricamento dei file sorgente. Pipeline interrotta."); return
-
-    # Pulizia nomi colonne
-    df_sales = clean_column_names(df_sales)
-    df_master_anagraphics = clean_column_names(df_master_anagraphics)
-    df_products = clean_column_names(df_products)
-
-    # 2. Processing Prodotti
-    logging.info("Step 2: Processing Anagrafica Prodotti...")
-    df_products.rename(columns={'codice_attualizzato': 'product_uuid'}, inplace=True)
-    cols_to_drop_products = ['codice_prodotto', 'nuovo_codice']
-    df_products_clean = df_products.drop(columns=[col for col in cols_to_drop_products if col in df_products.columns])
-
-    # 3. Processing Clienti (MDM)
-    logging.info("Step 3: Processing Anagrafica Clienti (MDM)...")
-    # Applica il parsing per separare nome e azienda
-    parsed_master = df_master_anagraphics['cliente'].apply(lambda x: pd.Series(parse_contact_info(x)))
-    df_master_anagraphics = pd.concat([df_master_anagraphics, parsed_master], axis=1)
-
-    # Creazione UUID e consolidamento
-    df_master_anagraphics['customer_uuid'] = [str(uuid.uuid4()) for _ in range(len(df_master_anagraphics))]
-
-    # 4. Creazione Tabella Vendite
-    logging.info("Step 4: Creazione Tabella Vendite...")
-    # Merge per ottenere customer_uuid (semplificato, usa il merge diretto per ora)
-    df_sales_merged = pd.merge(df_sales, df_master_anagraphics[['cliente', 'customer_uuid']], on='cliente', how='left')
-    # Merge per ottenere product_uuid
-    df_sales_merged = pd.merge(df_sales_merged, df_products_clean[['nome_prodotto', 'product_uuid']], left_on='nome', right_on='nome_prodotto', how='left')
-
-    # 5. Feature Engineering sulle Date
-    logging.info("Step 5: Esecuzione Feature Engineering...")
-    df_sales_final = feature_engineering_dates(df_sales_merged, date_col='data')
-
-    # 6. Pulizia Colonne Finali
-    logging.info("Step 6: Pulizia colonne non necessarie...")
-    columns_to_drop = ['documento', 'serie', 'centro_ricavo', 'indirizzo_extra', 'valuta_orig', 'categoria_conto', 'u_m']
-    df_sales_final = df_sales_final.drop(columns=[col for col in columns_to_drop if col in df_sales_final.columns], errors='ignore')
-    df_master_anagraphics = df_master_anagraphics.drop(columns=[col for col in columns_to_drop if col in df_master_anagraphics.columns], errors='ignore')
-
-    # 7. Riordino Colonne
-    logging.info("Step 7: Riordino colonne per coerenza...")
-    if 'customer_uuid' in df_master_anagraphics.columns:
-        df_master_anagraphics = df_master_anagraphics[['customer_uuid'] + [col for col in df_master_anagraphics.columns if col != 'customer_uuid']]
-
-    # 8. Load - Salvataggio dei file finali
-    logging.info("Step 8: Salvataggio file di output...")
-    df_master_anagraphics.to_csv(os.path.join(EXPORT_PATH_INTERNAL, "CLIENTI_MASTER.csv"), index=False)
-    df_products_clean.to_csv(os.path.join(EXPORT_PATH_INTERNAL, "PRODOTTI_MASTER.csv"), index=False)
-    df_sales_final.to_csv(os.path.join(EXPORT_PATH_INTERNAL, "VENDITE_ENRICHED.csv"), index=False)
-
-    logging.info("🏁 Pipeline ETL & MDM terminata con successo.")
+    """Punto di ingresso per l'esecuzione del processo ETL/MDM."""
+    logging.info("Avvio del processo NEXUS-CRM ETL & MDM...")
+    
+    mdm_processor = NexusMDM(PATHS)
+    mdm_processor.run_pipeline()
 
 if __name__ == "__main__":
     main()
+    

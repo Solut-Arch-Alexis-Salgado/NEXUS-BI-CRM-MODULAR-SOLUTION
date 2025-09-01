@@ -3,7 +3,7 @@
 # Schema dati definitivo per i data model della pipeline ETL.
 
 golden_record:
-  file_name: "DF_VENDITE_NETTE_CONSOLIDATO.csv"
+  file_name: "DF_VENDITE_NETTE.csv"
   description: "Contiene tutte le transazioni di vendita nette, pulite e arricchite."
   columns:
     - name: "customer_uuid"
@@ -24,6 +24,9 @@ golden_record:
     - name: "codice"
       dtype: "string"
       description: "SKU del prodotto venduto."
+    - name: "product_uuid"
+      dtype: "string"
+      description: "ID univoco e pulito del prodotto (Codice_Attualizzato)."
     - name: "nome"
       dtype: "string"
       description: "Nome/descrizione del prodotto."
@@ -50,7 +53,7 @@ golden_record:
       description: "Coordinata geografica (Longitudine)."
 
 cost_archive:
-  file_name: "DF_COSTI_E_IMPOSTE_ARCHIVIATO.csv"
+  file_name: "DF_COSTI_E_IMPOSTE.csv"
   description: "Contiene tutte le righe di costo e imposta isolate dal flusso di vendita."
   columns:
     - name: "customer_uuid"
@@ -81,3 +84,19 @@ cost_archive:
       dtype: "float"
       description: "Valore dell'IVA sul costo."
 
+master_customer_anagraphics:
+    file_name: "MASTER_Anagrafica_Clienti.csv"
+    description: "Anagrafica clienti unificata, arricchita con dati MDM."
+    columns:
+      - name: "cliente"
+        dtype: "string"
+        description: "Nome del cliente consolidato."
+      - name: "customer_uuid"
+        dtype: "string"
+        description: "ID univoco del cliente."
+      - name: "data_primo_ordine"
+        dtype: "datetime"
+        description: "Data del primo ordine registrato."
+      - name: "data_ultimo_ordine"
+        dtype: "datetime"
+        description: "Data dell'ultimo ordine registrato."
