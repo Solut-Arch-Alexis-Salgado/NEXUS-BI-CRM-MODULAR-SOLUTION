@@ -1,22 +1,21 @@
-# Core Libraries
+Core Libraries
 pandas
 numpy
 PyYAML
 
-# Statistical Analysis
+Statistical Analysis
 scipy
 statsmodels
 
-# Data Visualization
+Data Visualization
 matplotlib
 seaborn
 
-# Database Connector
+Fuzzy String Matching
+thefuzz
+python-levenshtein
+
+--- LIBRERIE AGGIUNTE PER IL DATAMART BI ---
+Database Connector & ORM
 sqlalchemy
 psycopg2-binary
-
-# Excel File Reading
-openpyxl
-
-# Fuzzy String Matching
-thefuzz
