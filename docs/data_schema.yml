@@ -1,83 +1,150 @@
-# docs/data_schema.yml
-# Versione 1.1
-# Schema dati definitivo per i data model della pipeline ETL.
+# Versione 2.0 - Schema completo con tutti e 6 gli output finali.
 
 golden_record:
-  file_name: "DF_VENDITE_NETTE_CONSOLIDATO.csv"
-  description: "Contiene tutte le transazioni di vendita nette, pulite e arricchite."
+  file_name: "DF_VENDITE_NETTE.csv"
+  description: "Contiene solo le transazioni di vendita nette, pulite e arricchite."
   columns:
-    - name: "customer_uuid"
-      dtype: "string"
-      description: "Chiave Primaria. ID univoco e permanente del contatto."
-    - name: "cliente"
-      dtype: "string"
-      description: "Nome completo del cliente."
-    - name: "cap" 
-      dtype: "string"
-      description: "Codice di Avviamento Postale, cruciale per il matching."
-    - name: "data"
-      dtype: "datetime"
-      description: "Data del documento di vendita."
-    - name: "numero"
-      dtype: "string"
-      description: "Numero del documento."
-    - name: "codice"
-      dtype: "string"
-      description: "SKU del prodotto venduto."
-    - name: "nome"
-      dtype: "string"
-      description: "Nome/descrizione del prodotto."
-    - name: "quantita"
-      dtype: "integer"
-      description: "Quantità di prodotto venduta."
-    - name: "imponibile"
-      dtype: "float"
-      description: "Valore imponibile della riga."
-    - name: "iva"
-      dtype: "float"
-      description: "Valore dell'IVA per la riga."
-    - name: "regione"
-      dtype: "string"
-      description: "Regione geografica del cliente."
-    - name: "cluster_m"
-      dtype: "string"
-      description: "Cluster di mercato del cliente."
-    - name: "latitudine"
-      dtype: "float"
-      description: "Coordinata geografica (Latitudine)."
-    - name: "longitudine"
-      dtype: "float"
-      description: "Coordinata geografica (Longitudine)."
+    - { name: "customer_uuid", dtype: "string" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "data", dtype: "datetime" }
+    - { name: "indirizzo_cliente", dtype: "string" }
+    - { name: "comune", dtype: "string" }
+    - { name: "provincia", dtype: "string" }
+    - { name: "cap", dtype: "string" }
+    - { name: "codice", dtype: "string" }
+    - { name: "product_uuid", dtype: "string" }
+    - { name: "nome", dtype: "string" }
+    - { name: "quantita", dtype: "integer" }
+    - { name: "imponibile", dtype: "float" }
+    # --- Feature Temporali Aggiunte ---
+    - { name: "anno", dtype: "integer" }
+    - { name: "mese", dtype: "integer" }
+    - { name: "trimestre", dtype: "integer" }
+    - { name: "semestre", dtype: "integer" }
+    - { name: "settimana_anno", dtype: "integer" }
+    - { name: "settimana_mese", dtype: "integer" }
+    - { name: "giorno_anno", dtype: "integer" }
+    - { name: "giorno_settimana", dtype: "string" }
+
+golden_old_record:
+  file_name: "DF_VENDITE_OLD.csv"
+  description: "Contiene solo le transazioni di vendita nette, pulite e arricchite."
+  columns:
+    - { name: "customer_uuid", dtype: "string" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "data", dtype: "datetime" }
+    - { name: "indirizzo_cliente", dtype: "string" }
+    - { name: "comune", dtype: "string" }
+    - { name: "provincia", dtype: "string" }
+    - { name: "cap", dtype: "string" }
+    - { name: "codice", dtype: "string" }
+    - { name: "product_uuid", dtype: "string" }
+    - { name: "nome", dtype: "string" }
+    - { name: "quantita", dtype: "integer" }
+    # --- Feature Temporali Aggiunte ---
+    - { name: "anno", dtype: "integer" }
+    - { name: "mese", dtype: "integer" }
+    - { name: "trimestre", dtype: "integer" }
+    - { name: "semestre", dtype: "integer" }
+    - { name: "settimana_anno", dtype: "integer" }
+    - { name: "settimana_mese", dtype: "integer" }
+    - { name: "giorno_anno", dtype: "integer" }
+    - { name: "giorno_settimana", dtype: "string" }
 
 cost_archive:
-  file_name: "DF_COSTI_E_IMPOSTE_ARCHIVIATO.csv"
-  description: "Contiene tutte le righe di costo e imposta isolate dal flusso di vendita."
+  file_name: "DF_VENDITE_IMPOSTE.csv"
+  description: "Contiene tutte le righe degli ordini con le imposte del flusso di vendita."
   columns:
-    - name: "customer_uuid"
-      dtype: "string"
-      description: "Chiave Primaria. ID univoco e permanente del contatto."
-    - name: "data"
-      dtype: "datetime"
-      description: "Data del documento."
-    - name: "numero"
-      dtype: "string"
-      description: "Numero del documento."
-    - name: "cliente"
-      dtype: "string"
-      description: "Nome del cliente associato al costo del prodotto venduto/ordinato."
-    - name: "codice"
-      dtype: "string"
-      description: "Codice della voce di costo (se presente)."
-    - name: "nome"
-      dtype: "string"
-      description: "Descrizione della voce di costo del prodotto venduto/ordinato."
-    - name: "quantita"
-      dtype: "integer"
-      description: "Quantità di prodotto venduta/ordinata."
-    - name: "imponibile"
-      dtype: "float"
-      description: "Valore imponibile del costo."
-    - name: "iva"
-      dtype: "float"
-      description: "Valore dell'IVA sul costo."
+    - { name: "customer_uuid", dtype: "string" }
+    - { name: "data", dtype: "datetime" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "indirizzo_cliente", dtype: "string" }
+    - { name: "comune", dtype: "string" }
+    - { name: "provincia", dtype: "string" }
+    - { name: "cap", dtype: "string" }
+    - { name: "product_uuid", dtype: "string" }
+    - { name: "codice", dtype: "string" }
+    - { name: "nome", dtype: "string" }
+    - { name: "imponibile", dtype: "float" }
+    - { name: "iva", dtype: "float" }
+    - { name: "anno", dtype: "integer" }
+    - { name: "mese", dtype: "integer" }
 
+admin_complete_report:
+  file_name: "ADMIN_Report_Vendite_Completo.csv"
+  description: "Contiene TUTTE le righe (vendite + costi), arricchite con i dati master."
+  columns:
+    - { name: "customer_uuid", dtype: "string" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "indirizzo_cliente", dtype: "string" }
+    - { name: "comune", dtype: "string" }
+    - { name: "provincia", dtype: "string" }
+    - { name: "cap", dtype: "string" }
+    - { name: "data", dtype: "datetime" }
+    - { name: "codice", dtype: "string" }
+    - { name: "product_uuid", dtype: "string" }
+    - { name: "nome", dtype: "string" }
+    - { name: "quantita", dtype: "integer" }
+    - { name: "imponibile", dtype: "float" }
+    - { name: "iva", dtype: "float" }
+
+master_customer_anagraphics:
+  file_name: "MASTER_Anagrafica_Clienti.csv"
+  description: "Anagrafica clienti unificata, arricchita con dati MDM."
+  columns:
+    - { name: "customer_uuid", dtype: "string" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "ID_Contatto", dtype: "string" }
+    - { name: "cliente_nuovo", dtype: "string" }
+    - { name: "nome_contatto", dtype: "string" }
+    - { name: "azienda", dtype: "string" }
+    - { name: "cliente_registrato", dtype: "string" }
+    - { name: "agente", dtype: "string" }
+    - { name: "tipo_contatto", dtype: "string" }
+    - { name: "indirizzo", dtype: "string" }
+    - { name: "cap", dtype: "string" }
+    - { name: "citta", dtype: "string" }
+    - { name: "provincia", dtype: "string" }
+    - { name: "regione", dtype: "string" }
+    - { name: "paese", dtype: "string" }
+    - { name: "email", dtype: "string" }
+    - { name: "telefono", dtype: "string" }
+    - { name: "negozio_online", dtype: "string" }
+    # --- Nuove Colonne Geografiche ---
+    - { name: "Latitudine", dtype: "float" }
+    - { name: "Longitudine", dtype: "float" }
+    - { name: "Superficie_kmq", dtype: "float" }
+    - { name: "Cluster_M", dtype: "string" }
+    - { name: "Nome_Mercato", dtype: "string" }
+    - { name: "Cluster_G", dtype: "string" }
+    - { name: "Nome_Geoagrafico", dtype: "string" }
+    # --- Metriche e Segmentazioni ---
+    - { name: "ABC_XYZ_Class", dtype: "string" }
+    - { name: "RFM_Class", dtype: "string" }
+    - { name: "Crescita", dtype: "string" }
+    - { name: "CLV", dtype: "float" }
+    - { name: "CLV_Classe", dtype: "string" }
+    - { name: "Segmento", dtype: "string" }
+    - { name: "Driver_Influenza_PCA", dtype: "string" }
+    - { name: "Influenza_Comportamentale_PCA", dtype: "string" }
+    - { name: "Product_Similarity_Segm", dtype: "string" }
+    - { name: "Client_Similarity_Segm", dtype: "string" }
+    - { name: "Cluster", dtype: "string" }
+    - { name: "Tipo_Cliente", dtype: "string" }
+    - { name: "Email_Comunicazione", dtype: "string" }
+    - { name: "Azioni_Agenti", dtype: "string" }
+    - { name: "data_primo_ordine", dtype: "datetime" }
+    - { name: "data_ultimo_ordine", dtype: "datetime" }
+
+master_product_anagraphics:
+  file_name: "MASTER_Anagrafica_Prodotti.csv"
+  description: "Anagrafica prodotti unificata, arricchita con UUID assegnati per identificazione univoca e mappatura tra sistemi."
+  columns:
+    - { name: "product_uuid", dtype: "string" }
+    - { name: "codice", dtype: "string" }
+    - { name: "nome", dtype: "string" }
+    - { name: "categoria", dtype: "string" }
+    - { name: "classe_prodotto", dtype: "string" }
+    - { name: "prezzo_unitario", dtype: "float" }
+    - { name: "note_adizionali", dtype: "string" }
+    
