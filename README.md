@@ -2,6 +2,11 @@
 
 Nexus CRM è un sistema CRM modulare, self-hosted e orientato ai dati, progettato per team di vendita e marketing. La sua architettura a microservizi e la pipeline di dati integrata lo rendono uno strumento potente per trasformare i dati grezzi in strategie di business efficaci.
 
+## Documentazione BI (Fase 1)
+- [Star Schema](docs/bi/star_schema.md)
+- [Catalogo Metriche](docs/bi/metrics.yml)
+- [Data Dictionary](docs/bi/data_dictionary.md)
+
 ##  Architektur
 
 Il sistema è basato su un'architettura a microservizi containerizzata con Docker:

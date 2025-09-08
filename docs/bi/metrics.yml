@@ -1,0 +1,61 @@
+
+---
+version: 1
+base_table: fact_sales_all
+
+dimensions:
+  by_time: [anno, mese, trimestre, semestre, settimana_anno, settimana_mese, giorno_anno]
+  by_customer: [customer_uuid]
+  by_product: [product_uuid, categoria, classe_prodotto]
+  by_periodo: [periodo_dato]
+
+measures:
+  ricavi:
+    label: "Ricavi (Imponibile)"
+    expr: "SUM(imponibile)"
+    decimals: 2
+
+  ordini:
+    label: "Numero Ordini (proxy riga documento)"
+    expr: "COUNT(*)"
+
+  quantita_venduta:
+    label: "Quantità venduta"
+    expr: "SUM(quantita)"
+
+  aov:
+    label: "Average Order Value"
+    expr: "SUM(imponibile) / NULLIF(COUNT(*),0)"
+    decimals: 2
+
+  ricavi_originali:
+    label: "Ricavi Contabili"
+    expr: "SUM(CASE WHEN periodo_dato='Originale' THEN imponibile ELSE 0 END)"
+    decimals: 2
+
+  ricavi_imputati:
+    label: "Ricavi (Storico Ricostruito)"
+    expr: "SUM(CASE WHEN periodo_dato='Imputato' THEN imponibile ELSE 0 END)"
+    decimals: 2
+
+scopes:
+  contabile:
+    where: "periodo_dato='Originale'"
+  analitico_full:
+    where: "1=1"
+
+segments:
+  top_clienti_90d:
+    desc: "Top 20% clienti per ricavi ultimi 90 giorni"
+    where: |
+      customer_uuid IN (
+        SELECT customer_uuid
+        FROM (
+          SELECT customer_uuid, SUM(imponibile) AS ricavi_90
+          FROM fact_sales_all
+          WHERE data >= CURRENT_DATE - INTERVAL '90 day'
+          GROUP BY 1
+          ORDER BY ricavi_90 DESC
+          LIMIT (SELECT CEIL(COUNT(DISTINCT customer_uuid)*0.2) FROM fact_sales_all)
+        ) t
+      )
