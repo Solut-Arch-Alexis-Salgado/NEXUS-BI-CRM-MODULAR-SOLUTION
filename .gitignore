@@ -15,3 +15,13 @@ services/datascience-worker/etl_state.json
 # NEVER commit local sources (keep only placeholder)
 services/datascience-worker/data_sources/*
 !services/datascience-worker/data_sources/.gitkeep
+
+# Local artifacts & sensitive paths
+.DS_Store
+/data_exports/
+services/datascience-worker/etl_pipeline.log
+services/datascience-worker/etl_state.json
+
+# NEVER commit local sources (keep only placeholder)
+services/datascience-worker/data_sources/*
+!services/datascience-worker/data_sources/.gitkeep
