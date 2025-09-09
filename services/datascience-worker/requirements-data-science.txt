@@ -1,21 +1,27 @@
-Core Libraries
-pandas
-numpy
-PyYAML
+# Core libraries
+pandas==2.2.2
+numpy==1.26.4
+PyYAML==6.0.2
+python-dateutil==2.9.0.post0
+pytz==2024.1
+chardet==5.2.0
 
-Statistical Analysis
-scipy
-statsmodels
+# Statistical analysis
+scipy==1.11.4
+statsmodels==0.14.1
 
-Data Visualization
-matplotlib
-seaborn
+# Data visualization
+matplotlib==3.8.4
+seaborn==0.13.2
 
-Fuzzy String Matching
-thefuzz
-python-levenshtein
+# Fuzzy string matching
+thefuzz==0.20.0
+python-Levenshtein==0.25.1
 
---- LIBRERIE AGGIUNTE PER IL DATAMART BI ---
-Database Connector & ORM
-sqlalchemy
-psycopg2-binary
+# Machine-learning helpers (TF-IDF)
+scikit-learn==1.4.2
+
+# Datamart / DB
+SQLAlchemy==2.0.31
+psycopg2-binary==2.9.9
+pandasql==0.7.3
