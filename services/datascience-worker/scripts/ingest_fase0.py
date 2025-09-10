@@ -73,7 +73,7 @@ def _read_sales_common(path: str) -> pd.DataFrame:
     sep = _detect_sep(lines[0])
     hdr = _detect_header(lines)
 
-    df = pd.read_csv(io.StringIO(raw), sep=sep, header=hdr, engine="python", dtype=str, low_memory=False)
+    df = pd.read_csv(io.StringIO(raw), sep=sep, header=hdr, engine="python", dtype=str, na_values=["", "NA", "N/A", "NaN"])
 
     # se l'header è finito come riga dati, toglilo
     if "Data" in df.columns:

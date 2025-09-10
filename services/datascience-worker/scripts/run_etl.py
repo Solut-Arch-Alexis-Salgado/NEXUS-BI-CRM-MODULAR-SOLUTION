@@ -15,8 +15,9 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from ingest_fase0 import load_sales_recent, load_sales_historical
+from product_fallback_builder import build_fallback_product_master
 
-
+logger = logging.getLogger(__name__)
 
 class ProgressLogger:
     """Logger per tracciare progresso e performance"""
@@ -451,10 +452,15 @@ class NexusETL:
                 logging.info(f"✅ Caricato: {filename} - Righe: {len(df_std)}")
                 
             except Exception as e:
-                logging.error(f"❌ Errore critico nel caricamento di {filename}: {e}", exc_info=True)
-                # Crea un DataFrame vuoto con le colonne canoniche attese
-                canonical_cols = CANONICAL_MIN.get(key, [])
-                self.data[key] = pd.DataFrame(columns=canonical_cols)
+                if key == 'products_master' and 'No such file or directory' in str(e):
+                    # File 05_ mancante: OK, sarà creato in Fase 3 con fallback
+                    logging.warning(f"⚠️ File {filename} mancante: sarà creato via fallback in Fase 3")
+                    canonical_cols = CANONICAL_MIN.get(key, [])
+                    self.data[key] = pd.DataFrame(columns=canonical_cols)
+                else:
+                    logging.error(f"❌ Errore critico nel caricamento di {filename}: {e}", exc_info=True)
+                    canonical_cols = CANONICAL_MIN.get(key, [])
+                    self.data[key] = pd.DataFrame(columns=canonical_cols)
                                 
         # Verifica
         for k in files.keys():
@@ -679,6 +685,181 @@ class NexusETL:
         result = clients_df.drop_duplicates('customer_uuid').copy()
         
         return result
+    
+    def _crea_anagrafica_clienti_master(self) -> pd.DataFrame:
+        """Crea anagrafica clienti master da vendite + 04_ + 02_ con fuzzy matching"""
+        logging.info("Creazione anagrafica clienti master completa")
+        
+        # 1. Base da MDM clienti (già processata)
+        base_clienti = self.master_records.get('customers', pd.DataFrame())
+        if base_clienti.empty:
+            logging.warning("Nessun cliente base trovato")
+            return pd.DataFrame()
+        
+        # 2. Calcola metriche temporali da vendite
+        base_clienti = self._aggiungi_metriche_temporali_clienti(base_clienti)
+        
+        # 3. Merge con anagrafica geografica (04_)
+        anagrafica_geo = self.data.get('clients_master', pd.DataFrame())
+        if not anagrafica_geo.empty:
+            base_clienti = self._merge_anagrafica_geografica(base_clienti, anagrafica_geo)
+        
+        # 4. Merge con segmentazioni CRM (02_)
+        segmentazioni = self.data.get('segments', pd.DataFrame())
+        if not segmentazioni.empty:
+            base_clienti = self._merge_segmentazioni_crm(base_clienti, segmentazioni)
+        
+        return base_clienti
+
+    def _aggiungi_metriche_temporali_clienti(self, clienti_df: pd.DataFrame) -> pd.DataFrame:
+        """Calcola data primo/ultimo ordine per cliente"""
+        from datetime import datetime
+        
+        # Combina tutte le vendite
+        vendite_recenti = self.data.get('sales_raw', pd.DataFrame())
+        vendite_storiche = self.data.get('sales_hist', pd.DataFrame()) 
+        
+        tutte_vendite = []
+        if not vendite_recenti.empty and 'data' in vendite_recenti.columns:
+            tutte_vendite.append(vendite_recenti[['cliente_norm', 'cap_norm', 'data']])
+        if not vendite_storiche.empty and 'data' in vendite_storiche.columns:
+            tutte_vendite.append(vendite_storiche[['cliente_norm', 'cap_norm', 'data']])
+        
+        if not tutte_vendite:
+            clienti_df['data_primo_ordine'] = pd.NaT
+            clienti_df['data_ultimo_ordine'] = pd.NaT
+            return clienti_df
+        
+        vendite_unite = pd.concat(tutte_vendite, ignore_index=True)
+        vendite_unite['data'] = pd.to_datetime(vendite_unite['data'], errors='coerce')
+        
+        # Calcola min/max per cliente canonico
+        metriche_tempo = (vendite_unite
+                        .merge(clienti_df[['cliente_norm', 'cap_norm', 'cliente_canonico']], 
+                            on=['cliente_norm', 'cap_norm'], how='inner')
+                        .groupby('cliente_canonico')['data']
+                        .agg(data_primo_ordine='min', data_ultimo_ordine='max')
+                        .reset_index())
+        
+        # Merge con clienti
+        result = clienti_df.merge(metriche_tempo, on='cliente_canonico', how='left')
+        
+        return result
+
+    def _merge_anagrafica_geografica(self, clienti_df: pd.DataFrame, anagrafica_df: pd.DataFrame) -> pd.DataFrame:
+        """Merge con file 04_ usando fuzzy matching per nome + CAP esatto"""
+        from thefuzz import fuzz
+        
+        result_rows = []
+        
+        for _, cliente in clienti_df.iterrows():
+            # Cerca match per CAP esatto
+            candidates = anagrafica_df[anagrafica_df['cap_norm'] == cliente['cap_norm']]
+            
+            if candidates.empty:
+                # Nessun match per CAP, usa dati base
+                row = cliente.to_dict()
+                row.update({
+                    'id_contatto': '', 'indirizzo': '', 'citta': '', 'provincia': '',
+                    'regione': '', 'latitudine': None, 'longitudine': None,
+                    'superficie_kmq': None, 'cluster_m': '', 'nome_mercato': '',
+                    'cluster_g': '', 'nome_geoagrafico': ''
+                })
+            else:
+                # Fuzzy match su nome cliente
+                best_match = None
+                best_score = 0
+                
+                for _, candidate in candidates.iterrows():
+                    score = fuzz.token_set_ratio(cliente['cliente_canonico'], candidate['cliente_norm'])
+                    if score > best_score:
+                        best_score = score
+                        best_match = candidate
+                
+                row = cliente.to_dict()
+                if best_match is not None and best_score >= 85:
+                    # Match trovato, aggiungi dati geografici
+                    row.update({
+                        'id_contatto': best_match.get('id_contatto', ''),
+                        'indirizzo': best_match.get('indirizzo', ''),
+                        'citta': best_match.get('citta', ''),
+                        'provincia': best_match.get('provincia', ''),
+                        'regione': best_match.get('regione', ''),
+                        'latitudine': best_match.get('latitudine'),
+                        'longitudine': best_match.get('longitudine'),
+                        'superficie_kmq': best_match.get('superficie_kmq'),
+                        'cluster_m': best_match.get('cluster_m', ''),
+                        'nome_mercato': best_match.get('nome_mercato', ''),
+                        'cluster_g': best_match.get('cluster_g', ''),
+                        'nome_geoagrafico': best_match.get('nome_geoagrafico', '')
+                    })
+                else:
+                    # Nessun match sufficiente
+                    row.update({
+                        'id_contatto': '', 'indirizzo': '', 'citta': '', 'provincia': '',
+                        'regione': '', 'latitudine': None, 'longitudine': None,
+                        'superficie_kmq': None, 'cluster_m': '', 'nome_mercato': '',
+                        'cluster_g': '', 'nome_geoagrafico': ''
+                    })
+            
+            result_rows.append(row)
+        
+        return pd.DataFrame(result_rows)
+
+    def _merge_segmentazioni_crm(self, clienti_df: pd.DataFrame, segmentazioni_df: pd.DataFrame) -> pd.DataFrame:
+        """Merge con file 02_ per segmentazioni CRM"""
+        from thefuzz import fuzz
+        
+        result_rows = []
+        
+        for _, cliente in clienti_df.iterrows():
+            # Cerca match per CAP esatto
+            candidates = segmentazioni_df[segmentazioni_df['cap_norm'] == cliente['cap_norm']]
+            
+            if candidates.empty:
+                # Nessun match, usa dati base
+                row = cliente.to_dict()
+                row.update({
+                    'email': '', 'telefono': '', 'tipo_cliente': '',
+                    'rfm_class': '', 'abc_xyz_class': '', 'cluster': '',
+                    'segmento': '', 'clv': None, 'email_comunicazione': ''
+                })
+            else:
+                # Fuzzy match su nome cliente
+                best_match = None
+                best_score = 0
+                
+                for _, candidate in candidates.iterrows():
+                    score = fuzz.token_set_ratio(cliente['cliente_canonico'], candidate['cliente_norm'])
+                    if score > best_score:
+                        best_score = score
+                        best_match = candidate
+                
+                row = cliente.to_dict()
+                if best_match is not None and best_score >= 85:
+                    # Match trovato, aggiungi segmentazioni
+                    row.update({
+                        'email': best_match.get('email', ''),
+                        'telefono': best_match.get('telefono', ''),
+                        'tipo_cliente': best_match.get('tipo_cliente', ''),
+                        'rfm_class': best_match.get('rfm_class', ''),
+                        'abc_xyz_class': best_match.get('abc_xyz_class', ''),
+                        'cluster': best_match.get('cluster', ''),
+                        'segmento': best_match.get('segmento', ''),
+                        'clv': best_match.get('clv'),
+                        'email_comunicazione': best_match.get('email_comunicazione', '')
+                    })
+                else:
+                    # Nessun match sufficiente
+                    row.update({
+                        'email': '', 'telefono': '', 'tipo_cliente': '',
+                        'rfm_class': '', 'abc_xyz_class': '', 'cluster': '',
+                        'segmento': '', 'clv': None, 'email_comunicazione': ''
+                    })
+            
+            result_rows.append(row)
+        
+        return pd.DataFrame(result_rows)
 
     def _cluster_clients_by_cap(self, clients_df: pd.DataFrame) -> pd.DataFrame:
         """Clusterizza clienti per CAP con fuzzy matching"""
@@ -697,59 +878,39 @@ class NexusETL:
         # Utilizza tecniche vettorializzate invece di loop
         pass
 
-    # ... [Altre implementazioni] ...
     def fase_3_mdm_prodotti(self):
-        """Fase 3: MDM Prodotti - Consolidamento catalogo prodotti"""
+        """Fase 3: MDM Prodotti - Versione semplificata per fallback"""
         logging.info("📦 Fase 3 - MDM Prodotti: inizio")
         
-        # 1. Carica e prepara i dati prodotti
-        products_df = self._prepara_dati_prodotti()
-
-        # ---------- calcolo prezzi di riferimento da vendite recenti ----------
-        vendite_recenti = self.data.get('sales_raw', pd.DataFrame())
-        if not vendite_recenti.empty:
-            price_ref = (vendite_recenti
-                        .query("imponibile > 0 & quantita > 0"))
-            if not price_ref.empty:
-                price_ref = (price_ref
-                            .assign(unit_price = lambda d: d.imponibile / d.quantita)
-                            .groupby('codice_norm')
-                            .agg(median_price = ('unit_price', 'median'),
-                                freq         = ('unit_price', 'count'))
-                            .reset_index())
-            else:
-                price_ref = pd.DataFrame(columns=['codice_norm','median_price','freq'])
-        else:
-            price_ref = pd.DataFrame(columns=['codice_norm','median_price','freq'])
+        products_df = self.data.get('products_master', pd.DataFrame())
+        
+        # Se non esiste catalogo ufficiale, crea fallback
         if products_df.empty:
-            logging.warning("Nessun dato prodotto trovato")
-            return
-
-        products_df = products_df.merge(
-            price_ref[['codice_norm','median_price','freq']], 
-            on='codice_norm', how='left'
-        )
-        products_df = fuzzy_price(products_df)
-        # -- se ancora esistono NaN -> metti mediana globale (o 0.0) --
-        if products_df['median_price'].isna().any():
-            global_median = products_df['median_price'].median()
-            if pd.isna(global_median):
-                global_median = 0.0
-            products_df['median_price'] = products_df['median_price'].fillna(global_median)
-            logging.warning("Prezzi mancanti totali: assegnata mediana globale")
-        # ---------------------------------------------------------------------- 
-
-        # 2. Calcola prezzi medi dai dati vendite
-        products_df = self._calcola_prezzi_medi(products_df)
-        
-        # 3. Elabora i prodotti mancanti dalle vendite
-        products_df = self._processa_prodotti_mancanti(products_df)
-        
-        # 4. Assegna UUID deterministici
-        products_df = self._assegna_uuid_prodotti(products_df)
-        
-        self.master_records['products'] = products_df
-        logging.info(f"📦 MDM Prodotti completato: {len(products_df)} prodotti unici")
+            logging.warning("📦 Catalogo prodotti mancante: creo fallback da vendite recenti")
+            recenti = self.data.get('sales_raw', pd.DataFrame())
+            
+            if recenti.empty:
+                logging.error("❌ Impossibile creare fallback: vendite recenti vuote")
+                return
+                
+            fallback_df = build_fallback_product_master(recenti)
+            
+            if fallback_df.empty:
+                logging.error("❌ Fallback prodotti vuoto")
+                return
+                
+            # Aggiungi UUID deterministico
+            fallback_df['product_uuid'] = fallback_df['codice_norm'].apply(
+                lambda x: str(uuid.uuid5(NEXUS_NAMESPACE, f"product|{x}")) if pd.notna(x) else None
+            )
+            
+            self.master_records['products'] = fallback_df
+            logging.info(f"✅ Catalogo fallback completato: {len(fallback_df)} prodotti")
+            
+        else:
+            # Flusso catalogo ufficiale (non implementato in questa versione)
+            logging.info("📦 Catalogo ufficiale rilevato - flusso non implementato")
+            self.master_records['products'] = pd.DataFrame()
 
     def _prepara_dati_prodotti(self) -> pd.DataFrame:
         """Prepara il dataframe base dei prodotti"""
@@ -757,16 +918,21 @@ class NexusETL:
         
         if products_df.empty:
             return pd.DataFrame()
+        
+        # Se è fallback, restituisci così com'è
+        if 'fonte' in products_df.columns:
+            logging.info("Usando catalogo fallback completo")
+            return products_df
             
-        # Normalizza colonne
+        # Se è catalogo ufficiale, applica normalizzazioni
         if 'codice_attualizzato' in products_df.columns:
             products_df['codice'] = products_df['codice_attualizzato'].fillna(products_df.get('codice', ''))
         
-        # Normalizza codice
-        products_df['codice_norm'] = self._normalize_codice(products_df['codice'])
+        if 'codice' in products_df.columns:
+            products_df['codice_norm'] = self._normalize_codice(products_df['codice'])
         
         return products_df[['codice_norm', 'nome_prodotto', 'categoria', 'classe_prodotto', 'prezzo_unitario']]
-
+       
     def _calcola_prezzi_medi(self, products_df: pd.DataFrame) -> pd.DataFrame:
         """Calcola i prezzi medi dai dati di vendita"""
         vendite_recenti = self.data.get('sales_raw', pd.DataFrame())
@@ -1058,11 +1224,14 @@ class NexusETL:
         os.makedirs(self.paths['exports'], exist_ok=True)
         
         # Dataset da esportare secondo PRD
+        # Crea anagrafica clienti completa
+        anagrafica_clienti_master = self._crea_anagrafica_clienti_master()
+
         datasets_export = {
             'DF_VENDITE_RECENTI': self.master_records.get('vendite_recenti'),
             'DF_VENDITE_STORICHE_RICOSTRUITE': self.master_records.get('vendite_storiche'),
             'DF_VENDITE_COMPLESSIVO': self.master_records.get('vendite_completo'),
-            'MASTER_ANAGRAFICA_CLIENTI': self.master_records.get('customers'),
+            'MASTER_ANAGRAFICA_CLIENTI': anagrafica_clienti_master,
             'MASTER_ANAGRAFICA_PRODOTTI': self.master_records.get('products')
         }
         

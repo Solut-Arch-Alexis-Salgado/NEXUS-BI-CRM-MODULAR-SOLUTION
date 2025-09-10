@@ -1,22 +1,20 @@
-# Versione 2.0 - Schema completo con tutti e 6 gli output finali.
+# Schema NEXUS-CRM Fase 0 - ALLINEATO alla realtà ETL
 
-golden_record:
-  file_name: "DF_VENDITE_NETTE.csv"
-  description: "Contiene solo le transazioni di vendita nette, pulite e arricchite."
+vendite_recenti:
+  file_name: "DF_VENDITE_RECENTI.csv"
+  description: "Vendite periodo recente (Originale) con hardening Fase 0"
   columns:
-    - { name: "customer_uuid", dtype: "string" }
-    - { name: "cliente", dtype: "string" }
     - { name: "data", dtype: "datetime" }
-    - { name: "indirizzo_cliente", dtype: "string" }
-    - { name: "comune", dtype: "string" }
-    - { name: "provincia", dtype: "string" }
-    - { name: "cap", dtype: "string" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "cliente_norm", dtype: "string" }
+    - { name: "cap", dtype: "string" } 
+    - { name: "cap_norm", dtype: "string" }
     - { name: "codice", dtype: "string" }
-    - { name: "product_uuid", dtype: "string" }
+    - { name: "codice_norm", dtype: "string" }
     - { name: "nome", dtype: "string" }
     - { name: "quantita", dtype: "integer" }
     - { name: "imponibile", dtype: "float" }
-    # --- Feature Temporali Aggiunte ---
+    - { name: "periodo_dato", dtype: "string" }  # "Originale"
     - { name: "anno", dtype: "integer" }
     - { name: "mese", dtype: "integer" }
     - { name: "trimestre", dtype: "integer" }
@@ -24,127 +22,46 @@ golden_record:
     - { name: "settimana_anno", dtype: "integer" }
     - { name: "settimana_mese", dtype: "integer" }
     - { name: "giorno_anno", dtype: "integer" }
-    - { name: "giorno_settimana", dtype: "string" }
 
-golden_old_record:
-  file_name: "DF_VENDITE_OLD.csv"
-  description: "Contiene solo le transazioni di vendita nette, pulite e arricchite."
+vendite_storiche_ricostruite:
+  file_name: "DF_VENDITE_STORICHE_RICOSTRUITE.csv" 
+  description: "Vendite storiche con imponibile ricostruito (RF-016)"
   columns:
-    - { name: "customer_uuid", dtype: "string" }
-    - { name: "cliente", dtype: "string" }
     - { name: "data", dtype: "datetime" }
-    - { name: "indirizzo_cliente", dtype: "string" }
-    - { name: "comune", dtype: "string" }
-    - { name: "provincia", dtype: "string" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "cliente_norm", dtype: "string" }
     - { name: "cap", dtype: "string" }
+    - { name: "cap_norm", dtype: "string" }
     - { name: "codice", dtype: "string" }
-    - { name: "product_uuid", dtype: "string" }
+    - { name: "codice_norm", dtype: "string" }
     - { name: "nome", dtype: "string" }
     - { name: "quantita", dtype: "integer" }
-    # --- Feature Temporali Aggiunte ---
+    - { name: "imponibile", dtype: "float" }  # RICOSTRUITO
+    - { name: "periodo_dato", dtype: "string" }  # "Imputato"
+    - { name: "_imponibile_calcolato", dtype: "boolean" }
+    - { name: "_prezzo_unitario_medio_utilizzato", dtype: "float" }
     - { name: "anno", dtype: "integer" }
     - { name: "mese", dtype: "integer" }
     - { name: "trimestre", dtype: "integer" }
     - { name: "semestre", dtype: "integer" }
-    - { name: "settimana_anno", dtype: "integer" }
-    - { name: "settimana_mese", dtype: "integer" }
-    - { name: "giorno_anno", dtype: "integer" }
-    - { name: "giorno_settimana", dtype: "string" }
 
-cost_archive:
-  file_name: "DF_VENDITE_IMPOSTE.csv"
-  description: "Contiene tutte le righe degli ordini con le imposte del flusso di vendita."
-  columns:
-    - { name: "customer_uuid", dtype: "string" }
-    - { name: "data", dtype: "datetime" }
-    - { name: "cliente", dtype: "string" }
-    - { name: "indirizzo_cliente", dtype: "string" }
-    - { name: "comune", dtype: "string" }
-    - { name: "provincia", dtype: "string" }
-    - { name: "cap", dtype: "string" }
-    - { name: "product_uuid", dtype: "string" }
-    - { name: "codice", dtype: "string" }
-    - { name: "nome", dtype: "string" }
-    - { name: "imponibile", dtype: "float" }
-    - { name: "iva", dtype: "float" }
-    - { name: "anno", dtype: "integer" }
-    - { name: "mese", dtype: "integer" }
+vendite_complessivo:
+  file_name: "DF_VENDITE_COMPLESSIVO.csv"
+  description: "Unione vendite recenti + storiche ricostruite"
 
-admin_complete_report:
-  file_name: "ADMIN_Report_Vendite_Completo.csv"
-  description: "Contiene TUTTE le righe (vendite + costi), arricchite con i dati master."
+master_prodotti_fallback:
+  file_name: "MASTER_ANAGRAFICA_PRODOTTI.csv" 
   columns:
-    - { name: "customer_uuid", dtype: "string" }
-    - { name: "cliente", dtype: "string" }
-    - { name: "indirizzo_cliente", dtype: "string" }
-    - { name: "comune", dtype: "string" }
-    - { name: "provincia", dtype: "string" }
-    - { name: "cap", dtype: "string" }
-    - { name: "data", dtype: "datetime" }
-    - { name: "codice", dtype: "string" }
-    - { name: "product_uuid", dtype: "string" }
-    - { name: "nome", dtype: "string" }
-    - { name: "quantita", dtype: "integer" }
-    - { name: "imponibile", dtype: "float" }
-    - { name: "iva", dtype: "float" }
-
-master_customer_anagraphics:
-  file_name: "MASTER_Anagrafica_Clienti.csv"
-  description: "Anagrafica clienti unificata, arricchita con dati MDM."
-  columns:
-    - { name: "customer_uuid", dtype: "string" }
-    - { name: "cliente", dtype: "string" }
-    - { name: "ID_Contatto", dtype: "string" }
-    - { name: "cliente_nuovo", dtype: "string" }
-    - { name: "nome_contatto", dtype: "string" }
-    - { name: "azienda", dtype: "string" }
-    - { name: "cliente_registrato", dtype: "string" }
-    - { name: "agente", dtype: "string" }
-    - { name: "tipo_contatto", dtype: "string" }
-    - { name: "indirizzo", dtype: "string" }
-    - { name: "cap", dtype: "string" }
-    - { name: "citta", dtype: "string" }
-    - { name: "provincia", dtype: "string" }
-    - { name: "regione", dtype: "string" }
-    - { name: "paese", dtype: "string" }
-    - { name: "email", dtype: "string" }
-    - { name: "telefono", dtype: "string" }
-    - { name: "negozio_online", dtype: "string" }
-    # --- Nuove Colonne Geografiche ---
-    - { name: "Latitudine", dtype: "float" }
-    - { name: "Longitudine", dtype: "float" }
-    - { name: "Superficie_kmq", dtype: "float" }
-    - { name: "Cluster_M", dtype: "string" }
-    - { name: "Nome_Mercato", dtype: "string" }
-    - { name: "Cluster_G", dtype: "string" }
-    - { name: "Nome_Geoagrafico", dtype: "string" }
-    # --- Metriche e Segmentazioni ---
-    - { name: "ABC_XYZ_Class", dtype: "string" }
-    - { name: "RFM_Class", dtype: "string" }
-    - { name: "Crescita", dtype: "string" }
-    - { name: "CLV", dtype: "float" }
-    - { name: "CLV_Classe", dtype: "string" }
-    - { name: "Segmento", dtype: "string" }
-    - { name: "Driver_Influenza_PCA", dtype: "string" }
-    - { name: "Influenza_Comportamentale_PCA", dtype: "string" }
-    - { name: "Product_Similarity_Segm", dtype: "string" }
-    - { name: "Client_Similarity_Segm", dtype: "string" }
-    - { name: "Cluster", dtype: "string" }
-    - { name: "Tipo_Cliente", dtype: "string" }
-    - { name: "Email_Comunicazione", dtype: "string" }
-    - { name: "Azioni_Agenti", dtype: "string" }
-    - { name: "data_primo_ordine", dtype: "datetime" }
-    - { name: "data_ultimo_ordine", dtype: "datetime" }
-
-master_product_anagraphics:
-  file_name: "MASTER_Anagrafica_Prodotti.csv"
-  description: "Anagrafica prodotti unificata, arricchita con UUID assegnati per identificazione univoca e mappatura tra sistemi."
-  columns:
-    - { name: "product_uuid", dtype: "string" }
-    - { name: "codice", dtype: "string" }
-    - { name: "nome", dtype: "string" }
+    - { name: "codice_norm", dtype: "string" }
+    - { name: "nome_prodotto", dtype: "string" }
     - { name: "categoria", dtype: "string" }
     - { name: "classe_prodotto", dtype: "string" }
     - { name: "prezzo_unitario", dtype: "float" }
-    - { name: "note_adizionali", dtype: "string" }
-    
+    - { name: "median_price", dtype: "float" }
+    - { name: "prezzo_unitario_medio", dtype: "float" }
+    - { name: "freq", dtype: "integer" }
+    # NUOVE COLONNE RICHIESTE:
+    - { name: "data_primo_acquisto", dtype: "datetime" }
+    - { name: "data_ultimo_acquisto", dtype: "datetime" }
+    - { name: "note", dtype: "string" }  # Vuota inizialmente, per UI futuro
+    - { name: "fonte", dtype: "string" }
