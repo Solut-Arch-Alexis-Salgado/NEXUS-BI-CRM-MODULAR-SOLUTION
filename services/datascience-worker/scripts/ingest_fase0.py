@@ -104,7 +104,11 @@ def _read_sales_common(path: str) -> pd.DataFrame:
 
     # date + derivate
     if "data" in df.columns:
-        dt = pd.to_datetime(df["data"], errors="coerce", dayfirst=True)
+        # Standardizza formato date - conversione intelligente
+        df["data"] = df["data"].astype(str)
+        # Converte dd/mm/yyyy -> yyyy-mm-dd (solo se match esatto)
+        df["data"] = df["data"].str.replace(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", r"\3-\2-\1", regex=True)
+        dt = pd.to_datetime(df["data"], errors="coerce")
         df["data"] = dt.dt.strftime("%Y-%m-%d")
         df["anno"] = dt.dt.year
         df["mese"] = dt.dt.month
@@ -114,9 +118,9 @@ def _read_sales_common(path: str) -> pd.DataFrame:
         df["settimana_mese"] = (((dt.dt.day - 1) // 7) + 1)
         df["giorno_anno"] = dt.dt.dayofyear
 
-    # rimuovi tutte le 'unnamed_*'
-    df = df.loc[:, ~df.columns.str.lower().str.startswith("unnamed")]
-    return df
+        # rimuovi tutte le 'unnamed_*'
+        df = df.loc[:, ~df.columns.str.lower().str.startswith("unnamed")]
+        return df
 
 def load_sales_recent(path: str) -> pd.DataFrame:
     """Legge 01_raw_sales_export.csv con hardening + normalizzazioni."""
