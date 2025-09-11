@@ -1,0 +1,4 @@
+/data_sources/*
+!/data_sources/.gitkeep
+/services/datascience-worker/data_sources/*
+!/services/datascience-worker/data_sources/.gitkeep
