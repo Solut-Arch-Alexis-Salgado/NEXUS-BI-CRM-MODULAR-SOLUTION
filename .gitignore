@@ -25,3 +25,11 @@ services/datascience-worker/etl_state.json
 # NEVER commit local sources (keep only placeholder)
 services/datascience-worker/data_sources/*
 !services/datascience-worker/data_sources/.gitkeep
+
+# --- Root-level data sources (sensitive) ---
+/data_sources/*
+!/data_sources/.gitkeep
+
+# --- DS worker data sources ---
+/services/datascience-worker/data_sources/*
+!/services/datascience-worker/data_sources/.gitkeep
