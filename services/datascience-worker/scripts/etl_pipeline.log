@@ -1,0 +1,1002 @@
+2025-09-11 08:06:19,735 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 08:06:19,736 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 08:06:19,738 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 123, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 08:06:19,746 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 130, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 08:06:19,801 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 08:06:19,804 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 08:06:19,806 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 08:06:19,810 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 08:06:19,811 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 08:06:19,811 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 08:06:19,812 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 08:06:19,812 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 08:06:19,813 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 08:06:19,823 - [ERROR] - ❌ Pipeline fallita: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 08:06:19,835 - [ERROR] - ❌ Errore critico nell'esecuzione: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 1283, in main
+    etl.run_pipeline()
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 08:19:23,855 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 08:19:23,856 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 08:19:23,857 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 123, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 08:19:23,863 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 130, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 08:19:23,877 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 08:19:23,880 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 08:19:23,882 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 08:19:23,883 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 08:19:23,884 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 08:19:23,884 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 08:19:23,885 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 08:19:23,885 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 08:19:23,886 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 08:19:23,888 - [ERROR] - ❌ Pipeline fallita: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 08:19:23,892 - [ERROR] - ❌ Errore critico nell'esecuzione: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 1283, in main
+    etl.run_pipeline()
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 14:28:22,595 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 14:28:22,596 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 14:28:22,598 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 127, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 14:28:22,608 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 134, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 14:28:22,636 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 14:28:22,640 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 14:28:22,644 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 14:28:22,648 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 14:28:22,649 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 14:28:22,650 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 14:28:22,651 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 14:28:22,654 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 14:28:22,654 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 14:28:22,660 - [ERROR] - ❌ Pipeline fallita: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 14:28:22,722 - [ERROR] - ❌ Errore critico nell'esecuzione: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 1508, in main
+    etl.run_pipeline()
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 15:13:48,775 - [INFO] - [INGEST:clients_master] Colonne dopo mapping: ['cap', 'citta', 'cliente', 'cluster_g', 'cluster_m', 'id_contatto', 'indirizzo_cliente', 'latitudine', 'longitudine', 'nome_geoagrafico', 'nome_mercato', 'provincia_nome', 'provincia_sigla', 'regione', 'superficie_kmq']
+2025-09-11 15:13:48,776 - [WARNING] - [INGEST:clients_master] Mancano colonne canoniche: ['email', 'indirizzo', 'negozio_online', 'provincia', 'telefono']
+2025-09-11 15:18:02,683 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:18:02,685 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 127, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 15:18:02,692 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 134, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 15:18:02,716 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 15:18:02,720 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:18:02,723 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 15:18:02,726 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 15:18:02,727 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 15:18:02,727 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 15:18:02,728 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:18:02,728 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 15:18:02,728 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:18:23,583 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:18:23,586 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 127, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 15:18:23,592 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 134, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 15:18:23,606 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 15:18:23,608 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:18:23,610 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 15:18:23,612 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 15:18:23,613 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 15:18:23,613 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 15:18:23,613 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:18:23,614 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 15:18:23,614 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:19:27,162 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:19:28,679 - [INFO] - [DEBUG:01_raw_sales_export.csv] Righe caricate: 40692
+2025-09-11 15:19:28,705 - [INFO] - [DEBUG:01_raw_sales_export.csv] Prime 3 righe:
+         data documento numero Serie Centro ricavo  ... semestre settimana_anno settimana_mese giorno_anno periodo_dato
+0  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+1  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+2  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+
+[3 rows x 33 columns]
+2025-09-11 15:19:28,706 - [INFO] - [DEBUG:01_raw_sales_export.csv] Colonne originali: ['data', 'documento', 'numero', 'Serie', 'Centro ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'Indirizzo extra', 'Valuta orig.', 'Categoria/Conto', 'codice', 'nome', 'quantita', 'U.M.', 'imponibile', 'Non imponibile', 'iva', 'Aliquota IVA', 'Codice IVA', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:19:28,740 - [INFO] - [INGEST:sales_raw] Colonne dopo mapping: ['aliquota_iva', 'anno', 'cap', 'cap_norm', 'categoriaconto', 'centro_ricavo', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_iva', 'codice_norm', 'data', 'documento', 'giorno_anno', 'imponibile', 'indirizzo', 'indirizzo_extra', 'iva', 'mese', 'nome', 'non_imponibile', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'serie', 'settimana_anno', 'settimana_mese', 'trimestre', 'um', 'valuta_orig']
+2025-09-11 15:19:29,008 - [INFO] - ✅ Caricato: 01_raw_sales_export.csv - Righe: 40692
+2025-09-11 15:19:30,723 - [INFO] - [DEBUG:03_historical_sales.csv] Righe caricate: 58277
+2025-09-11 15:19:30,744 - [INFO] - [DEBUG:03_historical_sales.csv] Prime 3 righe:
+         data documento numero                         cliente  ... giorno_anno periodo_dato _imponibile_calcolato _prezzo_unitario_medio_utilizzato
+0  2022-01-04   Fattura      8              Marco Mastromarino  ...           4     Imputato                  <NA>                               NaN
+1  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+2  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+
+[3 rows x 24 columns]
+2025-09-11 15:19:30,744 - [INFO] - [DEBUG:03_historical_sales.csv] Colonne originali: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:19:30,776 - [INFO] - [INGEST:sales_hist] Colonne dopo mapping: ['_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato', 'anno', 'cap', 'cap_norm', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_norm', 'data', 'documento', 'giorno_anno', 'indirizzo', 'mese', 'nome', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'settimana_anno', 'settimana_mese', 'trimestre']
+2025-09-11 15:19:31,159 - [INFO] - ✅ Caricato: 03_historical_sales.csv - Righe: 58277
+2025-09-11 15:19:31,278 - [INFO] - Letto 04_master_client_anagraphics.csv con separatore ',' header riga 0
+2025-09-11 15:19:31,281 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Righe caricate: 224
+2025-09-11 15:19:31,294 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Prime 3 righe:
+  ID_Contatto                                      Cliente            Indirizzo cliente  ... Latitudine  Longitudine Superficie_kmq
+0   02152RSCT  2Rshop Di Michele Sciacca / Michele Sciacca                  Via Roma 29  ...  37,513726     14,96815        34,7834
+1    0565ADBA               A.D.V. Srl / Vincenzo Clemente     Corso Dante Alighieri 46  ...  41,204859    16,598424        59,1111
+2  0005ALDBA1         Aldrovandi Srls / Daniele Aldrovandi  Via Giuseppe Re David 193/O  ...  41,114926    16,874931       117,5569
+
+[3 rows x 15 columns]
+2025-09-11 15:19:31,294 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Colonne originali: ['ID_Contatto', 'Cliente', 'Indirizzo cliente', 'Comune', 'CAP', 'SIGLA', 'Provincia', 'Regione', 'Cluster_M', 'Nome_Mercato', 'Cluster_G', 'Nome_Geoagrafico', 'Latitudine', 'Longitudine', 'Superficie_kmq']
+2025-09-11 15:19:31,297 - [INFO] - [INGEST:clients_master] Colonne dopo mapping: ['cap', 'citta', 'cliente', 'cluster_g', 'cluster_m', 'id_contatto', 'indirizzo_cliente', 'latitudine', 'longitudine', 'nome_geoagrafico', 'nome_mercato', 'provincia_nome', 'provincia_sigla', 'regione', 'superficie_kmq']
+2025-09-11 15:19:31,298 - [WARNING] - [INGEST:clients_master] Mancano colonne canoniche: ['email', 'indirizzo', 'negozio_online', 'provincia', 'telefono']
+2025-09-11 15:19:31,304 - [INFO] - ✅ Caricato: 04_master_client_anagraphics.csv - Righe: 224
+2025-09-11 15:19:31,307 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:19:31,537 - [INFO] - Letto 02_crm_client_segments.csv con separatore ',' header riga 0
+2025-09-11 15:19:31,537 - [INFO] - [DEBUG:02_crm_client_segments.csv] Righe caricate: 579
+2025-09-11 15:19:31,567 - [INFO] - [DEBUG:02_crm_client_segments.csv] Prime 3 righe:
+       ID_Contatto Cliente_Nuovo  ...                                Email_Comunicazione                                      Azioni_Agenti
+0    0605SVASIGELE            SI  ...  Invio regolare di aggiornamenti e offerte, con...  Contatto periodico per mantenere la relazione,...
+1  0604SIGELELOBOS            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+2    0603R&VMANGIO            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+
+[3 rows x 42 columns]
+2025-09-11 15:19:31,567 - [INFO] - [DEBUG:02_crm_client_segments.csv] Colonne originali: ['ID_Contatto', 'Cliente_Nuovo', 'Nome_Contatto', 'Azienda', 'Cliente', 'Agente', 'Tipo_Contatto', 'Indirizzo', 'CAP', "Citta'", 'Provincia', 'Regione', 'Paese', 'E-Mail', 'Telefono', 'Negozio On-line', 'Cliente Q3', 'Data_Ultima_Transazione', 'Frequenza Acquisti', 'Valore Medio Acquisto', 'Quantita', 'Livello_Churn_LEAD', 'Monetary', 'Valore Unitario', 'ABC_XYZ_Classif', 'RFM_Segmentation', 'Stagionalita_Q2', 'Trend_Q2', 'Trend_Q3', 'Classe_Crescita', 'CLV', 'CLV_Classe', 'Segmento_Q2', 'Driver_Influenza_PCA', 'Influenza_Comportamentale_PCA', 'Product_Similarity_Segm', 'Client_Similarity_Segm', 'DBSCAN_7Clusters', 'Segmento_Q3', 'Tipo_Cliente', 'Email_Comunicazione', 'Azioni_Agenti']
+2025-09-11 15:19:31,570 - [INFO] - [INGEST:segments] Colonne dopo mapping: ['abc_xyz_class', 'agente', 'azienda', 'azioni_agenti', 'cap', 'citta', 'client_similarity_segm', 'cliente', 'cliente_nuovo', 'cliente_q3', 'cluster', 'clv', 'clv_class', 'crescita', 'data_ultima_transazione', 'driver_influenza_pca', 'email', 'email_comunicazione', 'frequenza_acquisti', 'id_contatto', 'indirizzo', 'influenza_comportamentale_pca', 'livello_churn_lead', 'monetary', 'negozio_online', 'nome_contatto', 'paese', 'product_similarity_segm', 'provincia', 'quantita', 'regione', 'rfm_class', 'segmento_q2', 'segmento_q3', 'stagionalita_q2', 'telefono', 'tipo_cliente', 'tipo_contatto', 'trend_q2', 'trend_q3', 'valore_medio_acquisto', 'valore_unitario']
+2025-09-11 15:19:31,571 - [WARNING] - [INGEST:segments] Mancano colonne canoniche: ['segmento']
+2025-09-11 15:19:31,580 - [INFO] - ✅ Caricato: 02_crm_client_segments.csv - Righe: 579
+2025-09-11 15:19:31,581 - [INFO] - [CHECK:sales_raw] Righe: 40692 - Colonne: ['data', 'documento', 'numero', 'serie', 'centro_ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'indirizzo_extra', 'valuta_orig', 'categoriaconto', 'codice', 'nome', 'quantita', 'um', 'imponibile', 'non_imponibile', 'iva', 'aliquota_iva', 'codice_iva', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:19:31,581 - [INFO] - [CHECK:sales_hist] Righe: 58277 - Colonne: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:19:31,582 - [INFO] - [CHECK:clients_master] Righe: 224 - Colonne: ['id_contatto', 'cliente', 'indirizzo_cliente', 'citta', 'cap', 'provincia_sigla', 'provincia_nome', 'regione', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq', 'email', 'indirizzo', 'negozio_online', 'provincia', 'telefono', 'cliente_norm', 'cap_norm']
+2025-09-11 15:19:31,583 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:19:31,583 - [INFO] - [CHECK:segments] Righe: 579 - Colonne: ['id_contatto', 'cliente_nuovo', 'nome_contatto', 'azienda', 'cliente', 'agente', 'tipo_contatto', 'indirizzo', 'cap', 'citta', 'provincia', 'regione', 'paese', 'email', 'telefono', 'negozio_online', 'cliente_q3', 'data_ultima_transazione', 'frequenza_acquisti', 'valore_medio_acquisto', 'quantita', 'livello_churn_lead', 'monetary', 'valore_unitario', 'abc_xyz_class', 'rfm_class', 'stagionalita_q2', 'trend_q2', 'trend_q3', 'crescita', 'clv', 'clv_class', 'segmento_q2', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'segmento_q3', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti', 'segmento', 'cliente_norm', 'cap_norm']
+2025-09-11 15:19:31,585 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:19:31,892 - [INFO] - 👥 MDM Clienti completato: 540 clienti unici
+2025-09-11 15:19:31,892 - [INFO] - 🏢 MDM Enterprise: Unificazione 4 fonti clienti
+2025-09-11 15:19:31,985 - [INFO] - ✅ Base transazionale: 726 clienti
+2025-09-11 15:19:32,517 - [INFO] - ✅ Arricchimento CRM completato
+2025-09-11 15:19:32,908 - [INFO] - ✅ Arricchimento geografico completato
+2025-09-11 15:19:32,966 - [INFO] - ✅ Master completo: 1012 clienti totali
+2025-09-11 15:19:32,971 - [INFO] - 📊 AUDIT MASTER CLIENTI:
+2025-09-11 15:19:32,971 - [INFO] -    Clienti transazionali: 726
+2025-09-11 15:19:32,972 - [INFO] -    Prospects only: 286
+2025-09-11 15:19:32,972 - [INFO] -    Con provincia: 283
+2025-09-11 15:19:32,972 - [INFO] -    Con email: 846
+2025-09-11 15:20:58,539 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 15:20:58,540 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:20:58,543 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 127, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 15:20:58,550 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 134, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 15:20:58,566 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 15:20:58,569 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:20:58,570 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 15:20:58,572 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 15:20:58,573 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 15:20:58,573 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 15:20:58,574 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:20:58,574 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 15:20:58,575 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:20:58,577 - [ERROR] - ❌ Pipeline fallita: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 15:20:58,584 - [ERROR] - ❌ Errore critico nell'esecuzione: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 1508, in main
+    etl.run_pipeline()
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 15:22:40,670 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 15:22:40,672 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:22:41,938 - [INFO] - [DEBUG:01_raw_sales_export.csv] Righe caricate: 40692
+2025-09-11 15:22:41,975 - [INFO] - [DEBUG:01_raw_sales_export.csv] Prime 3 righe:
+         data documento numero Serie Centro ricavo  ... semestre settimana_anno settimana_mese giorno_anno periodo_dato
+0  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+1  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+2  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+
+[3 rows x 33 columns]
+2025-09-11 15:22:41,976 - [INFO] - [DEBUG:01_raw_sales_export.csv] Colonne originali: ['data', 'documento', 'numero', 'Serie', 'Centro ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'Indirizzo extra', 'Valuta orig.', 'Categoria/Conto', 'codice', 'nome', 'quantita', 'U.M.', 'imponibile', 'Non imponibile', 'iva', 'Aliquota IVA', 'Codice IVA', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:22:42,011 - [INFO] - [INGEST:sales_raw] Colonne dopo mapping: ['aliquota_iva', 'anno', 'cap', 'cap_norm', 'categoriaconto', 'centro_ricavo', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_iva', 'codice_norm', 'data', 'documento', 'giorno_anno', 'imponibile', 'indirizzo', 'indirizzo_extra', 'iva', 'mese', 'nome', 'non_imponibile', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'serie', 'settimana_anno', 'settimana_mese', 'trimestre', 'um', 'valuta_orig']
+2025-09-11 15:22:42,278 - [INFO] - ✅ Caricato: 01_raw_sales_export.csv - Righe: 40692
+2025-09-11 15:22:43,685 - [INFO] - [DEBUG:03_historical_sales.csv] Righe caricate: 58277
+2025-09-11 15:22:43,706 - [INFO] - [DEBUG:03_historical_sales.csv] Prime 3 righe:
+         data documento numero                         cliente  ... giorno_anno periodo_dato _imponibile_calcolato _prezzo_unitario_medio_utilizzato
+0  2022-01-04   Fattura      8              Marco Mastromarino  ...           4     Imputato                  <NA>                               NaN
+1  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+2  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+
+[3 rows x 24 columns]
+2025-09-11 15:22:43,706 - [INFO] - [DEBUG:03_historical_sales.csv] Colonne originali: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:22:43,743 - [INFO] - [INGEST:sales_hist] Colonne dopo mapping: ['_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato', 'anno', 'cap', 'cap_norm', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_norm', 'data', 'documento', 'giorno_anno', 'indirizzo', 'mese', 'nome', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'settimana_anno', 'settimana_mese', 'trimestre']
+2025-09-11 15:22:44,123 - [INFO] - ✅ Caricato: 03_historical_sales.csv - Righe: 58277
+2025-09-11 15:22:44,233 - [INFO] - Letto 04_master_client_anagraphics.csv con separatore ',' header riga 0
+2025-09-11 15:22:44,236 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Righe caricate: 224
+2025-09-11 15:22:44,249 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Prime 3 righe:
+  ID_Contatto                                      Cliente            Indirizzo cliente  ... Latitudine  Longitudine Superficie_kmq
+0   02152RSCT  2Rshop Di Michele Sciacca / Michele Sciacca                  Via Roma 29  ...  37,513726     14,96815        34,7834
+1    0565ADBA               A.D.V. Srl / Vincenzo Clemente     Corso Dante Alighieri 46  ...  41,204859    16,598424        59,1111
+2  0005ALDBA1         Aldrovandi Srls / Daniele Aldrovandi  Via Giuseppe Re David 193/O  ...  41,114926    16,874931       117,5569
+
+[3 rows x 15 columns]
+2025-09-11 15:22:44,249 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Colonne originali: ['ID_Contatto', 'Cliente', 'Indirizzo cliente', 'Comune', 'CAP', 'SIGLA', 'Provincia', 'Regione', 'Cluster_M', 'Nome_Mercato', 'Cluster_G', 'Nome_Geoagrafico', 'Latitudine', 'Longitudine', 'Superficie_kmq']
+2025-09-11 15:22:44,251 - [INFO] - [INGEST:clients_master] Colonne dopo mapping: ['cap', 'citta', 'cliente', 'cluster_g', 'cluster_m', 'id_contatto', 'indirizzo_cliente', 'latitudine', 'longitudine', 'nome_geoagrafico', 'nome_mercato', 'provincia_nome', 'provincia_sigla', 'regione', 'superficie_kmq']
+2025-09-11 15:22:44,252 - [WARNING] - [INGEST:clients_master] Mancano colonne canoniche: ['email', 'indirizzo', 'negozio_online', 'provincia', 'telefono']
+2025-09-11 15:22:44,258 - [INFO] - ✅ Caricato: 04_master_client_anagraphics.csv - Righe: 224
+2025-09-11 15:22:44,259 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:22:44,487 - [INFO] - Letto 02_crm_client_segments.csv con separatore ',' header riga 0
+2025-09-11 15:22:44,487 - [INFO] - [DEBUG:02_crm_client_segments.csv] Righe caricate: 579
+2025-09-11 15:22:44,517 - [INFO] - [DEBUG:02_crm_client_segments.csv] Prime 3 righe:
+       ID_Contatto Cliente_Nuovo  ...                                Email_Comunicazione                                      Azioni_Agenti
+0    0605SVASIGELE            SI  ...  Invio regolare di aggiornamenti e offerte, con...  Contatto periodico per mantenere la relazione,...
+1  0604SIGELELOBOS            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+2    0603R&VMANGIO            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+
+[3 rows x 42 columns]
+2025-09-11 15:22:44,518 - [INFO] - [DEBUG:02_crm_client_segments.csv] Colonne originali: ['ID_Contatto', 'Cliente_Nuovo', 'Nome_Contatto', 'Azienda', 'Cliente', 'Agente', 'Tipo_Contatto', 'Indirizzo', 'CAP', "Citta'", 'Provincia', 'Regione', 'Paese', 'E-Mail', 'Telefono', 'Negozio On-line', 'Cliente Q3', 'Data_Ultima_Transazione', 'Frequenza Acquisti', 'Valore Medio Acquisto', 'Quantita', 'Livello_Churn_LEAD', 'Monetary', 'Valore Unitario', 'ABC_XYZ_Classif', 'RFM_Segmentation', 'Stagionalita_Q2', 'Trend_Q2', 'Trend_Q3', 'Classe_Crescita', 'CLV', 'CLV_Classe', 'Segmento_Q2', 'Driver_Influenza_PCA', 'Influenza_Comportamentale_PCA', 'Product_Similarity_Segm', 'Client_Similarity_Segm', 'DBSCAN_7Clusters', 'Segmento_Q3', 'Tipo_Cliente', 'Email_Comunicazione', 'Azioni_Agenti']
+2025-09-11 15:22:44,521 - [INFO] - [INGEST:segments] Colonne dopo mapping: ['abc_xyz_class', 'agente', 'azienda', 'azioni_agenti', 'cap', 'citta', 'client_similarity_segm', 'cliente', 'cliente_nuovo', 'cliente_q3', 'cluster', 'clv', 'clv_class', 'crescita', 'data_ultima_transazione', 'driver_influenza_pca', 'email', 'email_comunicazione', 'frequenza_acquisti', 'id_contatto', 'indirizzo', 'influenza_comportamentale_pca', 'livello_churn_lead', 'monetary', 'negozio_online', 'nome_contatto', 'paese', 'product_similarity_segm', 'provincia', 'quantita', 'regione', 'rfm_class', 'segmento_q2', 'segmento_q3', 'stagionalita_q2', 'telefono', 'tipo_cliente', 'tipo_contatto', 'trend_q2', 'trend_q3', 'valore_medio_acquisto', 'valore_unitario']
+2025-09-11 15:22:44,522 - [WARNING] - [INGEST:segments] Mancano colonne canoniche: ['segmento']
+2025-09-11 15:22:44,533 - [INFO] - ✅ Caricato: 02_crm_client_segments.csv - Righe: 579
+2025-09-11 15:22:44,534 - [INFO] - [CHECK:sales_raw] Righe: 40692 - Colonne: ['data', 'documento', 'numero', 'serie', 'centro_ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'indirizzo_extra', 'valuta_orig', 'categoriaconto', 'codice', 'nome', 'quantita', 'um', 'imponibile', 'non_imponibile', 'iva', 'aliquota_iva', 'codice_iva', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:22:44,535 - [INFO] - [CHECK:sales_hist] Righe: 58277 - Colonne: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:22:44,536 - [INFO] - [CHECK:clients_master] Righe: 224 - Colonne: ['id_contatto', 'cliente', 'indirizzo_cliente', 'citta', 'cap', 'provincia_sigla', 'provincia_nome', 'regione', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq', 'email', 'indirizzo', 'negozio_online', 'provincia', 'telefono', 'cliente_norm', 'cap_norm']
+2025-09-11 15:22:44,537 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:22:44,538 - [INFO] - [CHECK:segments] Righe: 579 - Colonne: ['id_contatto', 'cliente_nuovo', 'nome_contatto', 'azienda', 'cliente', 'agente', 'tipo_contatto', 'indirizzo', 'cap', 'citta', 'provincia', 'regione', 'paese', 'email', 'telefono', 'negozio_online', 'cliente_q3', 'data_ultima_transazione', 'frequenza_acquisti', 'valore_medio_acquisto', 'quantita', 'livello_churn_lead', 'monetary', 'valore_unitario', 'abc_xyz_class', 'rfm_class', 'stagionalita_q2', 'trend_q2', 'trend_q3', 'crescita', 'clv', 'clv_class', 'segmento_q2', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'segmento_q3', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti', 'segmento', 'cliente_norm', 'cap_norm']
+2025-09-11 15:22:44,540 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:22:44,827 - [INFO] - 👥 MDM Clienti completato: 540 clienti unici
+2025-09-11 15:22:44,827 - [INFO] - 📦 Fase 3 - MDM Prodotti: inizio
+2025-09-11 15:22:44,828 - [WARNING] - 📦 Catalogo prodotti mancante: creo fallback da vendite recenti
+2025-09-11 15:22:45,205 - [INFO] - ✅ Catalogo fallback completato: 624 prodotti
+2025-09-11 15:22:45,206 - [INFO] - 🎨 Fase 4 - Arricchimento: inizio
+2025-09-11 15:22:45,413 - [INFO] - 🎨 Arricchimento completato
+2025-09-11 15:22:45,413 - [INFO] - 🕰️ Fase 5 - Ricostruzione storico: inizio
+2025-09-11 15:22:45,419 - [WARNING] - Colonna 'imponibile' assente nel dataset storico: creata vuota.
+2025-09-11 15:22:45,504 - [INFO] - 🕰️ Ricostruiti 58277 record storici
+2025-09-11 15:22:45,504 - [INFO] - 📊 Fase 6 - Creazione dataset: inizio
+2025-09-11 15:22:45,642 - [INFO] - 📊 Dataset creati con successo
+2025-09-11 15:22:45,642 - [INFO] - 💾 Fase 7 - Export dati: inizio
+2025-09-11 15:22:45,643 - [INFO] - 🏢 MDM Enterprise: Unificazione 4 fonti clienti
+2025-09-11 15:22:45,715 - [INFO] - ✅ Base transazionale: 726 clienti
+2025-09-11 15:22:46,261 - [INFO] - ✅ Arricchimento CRM completato
+2025-09-11 15:22:46,648 - [INFO] - ✅ Arricchimento geografico completato
+2025-09-11 15:22:46,702 - [INFO] - ✅ Master completo: 1012 clienti totali
+2025-09-11 15:22:46,708 - [INFO] - 📊 AUDIT MASTER CLIENTI:
+2025-09-11 15:22:46,708 - [INFO] -    Clienti transazionali: 726
+2025-09-11 15:22:46,709 - [INFO] -    Prospects only: 286
+2025-09-11 15:22:46,710 - [INFO] -    Con provincia: 283
+2025-09-11 15:22:46,711 - [INFO] -    Con email: 846
+2025-09-11 15:22:47,906 - [INFO] - 💾 Esportato: DF_VENDITE_RECENTI - 40692 righe
+2025-09-11 15:22:49,665 - [INFO] - 💾 Esportato: DF_VENDITE_STORICHE_RICOSTRUITE - 58277 righe
+2025-09-11 15:22:52,520 - [INFO] - 💾 Esportato: DF_VENDITE_COMPLESSIVO - 98969 righe
+2025-09-11 15:22:52,553 - [INFO] - 💾 Esportato: MASTER_ANAGRAFICA_CLIENTI - 1012 righe
+2025-09-11 15:22:52,572 - [INFO] - 💾 Esportato: MASTER_ANAGRAFICA_PRODOTTI - 624 righe
+2025-09-11 15:22:52,572 - [INFO] - ✅ Pipeline completata con successo!
+2025-09-11 15:25:58,414 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 15:25:58,414 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:26:02,162 - [INFO] - [DEBUG:01_raw_sales_export.csv] Righe caricate: 40692
+2025-09-11 15:26:02,225 - [INFO] - [DEBUG:01_raw_sales_export.csv] Prime 3 righe:
+         data documento numero Serie Centro ricavo  ... semestre settimana_anno settimana_mese giorno_anno periodo_dato
+0  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+1  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+2  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+
+[3 rows x 33 columns]
+2025-09-11 15:26:02,226 - [INFO] - [DEBUG:01_raw_sales_export.csv] Colonne originali: ['data', 'documento', 'numero', 'Serie', 'Centro ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'Indirizzo extra', 'Valuta orig.', 'Categoria/Conto', 'codice', 'nome', 'quantita', 'U.M.', 'imponibile', 'Non imponibile', 'iva', 'Aliquota IVA', 'Codice IVA', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:26:02,271 - [INFO] - [INGEST:sales_raw] Colonne dopo mapping: ['aliquota_iva', 'anno', 'cap', 'cap_norm', 'categoriaconto', 'centro_ricavo', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_iva', 'codice_norm', 'data', 'documento', 'giorno_anno', 'imponibile', 'indirizzo', 'indirizzo_extra', 'iva', 'mese', 'nome', 'non_imponibile', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'serie', 'settimana_anno', 'settimana_mese', 'trimestre', 'um', 'valuta_orig']
+2025-09-11 15:26:02,806 - [INFO] - ✅ Caricato: 01_raw_sales_export.csv - Righe: 40692
+2025-09-11 15:26:07,106 - [INFO] - [DEBUG:03_historical_sales.csv] Righe caricate: 58277
+2025-09-11 15:26:07,153 - [INFO] - [DEBUG:03_historical_sales.csv] Prime 3 righe:
+         data documento numero                         cliente  ... giorno_anno periodo_dato _imponibile_calcolato _prezzo_unitario_medio_utilizzato
+0  2022-01-04   Fattura      8              Marco Mastromarino  ...           4     Imputato                  <NA>                               NaN
+1  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+2  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+
+[3 rows x 24 columns]
+2025-09-11 15:26:07,154 - [INFO] - [DEBUG:03_historical_sales.csv] Colonne originali: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:26:07,220 - [INFO] - [INGEST:sales_hist] Colonne dopo mapping: ['_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato', 'anno', 'cap', 'cap_norm', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_norm', 'data', 'documento', 'giorno_anno', 'indirizzo', 'mese', 'nome', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'settimana_anno', 'settimana_mese', 'trimestre']
+2025-09-11 15:26:08,281 - [INFO] - ✅ Caricato: 03_historical_sales.csv - Righe: 58277
+2025-09-11 15:26:08,511 - [INFO] - Letto 04_master_client_anagraphics.csv con separatore ',' header riga 0
+2025-09-11 15:26:08,521 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Righe caricate: 224
+2025-09-11 15:26:08,547 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Prime 3 righe:
+  ID_Contatto                                      Cliente            Indirizzo cliente  ... Latitudine  Longitudine Superficie_kmq
+0   02152RSCT  2Rshop Di Michele Sciacca / Michele Sciacca                  Via Roma 29  ...  37,513726     14,96815        34,7834
+1    0565ADBA               A.D.V. Srl / Vincenzo Clemente     Corso Dante Alighieri 46  ...  41,204859    16,598424        59,1111
+2  0005ALDBA1         Aldrovandi Srls / Daniele Aldrovandi  Via Giuseppe Re David 193/O  ...  41,114926    16,874931       117,5569
+
+[3 rows x 15 columns]
+2025-09-11 15:26:08,547 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Colonne originali: ['ID_Contatto', 'Cliente', 'Indirizzo cliente', 'Comune', 'CAP', 'SIGLA', 'Provincia', 'Regione', 'Cluster_M', 'Nome_Mercato', 'Cluster_G', 'Nome_Geoagrafico', 'Latitudine', 'Longitudine', 'Superficie_kmq']
+2025-09-11 15:26:08,556 - [INFO] - [INGEST:clients_master] Colonne dopo mapping: ['cap', 'citta', 'cliente', 'cluster_g', 'cluster_m', 'id_contatto', 'indirizzo_cliente', 'latitudine', 'longitudine', 'nome_geoagrafico', 'nome_mercato', 'provincia_nome', 'provincia_sigla', 'regione', 'superficie_kmq']
+2025-09-11 15:26:08,557 - [WARNING] - [INGEST:clients_master] Mancano colonne canoniche: ['email', 'indirizzo', 'negozio_online', 'provincia', 'telefono']
+2025-09-11 15:26:08,569 - [INFO] - ✅ Caricato: 04_master_client_anagraphics.csv - Righe: 224
+2025-09-11 15:26:08,571 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:26:09,015 - [INFO] - Letto 02_crm_client_segments.csv con separatore ',' header riga 0
+2025-09-11 15:26:09,016 - [INFO] - [DEBUG:02_crm_client_segments.csv] Righe caricate: 579
+2025-09-11 15:26:09,068 - [INFO] - [DEBUG:02_crm_client_segments.csv] Prime 3 righe:
+       ID_Contatto Cliente_Nuovo  ...                                Email_Comunicazione                                      Azioni_Agenti
+0    0605SVASIGELE            SI  ...  Invio regolare di aggiornamenti e offerte, con...  Contatto periodico per mantenere la relazione,...
+1  0604SIGELELOBOS            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+2    0603R&VMANGIO            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+
+[3 rows x 42 columns]
+2025-09-11 15:26:09,070 - [INFO] - [DEBUG:02_crm_client_segments.csv] Colonne originali: ['ID_Contatto', 'Cliente_Nuovo', 'Nome_Contatto', 'Azienda', 'Cliente', 'Agente', 'Tipo_Contatto', 'Indirizzo', 'CAP', "Citta'", 'Provincia', 'Regione', 'Paese', 'E-Mail', 'Telefono', 'Negozio On-line', 'Cliente Q3', 'Data_Ultima_Transazione', 'Frequenza Acquisti', 'Valore Medio Acquisto', 'Quantita', 'Livello_Churn_LEAD', 'Monetary', 'Valore Unitario', 'ABC_XYZ_Classif', 'RFM_Segmentation', 'Stagionalita_Q2', 'Trend_Q2', 'Trend_Q3', 'Classe_Crescita', 'CLV', 'CLV_Classe', 'Segmento_Q2', 'Driver_Influenza_PCA', 'Influenza_Comportamentale_PCA', 'Product_Similarity_Segm', 'Client_Similarity_Segm', 'DBSCAN_7Clusters', 'Segmento_Q3', 'Tipo_Cliente', 'Email_Comunicazione', 'Azioni_Agenti']
+2025-09-11 15:26:09,075 - [INFO] - [INGEST:segments] Colonne dopo mapping: ['abc_xyz_class', 'agente', 'azienda', 'azioni_agenti', 'cap', 'citta', 'client_similarity_segm', 'cliente', 'cliente_nuovo', 'cliente_q3', 'cluster', 'clv', 'clv_class', 'crescita', 'data_ultima_transazione', 'driver_influenza_pca', 'email', 'email_comunicazione', 'frequenza_acquisti', 'id_contatto', 'indirizzo', 'influenza_comportamentale_pca', 'livello_churn_lead', 'monetary', 'negozio_online', 'nome_contatto', 'paese', 'product_similarity_segm', 'provincia', 'quantita', 'regione', 'rfm_class', 'segmento_q2', 'segmento_q3', 'stagionalita_q2', 'telefono', 'tipo_cliente', 'tipo_contatto', 'trend_q2', 'trend_q3', 'valore_medio_acquisto', 'valore_unitario']
+2025-09-11 15:26:09,076 - [WARNING] - [INGEST:segments] Mancano colonne canoniche: ['segmento']
+2025-09-11 15:26:09,091 - [INFO] - ✅ Caricato: 02_crm_client_segments.csv - Righe: 579
+2025-09-11 15:26:09,092 - [INFO] - [CHECK:sales_raw] Righe: 40692 - Colonne: ['data', 'documento', 'numero', 'serie', 'centro_ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'indirizzo_extra', 'valuta_orig', 'categoriaconto', 'codice', 'nome', 'quantita', 'um', 'imponibile', 'non_imponibile', 'iva', 'aliquota_iva', 'codice_iva', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:26:09,093 - [INFO] - [CHECK:sales_hist] Righe: 58277 - Colonne: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:26:09,105 - [INFO] - [CHECK:clients_master] Righe: 224 - Colonne: ['id_contatto', 'cliente', 'indirizzo_cliente', 'citta', 'cap', 'provincia_sigla', 'provincia_nome', 'regione', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq', 'email', 'indirizzo', 'negozio_online', 'provincia', 'telefono', 'cliente_norm', 'cap_norm']
+2025-09-11 15:26:09,105 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:26:09,106 - [INFO] - [CHECK:segments] Righe: 579 - Colonne: ['id_contatto', 'cliente_nuovo', 'nome_contatto', 'azienda', 'cliente', 'agente', 'tipo_contatto', 'indirizzo', 'cap', 'citta', 'provincia', 'regione', 'paese', 'email', 'telefono', 'negozio_online', 'cliente_q3', 'data_ultima_transazione', 'frequenza_acquisti', 'valore_medio_acquisto', 'quantita', 'livello_churn_lead', 'monetary', 'valore_unitario', 'abc_xyz_class', 'rfm_class', 'stagionalita_q2', 'trend_q2', 'trend_q3', 'crescita', 'clv', 'clv_class', 'segmento_q2', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'segmento_q3', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti', 'segmento', 'cliente_norm', 'cap_norm']
+2025-09-11 15:26:09,107 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:26:09,737 - [INFO] - 👥 MDM Clienti completato: 540 clienti unici
+2025-09-11 15:26:09,738 - [INFO] - 📦 Fase 3 - MDM Prodotti: inizio
+2025-09-11 15:26:09,740 - [WARNING] - 📦 Catalogo prodotti mancante: creo fallback da vendite recenti
+2025-09-11 15:26:10,391 - [INFO] - ✅ Catalogo fallback completato: 624 prodotti
+2025-09-11 15:26:10,392 - [INFO] - 🎨 Fase 4 - Arricchimento: inizio
+2025-09-11 15:26:10,659 - [INFO] - 🎨 Arricchimento completato
+2025-09-11 15:26:10,659 - [INFO] - 🕰️ Fase 5 - Ricostruzione storico: inizio
+2025-09-11 15:26:10,667 - [WARNING] - Colonna 'imponibile' assente nel dataset storico: creata vuota.
+2025-09-11 15:26:10,775 - [INFO] - 🕰️ Ricostruiti 58277 record storici
+2025-09-11 15:26:10,779 - [INFO] - 📊 Fase 6 - Creazione dataset: inizio
+2025-09-11 15:26:10,974 - [INFO] - 📊 Dataset creati con successo
+2025-09-11 15:26:10,974 - [INFO] - 💾 Fase 7 - Export dati: inizio
+2025-09-11 15:26:10,975 - [INFO] - 🏢 MDM Enterprise: Unificazione 4 fonti clienti
+2025-09-11 15:26:11,121 - [INFO] - ✅ Base transazionale: 726 clienti
+2025-09-11 15:26:11,856 - [INFO] - ✅ Arricchimento CRM completato
+2025-09-11 15:26:12,291 - [INFO] - ✅ Arricchimento geografico completato
+2025-09-11 15:26:12,347 - [INFO] - ✅ Master completo: 1012 clienti totali
+2025-09-11 15:26:12,352 - [INFO] - 📊 AUDIT MASTER CLIENTI:
+2025-09-11 15:26:12,352 - [INFO] -    Clienti transazionali: 726
+2025-09-11 15:26:12,353 - [INFO] -    Prospects only: 286
+2025-09-11 15:26:12,353 - [INFO] -    Con provincia: 283
+2025-09-11 15:26:12,354 - [INFO] -    Con email: 846
+2025-09-11 15:26:13,576 - [INFO] - 💾 Esportato: DF_VENDITE_RECENTI - 40692 righe
+2025-09-11 15:26:15,465 - [INFO] - 💾 Esportato: DF_VENDITE_STORICHE_RICOSTRUITE - 58277 righe
+2025-09-11 15:26:18,303 - [INFO] - 💾 Esportato: DF_VENDITE_COMPLESSIVO - 98969 righe
+2025-09-11 15:26:18,342 - [INFO] - 💾 Esportato: MASTER_ANAGRAFICA_CLIENTI - 1012 righe
+2025-09-11 15:26:18,361 - [INFO] - 💾 Esportato: MASTER_ANAGRAFICA_PRODOTTI - 624 righe
+2025-09-11 15:26:18,361 - [INFO] - ✅ Pipeline completata con successo!
+2025-09-11 15:43:05,606 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 15:43:05,607 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:43:05,608 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 127, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 15:43:05,615 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 134, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 15:43:05,636 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 15:43:05,639 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:43:05,641 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 15:43:05,643 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 15:43:05,644 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 15:43:05,645 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 15:43:05,646 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:43:05,646 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 15:43:05,647 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:43:05,649 - [ERROR] - ❌ Pipeline fallita: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 15:43:05,663 - [ERROR] - ❌ Errore critico nell'esecuzione: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 1508, in main
+    etl.run_pipeline()
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 15:43:27,212 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 15:43:27,212 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:43:28,746 - [INFO] - [DEBUG:01_raw_sales_export.csv] Righe caricate: 40692
+2025-09-11 15:43:28,772 - [INFO] - [DEBUG:01_raw_sales_export.csv] Prime 3 righe:
+         data documento numero Serie Centro ricavo  ... semestre settimana_anno settimana_mese giorno_anno periodo_dato
+0  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+1  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+2  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+
+[3 rows x 33 columns]
+2025-09-11 15:43:28,773 - [INFO] - [DEBUG:01_raw_sales_export.csv] Colonne originali: ['data', 'documento', 'numero', 'Serie', 'Centro ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'Indirizzo extra', 'Valuta orig.', 'Categoria/Conto', 'codice', 'nome', 'quantita', 'U.M.', 'imponibile', 'Non imponibile', 'iva', 'Aliquota IVA', 'Codice IVA', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:43:28,810 - [INFO] - [INGEST:sales_raw] Colonne dopo mapping: ['aliquota_iva', 'anno', 'cap', 'cap_norm', 'categoriaconto', 'centro_ricavo', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_iva', 'codice_norm', 'data', 'documento', 'giorno_anno', 'imponibile', 'indirizzo', 'indirizzo_extra', 'iva', 'mese', 'nome', 'non_imponibile', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'serie', 'settimana_anno', 'settimana_mese', 'trimestre', 'um', 'valuta_orig']
+2025-09-11 15:43:29,086 - [INFO] - ✅ Caricato: 01_raw_sales_export.csv - Righe: 40692
+2025-09-11 15:43:30,645 - [INFO] - [DEBUG:03_historical_sales.csv] Righe caricate: 58277
+2025-09-11 15:43:30,666 - [INFO] - [DEBUG:03_historical_sales.csv] Prime 3 righe:
+         data documento numero                         cliente  ... giorno_anno periodo_dato _imponibile_calcolato _prezzo_unitario_medio_utilizzato
+0  2022-01-04   Fattura      8              Marco Mastromarino  ...           4     Imputato                  <NA>                               NaN
+1  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+2  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+
+[3 rows x 24 columns]
+2025-09-11 15:43:30,666 - [INFO] - [DEBUG:03_historical_sales.csv] Colonne originali: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:43:30,716 - [INFO] - [INGEST:sales_hist] Colonne dopo mapping: ['_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato', 'anno', 'cap', 'cap_norm', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_norm', 'data', 'documento', 'giorno_anno', 'indirizzo', 'mese', 'nome', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'settimana_anno', 'settimana_mese', 'trimestre']
+2025-09-11 15:43:31,235 - [INFO] - ✅ Caricato: 03_historical_sales.csv - Righe: 58277
+2025-09-11 15:43:31,352 - [INFO] - Letto 04_master_client_anagraphics.csv con separatore ',' header riga 0
+2025-09-11 15:43:31,355 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Righe caricate: 224
+2025-09-11 15:43:31,368 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Prime 3 righe:
+  ID_Contatto                                      Cliente            Indirizzo cliente  ... Latitudine  Longitudine Superficie_kmq
+0   02152RSCT  2Rshop Di Michele Sciacca / Michele Sciacca                  Via Roma 29  ...  37,513726     14,96815        34,7834
+1    0565ADBA               A.D.V. Srl / Vincenzo Clemente     Corso Dante Alighieri 46  ...  41,204859    16,598424        59,1111
+2  0005ALDBA1         Aldrovandi Srls / Daniele Aldrovandi  Via Giuseppe Re David 193/O  ...  41,114926    16,874931       117,5569
+
+[3 rows x 15 columns]
+2025-09-11 15:43:31,369 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Colonne originali: ['ID_Contatto', 'Cliente', 'Indirizzo cliente', 'Comune', 'CAP', 'SIGLA', 'Provincia', 'Regione', 'Cluster_M', 'Nome_Mercato', 'Cluster_G', 'Nome_Geoagrafico', 'Latitudine', 'Longitudine', 'Superficie_kmq']
+2025-09-11 15:43:31,372 - [INFO] - [INGEST:clients_master] Colonne dopo mapping: ['cap', 'citta', 'cliente', 'cluster_g', 'cluster_m', 'id_contatto', 'indirizzo_cliente', 'latitudine', 'longitudine', 'nome_geoagrafico', 'nome_mercato', 'provincia_nome', 'provincia_sigla', 'regione', 'superficie_kmq']
+2025-09-11 15:43:31,372 - [WARNING] - [INGEST:clients_master] Mancano colonne canoniche: ['email', 'indirizzo', 'negozio_online', 'provincia', 'telefono']
+2025-09-11 15:43:31,378 - [INFO] - ✅ Caricato: 04_master_client_anagraphics.csv - Righe: 224
+2025-09-11 15:43:31,379 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:43:31,616 - [INFO] - Letto 02_crm_client_segments.csv con separatore ',' header riga 0
+2025-09-11 15:43:31,617 - [INFO] - [DEBUG:02_crm_client_segments.csv] Righe caricate: 579
+2025-09-11 15:43:31,649 - [INFO] - [DEBUG:02_crm_client_segments.csv] Prime 3 righe:
+       ID_Contatto Cliente_Nuovo  ...                                Email_Comunicazione                                      Azioni_Agenti
+0    0605SVASIGELE            SI  ...  Invio regolare di aggiornamenti e offerte, con...  Contatto periodico per mantenere la relazione,...
+1  0604SIGELELOBOS            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+2    0603R&VMANGIO            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+
+[3 rows x 42 columns]
+2025-09-11 15:43:31,650 - [INFO] - [DEBUG:02_crm_client_segments.csv] Colonne originali: ['ID_Contatto', 'Cliente_Nuovo', 'Nome_Contatto', 'Azienda', 'Cliente', 'Agente', 'Tipo_Contatto', 'Indirizzo', 'CAP', "Citta'", 'Provincia', 'Regione', 'Paese', 'E-Mail', 'Telefono', 'Negozio On-line', 'Cliente Q3', 'Data_Ultima_Transazione', 'Frequenza Acquisti', 'Valore Medio Acquisto', 'Quantita', 'Livello_Churn_LEAD', 'Monetary', 'Valore Unitario', 'ABC_XYZ_Classif', 'RFM_Segmentation', 'Stagionalita_Q2', 'Trend_Q2', 'Trend_Q3', 'Classe_Crescita', 'CLV', 'CLV_Classe', 'Segmento_Q2', 'Driver_Influenza_PCA', 'Influenza_Comportamentale_PCA', 'Product_Similarity_Segm', 'Client_Similarity_Segm', 'DBSCAN_7Clusters', 'Segmento_Q3', 'Tipo_Cliente', 'Email_Comunicazione', 'Azioni_Agenti']
+2025-09-11 15:43:31,654 - [INFO] - [INGEST:segments] Colonne dopo mapping: ['abc_xyz_class', 'agente', 'azienda', 'azioni_agenti', 'cap', 'citta', 'client_similarity_segm', 'cliente', 'cliente_nuovo', 'cliente_q3', 'cluster', 'clv', 'clv_class', 'crescita', 'data_ultima_transazione', 'driver_influenza_pca', 'email', 'email_comunicazione', 'frequenza_acquisti', 'id_contatto', 'indirizzo', 'influenza_comportamentale_pca', 'livello_churn_lead', 'monetary', 'negozio_online', 'nome_contatto', 'paese', 'product_similarity_segm', 'provincia', 'quantita', 'regione', 'rfm_class', 'segmento_q2', 'segmento_q3', 'stagionalita_q2', 'telefono', 'tipo_cliente', 'tipo_contatto', 'trend_q2', 'trend_q3', 'valore_medio_acquisto', 'valore_unitario']
+2025-09-11 15:43:31,655 - [WARNING] - [INGEST:segments] Mancano colonne canoniche: ['segmento']
+2025-09-11 15:43:31,669 - [INFO] - ✅ Caricato: 02_crm_client_segments.csv - Righe: 579
+2025-09-11 15:43:31,670 - [INFO] - [CHECK:sales_raw] Righe: 40692 - Colonne: ['data', 'documento', 'numero', 'serie', 'centro_ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'indirizzo_extra', 'valuta_orig', 'categoriaconto', 'codice', 'nome', 'quantita', 'um', 'imponibile', 'non_imponibile', 'iva', 'aliquota_iva', 'codice_iva', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:43:31,670 - [INFO] - [CHECK:sales_hist] Righe: 58277 - Colonne: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:43:31,672 - [INFO] - [CHECK:clients_master] Righe: 224 - Colonne: ['id_contatto', 'cliente', 'indirizzo_cliente', 'citta', 'cap', 'provincia_sigla', 'provincia_nome', 'regione', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq', 'email', 'indirizzo', 'negozio_online', 'provincia', 'telefono', 'cliente_norm', 'cap_norm']
+2025-09-11 15:43:31,672 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:43:31,673 - [INFO] - [CHECK:segments] Righe: 579 - Colonne: ['id_contatto', 'cliente_nuovo', 'nome_contatto', 'azienda', 'cliente', 'agente', 'tipo_contatto', 'indirizzo', 'cap', 'citta', 'provincia', 'regione', 'paese', 'email', 'telefono', 'negozio_online', 'cliente_q3', 'data_ultima_transazione', 'frequenza_acquisti', 'valore_medio_acquisto', 'quantita', 'livello_churn_lead', 'monetary', 'valore_unitario', 'abc_xyz_class', 'rfm_class', 'stagionalita_q2', 'trend_q2', 'trend_q3', 'crescita', 'clv', 'clv_class', 'segmento_q2', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'segmento_q3', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti', 'segmento', 'cliente_norm', 'cap_norm']
+2025-09-11 15:43:31,674 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:43:31,972 - [INFO] - 👥 MDM Clienti completato: 540 clienti unici
+2025-09-11 15:43:31,973 - [INFO] - 📦 Fase 3 - MDM Prodotti: inizio
+2025-09-11 15:43:31,974 - [WARNING] - 📦 Catalogo prodotti mancante: creo fallback da vendite recenti
+2025-09-11 15:43:32,345 - [INFO] - ✅ Catalogo fallback completato: 624 prodotti
+2025-09-11 15:43:32,346 - [INFO] - 🎨 Fase 4 - Arricchimento: inizio
+2025-09-11 15:43:32,610 - [INFO] - 🎨 Arricchimento completato
+2025-09-11 15:43:32,612 - [INFO] - 🕰️ Fase 5 - Ricostruzione storico: inizio
+2025-09-11 15:43:32,618 - [WARNING] - Colonna 'imponibile' assente nel dataset storico: creata vuota.
+2025-09-11 15:43:32,700 - [INFO] - 🕰️ Ricostruiti 58277 record storici
+2025-09-11 15:43:32,701 - [INFO] - 📊 Fase 6 - Creazione dataset: inizio
+2025-09-11 15:43:32,792 - [INFO] - 📊 Dataset creati con successo
+2025-09-11 15:43:32,793 - [INFO] - 💾 Fase 7 - Export dati: inizio
+2025-09-11 15:43:32,794 - [INFO] - 🏢 MDM Enterprise: Unificazione 4 fonti clienti
+2025-09-11 15:43:32,866 - [INFO] - ✅ Base transazionale: 726 clienti
+2025-09-11 15:43:33,392 - [INFO] - ✅ Arricchimento CRM completato
+2025-09-11 15:43:33,834 - [INFO] - ✅ Arricchimento geografico completato
+2025-09-11 15:43:33,888 - [INFO] - ✅ Master completo: 1012 clienti totali
+2025-09-11 15:43:33,892 - [INFO] - 📊 AUDIT MASTER CLIENTI:
+2025-09-11 15:43:33,893 - [INFO] -    Clienti transazionali: 726
+2025-09-11 15:43:33,894 - [INFO] -    Prospects only: 286
+2025-09-11 15:43:33,895 - [INFO] -    Con provincia: 283
+2025-09-11 15:43:33,895 - [INFO] -    Con email: 846
+2025-09-11 15:43:35,053 - [INFO] - 💾 Esportato: DF_VENDITE_RECENTI - 40692 righe
+2025-09-11 15:43:36,808 - [INFO] - 💾 Esportato: DF_VENDITE_STORICHE_RICOSTRUITE - 58277 righe
+2025-09-11 15:43:39,587 - [INFO] - 💾 Esportato: DF_VENDITE_COMPLESSIVO - 98969 righe
+2025-09-11 15:43:39,628 - [INFO] - 💾 Esportato: MASTER_ANAGRAFICA_CLIENTI - 1012 righe
+2025-09-11 15:43:39,647 - [INFO] - 💾 Esportato: MASTER_ANAGRAFICA_PRODOTTI - 624 righe
+2025-09-11 15:43:39,649 - [INFO] - ✅ Pipeline completata con successo!
+2025-09-11 15:58:47,125 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 15:58:48,502 - [INFO] - [DEBUG:01_raw_sales_export.csv] Righe caricate: 40692
+2025-09-11 15:58:48,528 - [INFO] - [DEBUG:01_raw_sales_export.csv] Prime 3 righe:
+         data documento numero Serie Centro ricavo  ... semestre settimana_anno settimana_mese giorno_anno periodo_dato
+0  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+1  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+2  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+
+[3 rows x 33 columns]
+2025-09-11 15:58:48,528 - [INFO] - [DEBUG:01_raw_sales_export.csv] Colonne originali: ['data', 'documento', 'numero', 'Serie', 'Centro ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'Indirizzo extra', 'Valuta orig.', 'Categoria/Conto', 'codice', 'nome', 'quantita', 'U.M.', 'imponibile', 'Non imponibile', 'iva', 'Aliquota IVA', 'Codice IVA', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:58:48,566 - [INFO] - [INGEST:sales_raw] Colonne dopo mapping: ['aliquota_iva', 'anno', 'cap', 'cap_norm', 'categoriaconto', 'centro_ricavo', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_iva', 'codice_norm', 'data', 'documento', 'giorno_anno', 'imponibile', 'indirizzo', 'indirizzo_extra', 'iva', 'mese', 'nome', 'non_imponibile', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'serie', 'settimana_anno', 'settimana_mese', 'trimestre', 'um', 'valuta_orig']
+2025-09-11 15:58:48,902 - [INFO] - ✅ Caricato: 01_raw_sales_export.csv - Righe: 40692
+2025-09-11 15:58:50,477 - [INFO] - [DEBUG:03_historical_sales.csv] Righe caricate: 58277
+2025-09-11 15:58:50,497 - [INFO] - [DEBUG:03_historical_sales.csv] Prime 3 righe:
+         data documento numero                         cliente  ... giorno_anno periodo_dato _imponibile_calcolato _prezzo_unitario_medio_utilizzato
+0  2022-01-04   Fattura      8              Marco Mastromarino  ...           4     Imputato                  <NA>                               NaN
+1  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+2  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+
+[3 rows x 24 columns]
+2025-09-11 15:58:50,498 - [INFO] - [DEBUG:03_historical_sales.csv] Colonne originali: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:58:50,552 - [INFO] - [INGEST:sales_hist] Colonne dopo mapping: ['_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato', 'anno', 'cap', 'cap_norm', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_norm', 'data', 'documento', 'giorno_anno', 'indirizzo', 'mese', 'nome', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'settimana_anno', 'settimana_mese', 'trimestre']
+2025-09-11 15:58:50,949 - [INFO] - ✅ Caricato: 03_historical_sales.csv - Righe: 58277
+2025-09-11 15:58:51,061 - [INFO] - Letto 04_master_client_anagraphics.csv con separatore ',' header riga 0
+2025-09-11 15:58:51,064 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Righe caricate: 224
+2025-09-11 15:58:51,076 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Prime 3 righe:
+  ID_Contatto                                      Cliente            Indirizzo cliente  ... Latitudine  Longitudine Superficie_kmq
+0   02152RSCT  2Rshop Di Michele Sciacca / Michele Sciacca                  Via Roma 29  ...  37,513726     14,96815        34,7834
+1    0565ADBA               A.D.V. Srl / Vincenzo Clemente     Corso Dante Alighieri 46  ...  41,204859    16,598424        59,1111
+2  0005ALDBA1         Aldrovandi Srls / Daniele Aldrovandi  Via Giuseppe Re David 193/O  ...  41,114926    16,874931       117,5569
+
+[3 rows x 15 columns]
+2025-09-11 15:58:51,077 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Colonne originali: ['ID_Contatto', 'Cliente', 'Indirizzo cliente', 'Comune', 'CAP', 'SIGLA', 'Provincia', 'Regione', 'Cluster_M', 'Nome_Mercato', 'Cluster_G', 'Nome_Geoagrafico', 'Latitudine', 'Longitudine', 'Superficie_kmq']
+2025-09-11 15:58:51,080 - [INFO] - [INGEST:clients_master] Colonne dopo mapping: ['cap', 'citta', 'cliente', 'cluster_g', 'cluster_m', 'id_contatto', 'indirizzo_cliente', 'latitudine', 'longitudine', 'nome_geoagrafico', 'nome_mercato', 'provincia_nome', 'provincia_sigla', 'regione', 'superficie_kmq']
+2025-09-11 15:58:51,081 - [WARNING] - [INGEST:clients_master] Mancano colonne canoniche: ['email', 'indirizzo', 'negozio_online', 'provincia', 'telefono']
+2025-09-11 15:58:51,087 - [INFO] - ✅ Caricato: 04_master_client_anagraphics.csv - Righe: 224
+2025-09-11 15:58:51,087 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 15:58:51,399 - [INFO] - Letto 02_crm_client_segments.csv con separatore ',' header riga 0
+2025-09-11 15:58:51,401 - [INFO] - [DEBUG:02_crm_client_segments.csv] Righe caricate: 579
+2025-09-11 15:58:51,431 - [INFO] - [DEBUG:02_crm_client_segments.csv] Prime 3 righe:
+       ID_Contatto Cliente_Nuovo  ...                                Email_Comunicazione                                      Azioni_Agenti
+0    0605SVASIGELE            SI  ...  Invio regolare di aggiornamenti e offerte, con...  Contatto periodico per mantenere la relazione,...
+1  0604SIGELELOBOS            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+2    0603R&VMANGIO            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+
+[3 rows x 42 columns]
+2025-09-11 15:58:51,431 - [INFO] - [DEBUG:02_crm_client_segments.csv] Colonne originali: ['ID_Contatto', 'Cliente_Nuovo', 'Nome_Contatto', 'Azienda', 'Cliente', 'Agente', 'Tipo_Contatto', 'Indirizzo', 'CAP', "Citta'", 'Provincia', 'Regione', 'Paese', 'E-Mail', 'Telefono', 'Negozio On-line', 'Cliente Q3', 'Data_Ultima_Transazione', 'Frequenza Acquisti', 'Valore Medio Acquisto', 'Quantita', 'Livello_Churn_LEAD', 'Monetary', 'Valore Unitario', 'ABC_XYZ_Classif', 'RFM_Segmentation', 'Stagionalita_Q2', 'Trend_Q2', 'Trend_Q3', 'Classe_Crescita', 'CLV', 'CLV_Classe', 'Segmento_Q2', 'Driver_Influenza_PCA', 'Influenza_Comportamentale_PCA', 'Product_Similarity_Segm', 'Client_Similarity_Segm', 'DBSCAN_7Clusters', 'Segmento_Q3', 'Tipo_Cliente', 'Email_Comunicazione', 'Azioni_Agenti']
+2025-09-11 15:58:51,434 - [INFO] - [INGEST:segments] Colonne dopo mapping: ['abc_xyz_class', 'agente', 'azienda', 'azioni_agenti', 'cap', 'citta', 'client_similarity_segm', 'cliente', 'cliente_nuovo', 'cliente_q3', 'cluster', 'clv', 'clv_class', 'crescita', 'data_ultima_transazione', 'driver_influenza_pca', 'email', 'email_comunicazione', 'frequenza_acquisti', 'id_contatto', 'indirizzo', 'influenza_comportamentale_pca', 'livello_churn_lead', 'monetary', 'negozio_online', 'nome_contatto', 'paese', 'product_similarity_segm', 'provincia', 'quantita', 'regione', 'rfm_class', 'segmento_q2', 'segmento_q3', 'stagionalita_q2', 'telefono', 'tipo_cliente', 'tipo_contatto', 'trend_q2', 'trend_q3', 'valore_medio_acquisto', 'valore_unitario']
+2025-09-11 15:58:51,434 - [WARNING] - [INGEST:segments] Mancano colonne canoniche: ['segmento']
+2025-09-11 15:58:51,442 - [INFO] - ✅ Caricato: 02_crm_client_segments.csv - Righe: 579
+2025-09-11 15:58:51,443 - [INFO] - [CHECK:sales_raw] Righe: 40692 - Colonne: ['data', 'documento', 'numero', 'serie', 'centro_ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'indirizzo_extra', 'valuta_orig', 'categoriaconto', 'codice', 'nome', 'quantita', 'um', 'imponibile', 'non_imponibile', 'iva', 'aliquota_iva', 'codice_iva', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 15:58:51,443 - [INFO] - [CHECK:sales_hist] Righe: 58277 - Colonne: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 15:58:51,444 - [INFO] - [CHECK:clients_master] Righe: 224 - Colonne: ['id_contatto', 'cliente', 'indirizzo_cliente', 'citta', 'cap', 'provincia_sigla', 'provincia_nome', 'regione', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq', 'email', 'indirizzo', 'negozio_online', 'provincia', 'telefono', 'cliente_norm', 'cap_norm']
+2025-09-11 15:58:51,445 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 15:58:51,445 - [INFO] - [CHECK:segments] Righe: 579 - Colonne: ['id_contatto', 'cliente_nuovo', 'nome_contatto', 'azienda', 'cliente', 'agente', 'tipo_contatto', 'indirizzo', 'cap', 'citta', 'provincia', 'regione', 'paese', 'email', 'telefono', 'negozio_online', 'cliente_q3', 'data_ultima_transazione', 'frequenza_acquisti', 'valore_medio_acquisto', 'quantita', 'livello_churn_lead', 'monetary', 'valore_unitario', 'abc_xyz_class', 'rfm_class', 'stagionalita_q2', 'trend_q2', 'trend_q3', 'crescita', 'clv', 'clv_class', 'segmento_q2', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'segmento_q3', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti', 'segmento', 'cliente_norm', 'cap_norm']
+2025-09-11 15:58:51,447 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 15:58:51,731 - [INFO] - 👥 MDM Clienti completato: 540 clienti unici
+2025-09-11 15:58:51,738 - [INFO] - 📦 Fase 3 - MDM Prodotti: inizio
+2025-09-11 15:58:51,740 - [WARNING] - 📦 Catalogo prodotti mancante: creo fallback da vendite recenti
+2025-09-11 15:58:52,143 - [INFO] - ✅ Catalogo fallback completato: 624 prodotti
+2025-09-11 15:58:52,144 - [INFO] - 🎨 Fase 4 - Arricchimento: inizio
+2025-09-11 15:58:52,402 - [INFO] - 🎨 Arricchimento completato
+2025-09-11 15:58:52,403 - [INFO] - 🕰️ Fase 5 - Ricostruzione storico: inizio
+2025-09-11 15:58:52,409 - [WARNING] - Colonna 'imponibile' assente nel dataset storico: creata vuota.
+2025-09-11 15:58:52,473 - [INFO] - 🕰️ Ricostruiti 58277 record storici
+2025-09-11 16:06:44,029 - [INFO] - [INGEST:sales_hist] Colonne dopo mapping: ['_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato', 'anno', 'cap', 'cap_norm', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_norm', 'data', 'documento', 'giorno_anno', 'indirizzo', 'mese', 'nome', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'settimana_anno', 'settimana_mese', 'trimestre']
+2025-09-11 16:07:33,759 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 16:07:35,222 - [INFO] - [DEBUG:01_raw_sales_export.csv] Righe caricate: 40692
+2025-09-11 16:07:35,292 - [INFO] - [DEBUG:01_raw_sales_export.csv] Prime 3 righe:
+         data documento numero Serie Centro ricavo  ... semestre settimana_anno settimana_mese giorno_anno periodo_dato
+0  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+1  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+2  2025-07-30   Fattura   1657   NaN           NaN  ...        2             31              5         211    Originale
+
+[3 rows x 33 columns]
+2025-09-11 16:07:35,293 - [INFO] - [DEBUG:01_raw_sales_export.csv] Colonne originali: ['data', 'documento', 'numero', 'Serie', 'Centro ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'Indirizzo extra', 'Valuta orig.', 'Categoria/Conto', 'codice', 'nome', 'quantita', 'U.M.', 'imponibile', 'Non imponibile', 'iva', 'Aliquota IVA', 'Codice IVA', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 16:07:35,360 - [INFO] - [INGEST:sales_raw] Colonne dopo mapping: ['aliquota_iva', 'anno', 'cap', 'cap_norm', 'categoriaconto', 'centro_ricavo', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_iva', 'codice_norm', 'data', 'documento', 'giorno_anno', 'imponibile', 'indirizzo', 'indirizzo_extra', 'iva', 'mese', 'nome', 'non_imponibile', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'serie', 'settimana_anno', 'settimana_mese', 'trimestre', 'um', 'valuta_orig']
+2025-09-11 16:07:35,774 - [INFO] - ✅ Caricato: 01_raw_sales_export.csv - Righe: 40692
+2025-09-11 16:07:37,204 - [INFO] - [DEBUG:03_historical_sales.csv] Righe caricate: 58277
+2025-09-11 16:07:37,224 - [INFO] - [DEBUG:03_historical_sales.csv] Prime 3 righe:
+         data documento numero                         cliente  ... giorno_anno periodo_dato _imponibile_calcolato _prezzo_unitario_medio_utilizzato
+0  2022-01-04   Fattura      8              Marco Mastromarino  ...           4     Imputato                  <NA>                               NaN
+1  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+2  2022-01-04   Fattura      7  Simone Sandri Lucky Smoke Srls  ...           4     Imputato                  <NA>                               NaN
+
+[3 rows x 24 columns]
+2025-09-11 16:07:37,224 - [INFO] - [DEBUG:03_historical_sales.csv] Colonne originali: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 16:07:37,262 - [INFO] - [INGEST:sales_hist] Colonne dopo mapping: ['_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato', 'anno', 'cap', 'cap_norm', 'citta', 'cliente', 'cliente_norm', 'codice', 'codice_norm', 'data', 'documento', 'giorno_anno', 'indirizzo', 'mese', 'nome', 'numero', 'periodo_dato', 'provincia', 'quantita', 'semestre', 'settimana_anno', 'settimana_mese', 'trimestre']
+2025-09-11 16:07:37,658 - [INFO] - ✅ Caricato: 03_historical_sales.csv - Righe: 58277
+2025-09-11 16:07:37,780 - [INFO] - Letto 04_master_client_anagraphics.csv con separatore ',' header riga 0
+2025-09-11 16:07:37,783 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Righe caricate: 224
+2025-09-11 16:07:37,796 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Prime 3 righe:
+  ID_Contatto                                      Cliente            Indirizzo cliente  ... Latitudine  Longitudine Superficie_kmq
+0   02152RSCT  2Rshop Di Michele Sciacca / Michele Sciacca                  Via Roma 29  ...  37,513726     14,96815        34,7834
+1    0565ADBA               A.D.V. Srl / Vincenzo Clemente     Corso Dante Alighieri 46  ...  41,204859    16,598424        59,1111
+2  0005ALDBA1         Aldrovandi Srls / Daniele Aldrovandi  Via Giuseppe Re David 193/O  ...  41,114926    16,874931       117,5569
+
+[3 rows x 15 columns]
+2025-09-11 16:07:37,797 - [INFO] - [DEBUG:04_master_client_anagraphics.csv] Colonne originali: ['ID_Contatto', 'Cliente', 'Indirizzo cliente', 'Comune', 'CAP', 'SIGLA', 'Provincia', 'Regione', 'Cluster_M', 'Nome_Mercato', 'Cluster_G', 'Nome_Geoagrafico', 'Latitudine', 'Longitudine', 'Superficie_kmq']
+2025-09-11 16:07:37,799 - [INFO] - [INGEST:clients_master] Colonne dopo mapping: ['cap', 'citta', 'cliente', 'cluster_g', 'cluster_m', 'id_contatto', 'indirizzo_cliente', 'latitudine', 'longitudine', 'nome_geoagrafico', 'nome_mercato', 'provincia_nome', 'provincia_sigla', 'regione', 'superficie_kmq']
+2025-09-11 16:07:37,800 - [WARNING] - [INGEST:clients_master] Mancano colonne canoniche: ['email', 'indirizzo', 'negozio_online', 'provincia', 'telefono']
+2025-09-11 16:07:37,806 - [INFO] - ✅ Caricato: 04_master_client_anagraphics.csv - Righe: 224
+2025-09-11 16:07:37,807 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 16:07:38,041 - [INFO] - Letto 02_crm_client_segments.csv con separatore ',' header riga 0
+2025-09-11 16:07:38,041 - [INFO] - [DEBUG:02_crm_client_segments.csv] Righe caricate: 579
+2025-09-11 16:07:38,070 - [INFO] - [DEBUG:02_crm_client_segments.csv] Prime 3 righe:
+       ID_Contatto Cliente_Nuovo  ...                                Email_Comunicazione                                      Azioni_Agenti
+0    0605SVASIGELE            SI  ...  Invio regolare di aggiornamenti e offerte, con...  Contatto periodico per mantenere la relazione,...
+1  0604SIGELELOBOS            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+2    0603R&VMANGIO            SI  ...  Messaggi di benvenuto e incentivi per primi ac...  Invio di pacchetti introduttivi e contatto per...
+
+[3 rows x 42 columns]
+2025-09-11 16:07:38,071 - [INFO] - [DEBUG:02_crm_client_segments.csv] Colonne originali: ['ID_Contatto', 'Cliente_Nuovo', 'Nome_Contatto', 'Azienda', 'Cliente', 'Agente', 'Tipo_Contatto', 'Indirizzo', 'CAP', "Citta'", 'Provincia', 'Regione', 'Paese', 'E-Mail', 'Telefono', 'Negozio On-line', 'Cliente Q3', 'Data_Ultima_Transazione', 'Frequenza Acquisti', 'Valore Medio Acquisto', 'Quantita', 'Livello_Churn_LEAD', 'Monetary', 'Valore Unitario', 'ABC_XYZ_Classif', 'RFM_Segmentation', 'Stagionalita_Q2', 'Trend_Q2', 'Trend_Q3', 'Classe_Crescita', 'CLV', 'CLV_Classe', 'Segmento_Q2', 'Driver_Influenza_PCA', 'Influenza_Comportamentale_PCA', 'Product_Similarity_Segm', 'Client_Similarity_Segm', 'DBSCAN_7Clusters', 'Segmento_Q3', 'Tipo_Cliente', 'Email_Comunicazione', 'Azioni_Agenti']
+2025-09-11 16:07:38,074 - [INFO] - [INGEST:segments] Colonne dopo mapping: ['abc_xyz_class', 'agente', 'azienda', 'azioni_agenti', 'cap', 'citta', 'client_similarity_segm', 'cliente', 'cliente_nuovo', 'cliente_q3', 'cluster', 'clv', 'clv_class', 'crescita', 'data_ultima_transazione', 'driver_influenza_pca', 'email', 'email_comunicazione', 'frequenza_acquisti', 'id_contatto', 'indirizzo', 'influenza_comportamentale_pca', 'livello_churn_lead', 'monetary', 'negozio_online', 'nome_contatto', 'paese', 'product_similarity_segm', 'provincia', 'quantita', 'regione', 'rfm_class', 'segmento_q2', 'segmento_q3', 'stagionalita_q2', 'telefono', 'tipo_cliente', 'tipo_contatto', 'trend_q2', 'trend_q3', 'valore_medio_acquisto', 'valore_unitario']
+2025-09-11 16:07:38,074 - [WARNING] - [INGEST:segments] Mancano colonne canoniche: ['segmento']
+2025-09-11 16:07:38,084 - [INFO] - ✅ Caricato: 02_crm_client_segments.csv - Righe: 579
+2025-09-11 16:07:38,085 - [INFO] - [CHECK:sales_raw] Righe: 40692 - Colonne: ['data', 'documento', 'numero', 'serie', 'centro_ricavo', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'indirizzo_extra', 'valuta_orig', 'categoriaconto', 'codice', 'nome', 'quantita', 'um', 'imponibile', 'non_imponibile', 'iva', 'aliquota_iva', 'codice_iva', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato']
+2025-09-11 16:07:38,085 - [INFO] - [CHECK:sales_hist] Righe: 58277 - Colonne: ['data', 'documento', 'numero', 'cliente', 'indirizzo', 'citta', 'provincia', 'cap', 'codice', 'nome', 'quantita', 'cliente_norm', 'codice_norm', 'cap_norm', 'anno', 'mese', 'trimestre', 'semestre', 'settimana_anno', 'settimana_mese', 'giorno_anno', 'periodo_dato', '_imponibile_calcolato', '_prezzo_unitario_medio_utilizzato']
+2025-09-11 16:07:38,086 - [INFO] - [CHECK:clients_master] Righe: 224 - Colonne: ['id_contatto', 'cliente', 'indirizzo_cliente', 'citta', 'cap', 'provincia_sigla', 'provincia_nome', 'regione', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq', 'email', 'indirizzo', 'negozio_online', 'provincia', 'telefono', 'cliente_norm', 'cap_norm']
+2025-09-11 16:07:38,087 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 16:07:38,088 - [INFO] - [CHECK:segments] Righe: 579 - Colonne: ['id_contatto', 'cliente_nuovo', 'nome_contatto', 'azienda', 'cliente', 'agente', 'tipo_contatto', 'indirizzo', 'cap', 'citta', 'provincia', 'regione', 'paese', 'email', 'telefono', 'negozio_online', 'cliente_q3', 'data_ultima_transazione', 'frequenza_acquisti', 'valore_medio_acquisto', 'quantita', 'livello_churn_lead', 'monetary', 'valore_unitario', 'abc_xyz_class', 'rfm_class', 'stagionalita_q2', 'trend_q2', 'trend_q3', 'crescita', 'clv', 'clv_class', 'segmento_q2', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'segmento_q3', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti', 'segmento', 'cliente_norm', 'cap_norm']
+2025-09-11 16:07:38,089 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 16:07:38,373 - [INFO] - 👥 MDM Clienti completato: 540 clienti unici
+2025-09-11 16:07:38,374 - [INFO] - 📦 Fase 3 - MDM Prodotti: inizio
+2025-09-11 16:07:38,375 - [WARNING] - 📦 Catalogo prodotti mancante: creo fallback da vendite recenti
+2025-09-11 16:07:38,772 - [INFO] - ✅ Catalogo fallback completato: 624 prodotti
+2025-09-11 16:07:38,773 - [INFO] - 🎨 Fase 4 - Arricchimento: inizio
+2025-09-11 16:07:39,030 - [INFO] - 🎨 Arricchimento completato
+2025-09-11 16:20:50,847 - [INFO] - 🚀 Avvio Pipeline ETL NEXUS-CRM
+2025-09-11 16:20:50,848 - [INFO] - 📥 Fase 1 - Ingestione e normalizzazione dati
+2025-09-11 16:20:50,850 - [ERROR] - ❌ Errore critico nel caricamento di 01_raw_sales_export.csv: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 400, in fase_1_ingestione
+    df_raw = load_sales_recent(path)
+  File "/app/scripts/ingest_fase0.py", line 127, in load_sales_recent
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/01_raw_sales_export.csv'
+2025-09-11 16:20:50,856 - [ERROR] - ❌ Errore critico nel caricamento di 03_historical_sales.csv: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 402, in fase_1_ingestione
+    df_raw = load_sales_historical(path)
+  File "/app/scripts/ingest_fase0.py", line 134, in load_sales_historical
+    df = _read_sales_common(path)
+  File "/app/scripts/ingest_fase0.py", line 68, in _read_sales_common
+    raw = _read_text(path)
+  File "/app/scripts/ingest_fase0.py", line 33, in _read_text
+    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/03_historical_sales.csv'
+2025-09-11 16:20:50,872 - [ERROR] - ❌ Errore critico nel caricamento di 04_master_client_anagraphics.csv: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/04_master_client_anagraphics.csv'
+2025-09-11 16:20:50,874 - [WARNING] - ⚠️ File 05_master_product_catalog.csv mancante: sarà creato via fallback in Fase 3
+2025-09-11 16:20:50,876 - [ERROR] - ❌ Errore critico nel caricamento di 02_crm_client_segments.csv: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 410, in fase_1_ingestione
+    df_raw = self._smart_csv_reader(path)  # tutti gli altri invariati
+  File "/app/scripts/run_etl.py", line 353, in _smart_csv_reader
+    with open(file_path, 'rb') as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'data_sources/02_crm_client_segments.csv'
+2025-09-11 16:20:50,878 - [INFO] - [CHECK:sales_raw] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita', 'imponibile', 'iva']
+2025-09-11 16:20:50,878 - [INFO] - [CHECK:sales_hist] Righe: 0 - Colonne: ['cliente', 'cap', 'indirizzo', 'citta', 'provincia', 'data', 'codice', 'nome', 'quantita']
+2025-09-11 16:20:50,878 - [INFO] - [CHECK:clients_master] Righe: 0 - Colonne: ['cliente', 'id_contatto', 'indirizzo', 'citta', 'cap', 'provincia', 'regione', 'email', 'telefono', 'negozio_online', 'cluster_m', 'nome_mercato', 'cluster_g', 'nome_geoagrafico', 'latitudine', 'longitudine', 'superficie_kmq']
+2025-09-11 16:20:50,879 - [INFO] - [CHECK:products_master] Righe: 0 - Colonne: ['codice', 'codice_attualizzato', 'nome_prodotto', 'categoria', 'classe_prodotto', 'specificazione', 'prezzo_unitario', 'note_adizionali']
+2025-09-11 16:20:50,879 - [INFO] - [CHECK:segments] Righe: 0 - Colonne: ['id_contatto', 'cliente', 'abc_xyz_class', 'rfm_class', 'crescita', 'clv', 'clv_class', 'segmento', 'driver_influenza_pca', 'influenza_comportamentale_pca', 'product_similarity_segm', 'client_similarity_segm', 'cluster', 'tipo_cliente', 'email_comunicazione', 'azioni_agenti']
+2025-09-11 16:20:50,880 - [INFO] - 👥 Fase 2 - MDM Clienti: inizio
+2025-09-11 16:20:50,881 - [ERROR] - ❌ Pipeline fallita: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+2025-09-11 16:20:50,886 - [ERROR] - ❌ Errore critico nell'esecuzione: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"
+Traceback (most recent call last):
+  File "/app/scripts/run_etl.py", line 1508, in main
+    etl.run_pipeline()
+  File "/app/scripts/run_etl.py", line 297, in run_pipeline
+    self.fase_2_mdm_clienti()
+  File "/app/scripts/run_etl.py", line 553, in fase_2_mdm_clienti
+    client_sources = self._estrai_dati_clienti()
+  File "/app/scripts/run_etl.py", line 579, in _estrai_dati_clienti
+    df = self.data['sales_raw'][['cliente_norm', 'cap_norm']].copy()
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/frame.py", line 4108, in __getitem__
+    indexer = self.columns._get_indexer_strict(key, "columns")[1]
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6200, in _get_indexer_strict
+    self._raise_if_missing(keyarr, indexer, axis_name)
+  File "/usr/local/lib/python3.10/site-packages/pandas/core/indexes/base.py", line 6249, in _raise_if_missing
+    raise KeyError(f"None of [{key}] are in the [{axis_name}]")
+KeyError: "None of [Index(['cliente_norm', 'cap_norm'], dtype='object')] are in the [columns]"

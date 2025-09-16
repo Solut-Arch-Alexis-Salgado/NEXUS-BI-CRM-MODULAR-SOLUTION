@@ -49,7 +49,11 @@ erDiagram
       string  nome_prodotto
       string  categoria
       string  classe_prodotto
-      decimal prezzo_unitario  "se noto"
+      string  tipo_prodotto           # NUOVO
+      string  specif                  # NUOVO
+      string  business_flag           # NUOVO
+      jsonb   technical_specs         # NUOVO - CRITICO
+      decimal prezzo_unitario
     }
 
     DIM_DATE {
