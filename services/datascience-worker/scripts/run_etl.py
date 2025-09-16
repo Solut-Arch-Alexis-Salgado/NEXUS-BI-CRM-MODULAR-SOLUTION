@@ -57,12 +57,11 @@ logging.basicConfig(
 )
 
 # Configurazione percorsi
-PATHS = {
-    "sources": "data_sources",
-    "exports": "data_exports", 
-    "schema": "docs/data_schema.yml",
-    "state": "etl_state.json"
-}
+# Import enterprise configuration
+from config import config
+
+# Use dynamic configuration
+PATHS = config.paths
 
 # ====== COLUMN MAPPINGS PER SORGENTE (alias -> canonico) ======
 COLUMN_MAP = {
@@ -97,7 +96,7 @@ COLUMN_MAP = {
         "indirizzo cliente": "indirizzo", "indirizzo": "indirizzo",
         "comune": "citta",
         "cap": "cap", "CAP": "cap",
-        "sigla": "provincia", "provincia": "provincia",
+        "sigla": "provincia_sigla", "provincia": "provincia_nome",
         "regione": "regione",
         "e-mail": "email", "email": "email",
         "telefono": "telefono",
@@ -432,7 +431,7 @@ class NexusETL:
                 if "cliente" in df_std.columns:
                     df_std["cliente"] = df_std["cliente"].astype(str).str.strip()
 
-                if "data" in df_std.columns:
+                if "data" in df_std.columns and df_std["data"].dtype == 'object':
                     df_std["data"] = pd.to_datetime(df_std["data"], errors="coerce", dayfirst=True)
 
                 for money in ["imponibile","iva","prezzo_unitario","clv"]:
@@ -687,29 +686,254 @@ class NexusETL:
         return result
     
     def _crea_anagrafica_clienti_master(self) -> pd.DataFrame:
-        """Crea anagrafica clienti master da vendite + 04_ + 02_ con fuzzy matching"""
-        logging.info("Creazione anagrafica clienti master completa")
+        """Crea anagrafica clienti master unificato - 4 fonti enterprise MDM"""
+        logging.info("🏢 MDM Enterprise: Unificazione 4 fonti clienti")
         
-        # 1. Base da MDM clienti (già processata)
-        base_clienti = self.master_records.get('customers', pd.DataFrame())
-        if base_clienti.empty:
-            logging.warning("Nessun cliente base trovato")
+        # STEP 1: Base transazionale (fonte verità)
+        base_transazionale = self._crea_base_transazionale()
+        if base_transazionale.empty:
+            logging.warning("Nessun cliente transazionale trovato")
             return pd.DataFrame()
         
-        # 2. Calcola metriche temporali da vendite
-        base_clienti = self._aggiungi_metriche_temporali_clienti(base_clienti)
+        logging.info(f"✅ Base transazionale: {len(base_transazionale)} clienti")
         
-        # 3. Merge con anagrafica geografica (04_)
-        anagrafica_geo = self.data.get('clients_master', pd.DataFrame())
-        if not anagrafica_geo.empty:
-            base_clienti = self._merge_anagrafica_geografica(base_clienti, anagrafica_geo)
+        # STEP 2: Arricchimento CRM (segmentazioni + contatti)
+        arricchito_crm = self._arricchisci_con_crm(base_transazionale)
+        logging.info(f"✅ Arricchimento CRM completato")
         
-        # 4. Merge con segmentazioni CRM (02_)
-        segmentazioni = self.data.get('segments', pd.DataFrame())
-        if not segmentazioni.empty:
-            base_clienti = self._merge_segmentazioni_crm(base_clienti, segmentazioni)
+        # STEP 3: Arricchimento geografico (dati precisi)
+        arricchito_geo = self._arricchisci_con_geografia(arricchito_crm)
+        logging.info(f"✅ Arricchimento geografico completato")
         
-        return base_clienti
+        # STEP 4: Aggiungi prospects che non hanno mai comprato
+        master_completo = self._aggiungi_prospects_only(arricchito_geo)
+        logging.info(f"✅ Master completo: {len(master_completo)} clienti totali")
+        
+        # STEP 5: Audit e validazione
+        master_validato = self._valida_master_clienti(master_completo)
+        
+        return master_validato
+
+    def _crea_base_transazionale(self) -> pd.DataFrame:
+        """Crea base clienti da vendite totali (01+03) - fonte verità"""
+        import pandas as pd
+        
+        clienti_base = []
+        
+        # Da vendite recenti
+        if 'sales_raw' in self.data and not self.data['sales_raw'].empty:
+            recenti = self.data['sales_raw'][['cliente_norm', 'cap_norm']].drop_duplicates()
+            recenti['fonte_transazionale'] = 'vendite_recenti'
+            recenti['data_prima_transazione'] = self.data['sales_raw'].groupby(['cliente_norm', 'cap_norm'])['data'].min().values
+            recenti['data_ultima_transazione'] = self.data['sales_raw'].groupby(['cliente_norm', 'cap_norm'])['data'].max().values
+            clienti_base.append(recenti)
+        
+        # Da vendite storiche
+        if 'sales_hist' in self.data and not self.data['sales_hist'].empty:
+            storiche = self.data['sales_hist'][['cliente_norm', 'cap_norm']].drop_duplicates()
+            storiche['fonte_transazionale'] = 'vendite_storiche'
+            storiche['data_prima_transazione'] = self.data['sales_hist'].groupby(['cliente_norm', 'cap_norm'])['data'].min().values
+            storiche['data_ultima_transazione'] = self.data['sales_hist'].groupby(['cliente_norm', 'cap_norm'])['data'].max().values
+            clienti_base.append(storiche)
+        
+        if not clienti_base:
+            return pd.DataFrame()
+        
+        # Unifica e risolvi overlap
+        base_unificata = pd.concat(clienti_base, ignore_index=True)
+        
+        # Risolvi duplicati mantenendo data più recente
+        base_definitiva = (base_unificata
+                        .sort_values('data_ultima_transazione', ascending=False)
+                        .drop_duplicates(['cliente_norm', 'cap_norm'], keep='first'))
+        
+        # Genera UUID deterministico
+        base_definitiva['customer_uuid'] = base_definitiva.apply(
+            lambda x: str(uuid.uuid5(NEXUS_NAMESPACE, f"customer|{x['cap_norm']}|{x['cliente_norm']}")),
+            axis=1
+        )
+        
+        return base_definitiva
+
+    def _arricchisci_con_crm(self, base_df: pd.DataFrame) -> pd.DataFrame:
+        """Arricchisce con dati CRM (02_) via ID_Contatto o fuzzy"""
+        crm_data = self.data.get('segments', pd.DataFrame())
+        if crm_data.empty:
+            logging.warning("File CRM (02_) non disponibile")
+            return base_df
+        
+        from thefuzz import fuzz
+        result_rows = []
+        
+        for _, cliente in base_df.iterrows():
+            # Cerca match per CAP esatto nel CRM
+            candidates = crm_data[crm_data['cap_norm'] == cliente['cap_norm']]
+            
+            if candidates.empty:
+                # Nessun match CRM, mantieni dati base
+                row = cliente.to_dict()
+                row.update({
+                    'email': '', 'telefono': '', 'tipo_cliente': '',
+                    'rfm_class': '', 'abc_xyz_class': '', 'clv': None,
+                    'segmento': '', 'email_comunicazione': ''
+                })
+            else:
+                # Fuzzy match su nome cliente
+                best_match = None
+                best_score = 0
+                
+                for _, candidate in candidates.iterrows():
+                    score = fuzz.token_set_ratio(cliente['cliente_norm'], candidate['cliente_norm'])
+                    if score > best_score:
+                        best_score = score
+                        best_match = candidate
+                
+                row = cliente.to_dict()
+                if best_match is not None and best_score >= 85:
+                    # Match CRM trovato
+                    row.update({
+                        'email': str(best_match.get('email', '')).strip(),
+                        'telefono': str(best_match.get('telefono', '')).strip(),
+                        'tipo_cliente': str(best_match.get('tipo_cliente', '')).strip(),
+                        'rfm_class': str(best_match.get('rfm_class', '')).strip(),
+                        'abc_xyz_class': str(best_match.get('abc_xyz_class', '')).strip(),
+                        'clv': best_match.get('clv'),
+                        'segmento': str(best_match.get('segmento', '')).strip(),
+                        'email_comunicazione': str(best_match.get('email_comunicazione', '')).strip()
+                    })
+                else:
+                    # Nessun match CRM sufficientemente buono
+                    row.update({
+                        'email': '', 'telefono': '', 'tipo_cliente': '',
+                        'rfm_class': '', 'abc_xyz_class': '', 'clv': None,
+                        'segmento': '', 'email_comunicazione': ''
+                    })
+            
+            result_rows.append(row)
+        
+        return pd.DataFrame(result_rows)
+
+    def _arricchisci_con_geografia(self, crm_arricchito_df: pd.DataFrame) -> pd.DataFrame:
+        """Arricchisce con dati geografici (04_) via fuzzy match"""
+        geo_data = self.data.get('clients_master', pd.DataFrame())
+        if geo_data.empty:
+            logging.warning("File geografico (04_) non disponibile")
+            return crm_arricchito_df
+        
+        from thefuzz import fuzz
+        result_rows = []
+        
+        for _, cliente in crm_arricchito_df.iterrows():
+            # Cerca match geografico per CAP esatto
+            candidates = geo_data[geo_data['cap_norm'] == cliente['cap_norm']]
+            
+            if candidates.empty:
+                # Nessun match geografico
+                row = cliente.to_dict()
+                row.update({
+                    'indirizzo': '', 'citta': '', 'provincia': '', 'regione': '',
+                    'latitudine': None, 'longitudine': None, 'superficie_kmq': None,
+                    'cluster_m': '', 'nome_mercato': '', 'cluster_g': '', 'nome_geoagrafico': ''
+                })
+            else:
+                # Fuzzy match geografico
+                best_match = None
+                best_score = 0
+                
+                for _, candidate in candidates.iterrows():
+                    score = fuzz.token_set_ratio(cliente['cliente_norm'], candidate['cliente_norm'])
+                    if score > best_score:
+                        best_score = score
+                        best_match = candidate
+                
+                row = cliente.to_dict()
+                if best_match is not None and best_score >= 85:
+                    # Match geografico trovato - CONVERSIONE ESPLICITA A STRING
+                    row.update({
+                        'indirizzo': str(best_match.get('indirizzo_cliente', '') if pd.isna(best_match.get('indirizzo_cliente')) is False else '').strip(),
+                        'citta': str(best_match.get('citta', '') if pd.isna(best_match.get('citta')) is False else '').strip(),
+                        'provincia': str(best_match.get('provincia_nome', '') if pd.notna(best_match.get('provincia_nome')) else best_match.get('provincia_sigla', '')).strip(),  # FIX SERIES
+                        'regione': str(best_match['regione'] if 'regione' in best_match.index else '').strip(),       # FIX SERIES
+                        'latitudine': best_match.get('latitudine'),
+                        'longitudine': best_match.get('longitudine'),
+                        'superficie_kmq': best_match.get('superficie_kmq'),
+                        'cluster_m': str(best_match.get('cluster_m', '')).strip(),
+                        'nome_mercato': str(best_match.get('nome_mercato', '')).strip(),
+                        'cluster_g': str(best_match.get('cluster_g', '')).strip(),
+                        'nome_geoagrafico': str(best_match.get('nome_geoagrafico', '')).strip()
+                    })
+                else:
+                    # Nessun match geografico sufficientemente buono
+                    row.update({
+                        'indirizzo': '', 'citta': '', 'provincia': '', 'regione': '',
+                        'latitudine': None, 'longitudine': None, 'superficie_kmq': None,
+                        'cluster_m': '', 'nome_mercato': '', 'cluster_g': '', 'nome_geoagrafico': ''
+                    })
+            
+            result_rows.append(row)
+        
+        return pd.DataFrame(result_rows)
+
+    def _aggiungi_prospects_only(self, geo_arricchito_df: pd.DataFrame) -> pd.DataFrame:
+        """Aggiungi prospects CRM che non hanno mai comprato"""
+        crm_data = self.data.get('segments', pd.DataFrame())
+        if crm_data.empty:
+            return geo_arricchito_df
+        
+        # Trova prospects che non sono nei clienti transazionali
+        clienti_esistenti = set(zip(geo_arricchito_df['cliente_norm'], geo_arricchito_df['cap_norm']))
+        prospects_only = []
+        
+        for _, prospect in crm_data.iterrows():
+            prospect_key = (prospect['cliente_norm'], prospect['cap_norm'])
+            if prospect_key not in clienti_esistenti:
+                # Prospect che non ha mai comprato
+                prospect_row = {
+                    'cliente_norm': prospect['cliente_norm'],
+                    'cap_norm': prospect['cap_norm'],
+                    'fonte_transazionale': 'prospect_only',
+                    'data_prima_transazione': None,
+                    'data_ultima_transazione': None,
+                    'customer_uuid': str(uuid.uuid5(NEXUS_NAMESPACE, f"prospect|{prospect['cap_norm']}|{prospect['cliente_norm']}")),
+                    'email': str(prospect.get('email', '')).strip(),
+                    'telefono': str(prospect.get('telefono', '')).strip(),
+                    'tipo_cliente': str(prospect.get('tipo_cliente', '')).strip(),
+                    'rfm_class': str(prospect.get('rfm_class', '')).strip(),
+                    'abc_xyz_class': str(prospect.get('abc_xyz_class', '')).strip(),
+                    'clv': prospect.get('clv'),
+                    'segmento': str(prospect.get('segmento', '')).strip(),
+                    'email_comunicazione': str(prospect.get('email_comunicazione', '')).strip(),
+                    # Geografia vuota per prospects
+                    'indirizzo': '', 'citta': '', 'provincia': '', 'regione': '',
+                    'latitudine': None, 'longitudine': None, 'superficie_kmq': None,
+                    'cluster_m': '', 'nome_mercato': '', 'cluster_g': '', 'nome_geoagrafico': ''
+                }
+                prospects_only.append(prospect_row)
+        
+        if prospects_only:
+            prospects_df = pd.DataFrame(prospects_only)
+            return pd.concat([geo_arricchito_df, prospects_df], ignore_index=True)
+        
+        return geo_arricchito_df
+
+    def _valida_master_clienti(self, master_df: pd.DataFrame) -> pd.DataFrame:
+        """Validazione finale master clienti"""
+        if master_df.empty:
+            return master_df
+        
+        # Audit counts
+        transazionali = len(master_df[master_df['fonte_transazionale'] != 'prospect_only'])
+        prospects = len(master_df[master_df['fonte_transazionale'] == 'prospect_only'])
+        con_provincia = len(master_df[master_df['provincia'].notna() & (master_df['provincia'] != '')])
+        con_email = len(master_df[master_df['email'].notna() & (master_df['email'] != '')])
+        
+        logging.info(f"📊 AUDIT MASTER CLIENTI:")
+        logging.info(f"   Clienti transazionali: {transazionali}")
+        logging.info(f"   Prospects only: {prospects}")
+        logging.info(f"   Con provincia: {con_provincia}")
+        logging.info(f"   Con email: {con_email}")
+        
+        return master_df
 
     def _aggiungi_metriche_temporali_clienti(self, clienti_df: pd.DataFrame) -> pd.DataFrame:
         """Calcola data primo/ultimo ordine per cliente"""
@@ -1279,7 +1503,7 @@ def codice_norm(s: pd.Series) -> pd.Series:
 def main():
     """Funzione principale"""
     try:
-        etl = NexusETL(PATHS)
+        etl = NexusETL(config.paths)
         etl.run_pipeline()
     except Exception as e:
         logging.error(f"❌ Errore critico nell'esecuzione: {e}", exc_info=True)

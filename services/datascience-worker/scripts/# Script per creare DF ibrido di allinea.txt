@@ -1,0 +1,158 @@
+# ....../scripts/python create_hybrid_master_alignment.py
+# Script per creare DF ibrido di allineamento MASTER prodotti con approccio basato su ARCHITETTURA_FINALE_PRODOTTI.csv
+# docker compose exec datascience-worker python -c "
+''' Script per creare DF ibrido di allineamento MASTER prodotti con approccio basato su ARCHITETTURA_FINALE_PRODOTTI.csv
+    - Legge ARCHITETTURA_FINALE_PRODOTTI.csv
+    - Per ogni prodotto, crea record ibrido con campi mancanti (tipo, specif, technical_specs JSON)
+    - Salva in DF_ARCHITETTURA_IBRIDA_PRODOTTI.csv
+    - Pronto per allineamento MASTER e aggiornamento database
+'''
+import pandas as pd
+import json
+import re
+import uuid
+
+print('=== FIX ALLINEAMENTO MASTER CON APPROCCIO IBRIDO ===')
+
+arch = pd.read_csv('/app/data_exports/ARCHITETTURA_FINALE_PRODOTTI.csv')
+master = pd.read_csv('/app/data_exports/MASTER_ANAGRAFICA_PRODOTTI.csv', sep=';')
+
+def create_hybrid_product_record(arch_row):
+    '''Crea record ibrido con JSON technical_specs - FIXED'''
+    
+    nome = arch_row['Nome_Prodotto']
+    categoria = arch_row['Categoria']
+    nome_upper = str(nome).upper()
+    
+    # Codice normalizzato
+    codice = str(arch_row['Codice_Attualizzato']).strip().upper().replace(' ', '').replace('-', '')
+    
+    # TIPO processato
+    tipo_esistente = arch_row['TIPO']
+    if pd.notna(tipo_esistente) and str(tipo_esistente).strip() and str(tipo_esistente) not in ['#VALUE!', 'NESSUNO']:
+        tipo = str(tipo_esistente).strip()
+    else:
+        if categoria == 'BASI_MATERIE_PRIME_E_NIC_BOOSTER':
+            if 'FULL VG' in nome_upper:
+                tipo = 'VG_PURO'
+            elif any(x in nome_upper for x in ['50-50', 'FIFTY-FIFTY']):
+                tipo = 'FIFTY-FIFTY'
+            elif 'BOOSTER' in nome_upper:
+                tipo = 'BOOSTER_NICOTINA'
+            else:
+                tipo = 'BASE_GENERICA'
+        elif categoria == 'AROMI_CONCENTRATI':
+            tipo = 'CONCENTRATO'
+        elif categoria == 'HARDWARE':
+            tipo = 'HARDWARE_DEVICE'
+        else:
+            tipo = 'GENERICO'
+    
+    # SPECIF
+    specif_parts = []
+    if 'CONSIGLIATO MULTIPLI' in nome_upper:
+        multipli_match = re.search(r'CONSIGLIATO MULTIPLI[^.]*', nome_upper)
+        if multipli_match:
+            specif_parts.append(multipli_match.group(0))
+    specif = ', '.join(specif_parts) if specif_parts else ''
+    
+    # TECHNICAL_SPECS JSON
+    technical_specs = {}
+    
+    if categoria == 'BASI_MATERIE_PRIME_E_NIC_BOOSTER':
+        # BASI specialization
+        if 'FULL VG' in nome_upper:
+            technical_specs = {'vg_percent': 100, 'pg_percent': 0}
+        elif 'FULL PG' in nome_upper:
+            technical_specs = {'vg_percent': 0, 'pg_percent': 100}
+        else:
+            ratio_match = re.search(r'(\d+)-(\d+)', nome_upper)
+            if ratio_match:
+                technical_specs = {'vg_percent': int(ratio_match.group(1)), 'pg_percent': int(ratio_match.group(2))}
+        
+        nic_match = re.search(r'(\d+)\s*MG', nome_upper)
+        if nic_match:
+            technical_specs['nicotina_mg'] = int(nic_match.group(1))
+        
+        vol_match = re.search(r'(\d+)\s*ML', nome_upper)
+        if vol_match:
+            technical_specs['volume_ml'] = int(vol_match.group(1))
+            
+        technical_specs['specializzazione'] = 'BASI'
+    
+    elif categoria in ['AROMI_CONCENTRATI', 'PRONTI_e_MIX_and_VAPE', 'SHOT']:
+        # LIQUIDI specialization
+        vol_match = re.search(r'(\d+)\s*ML', nome_upper)
+        if vol_match:
+            technical_specs['volume_ml'] = int(vol_match.group(1))
+        
+        if pd.notna(arch_row['Classe_Prodotto']):
+            technical_specs['tipo_aroma'] = str(arch_row['Classe_Prodotto']).replace(' ', '_')
+            
+        technical_specs['specializzazione'] = 'LIQUIDI'
+    
+    elif categoria == 'HARDWARE':
+        # HARDWARE specialization
+        ohm_match = re.search(r'(\d+\.?\d*)\s*OHM', nome_upper)
+        if ohm_match:
+            technical_specs['resistenza_ohm'] = float(ohm_match.group(1))
+        
+        colors = ['BLACK', 'SILVER', 'GUNMETAL', 'ORANGE', 'GREEN', 'NAVY', 'TANG']
+        for color in colors:
+            if color in nome_upper:
+                technical_specs['colore'] = color
+                break
+                
+        if pd.notna(arch_row['Classe_Prodotto']):
+            technical_specs['modello'] = str(arch_row['Classe_Prodotto']).replace(' ', '_')
+            
+        technical_specs['specializzazione'] = 'HARDWARE'
+    
+    # Business flag
+    note = arch_row['Note adizionali']
+    if pd.notna(note) and 'REBRANDING' in str(note).upper():
+        business_flag = 'REBRANDING_TSVAPO'
+    elif pd.notna(note) and 'NON PIU' in str(note).upper():
+        business_flag = 'FUORI_CATALOGO'
+    else:
+        business_flag = 'VENDITA_ATTIVA'
+    
+    return {
+        'codice_norm': codice,
+        'nome_prodotto': nome,
+        'categoria': categoria,
+        'classe_prodotto': arch_row['Classe_Prodotto'] if pd.notna(arch_row['Classe_Prodotto']) else '',
+        'tipo_prodotto': tipo,
+        'specif': specif,
+        'business_flag': business_flag,
+        'technical_specs': json.dumps(technical_specs),
+        'fonte': 'architecture_official'
+    }
+
+# Processa TUTTI i prodotti senza errori
+print('Creando records ibridi (FIXED)...')
+hybrid_records = []
+error_count = 0
+
+for i, row in arch.iterrows():
+    try:
+        hybrid_record = create_hybrid_product_record(row)
+        hybrid_records.append(hybrid_record)
+    except Exception as e:
+        print(f'Errore riga {i}: {e}')
+        error_count += 1
+
+arch_hybrid = pd.DataFrame(hybrid_records)
+print(f'✅ Creati {len(arch_hybrid)} records ibridi (errori: {error_count})')
+
+# Test esempi
+print('\nEsempi records ibridi:')
+for i in [0, 100, 200]:
+    if i < len(arch_hybrid):
+        row = arch_hybrid.iloc[i]
+        specs = json.loads(row['technical_specs'])
+        print(f'{i+1}. {row["nome_prodotto"][:50]}...')
+        print(f'   Categoria: {row["categoria"]} | Tipo: {row["tipo_prodotto"]}')
+        print(f'   Technical_specs: {specs}')
+
+print('\n✅ Pronto per allineamento MASTER e aggiornamento database')

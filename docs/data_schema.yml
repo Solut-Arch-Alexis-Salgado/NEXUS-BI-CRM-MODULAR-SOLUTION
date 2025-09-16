@@ -1,13 +1,13 @@
-# Schema NEXUS-CRM Fase 0 - ALLINEATO alla realtà ETL
+# Schema NEXUS-CRM Fase 0 - ALLINEATO alla realtà ETL e modello BI
 
-vendite_recenti:
-  file_name: "DF_VENDITE_RECENTI.csv"
-  description: "Vendite periodo recente (Originale) con hardening Fase 0"
+vendite_recenti_products_only:
+  file_name: "DF_VENDITE_RECENTI_CLEANED.csv"
+  description: "Vendite periodo recente PULITE (solo vendite reali, no spese/sconti, no imposte ADM)"
   columns:
     - { name: "data", dtype: "datetime" }
     - { name: "cliente", dtype: "string" }
     - { name: "cliente_norm", dtype: "string" }
-    - { name: "cap", dtype: "string" } 
+    - { name: "cap", dtype: "string" }
     - { name: "cap_norm", dtype: "string" }
     - { name: "codice", dtype: "string" }
     - { name: "codice_norm", dtype: "string" }
@@ -24,7 +24,7 @@ vendite_recenti:
     - { name: "giorno_anno", dtype: "integer" }
 
 vendite_storiche_ricostruite:
-  file_name: "DF_VENDITE_STORICHE_RICOSTRUITE.csv" 
+  file_name: "DF_VENDITE_STORICHE_RICOSTRUITE.csv"
   description: "Vendite storiche con imponibile ricostruito (RF-016)"
   columns:
     - { name: "data", dtype: "datetime" }
@@ -44,24 +44,75 @@ vendite_storiche_ricostruite:
     - { name: "mese", dtype: "integer" }
     - { name: "trimestre", dtype: "integer" }
     - { name: "semestre", dtype: "integer" }
+    - { name: "settimana_anno", dtype: "integer" }
+    - { name: "settimana_mese", dtype: "integer" }
+    - { name: "giorno_anno", dtype: "integer" }
 
 vendite_complessivo:
   file_name: "DF_VENDITE_COMPLESSIVO.csv"
   description: "Unione vendite recenti + storiche ricostruite"
+  columns:
+    - { name: "data", dtype: "datetime" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "cliente_norm", dtype: "string" }
+    - { name: "cap", dtype: "string" }
+    - { name: "cap_norm", dtype: "string" }
+    - { name: "codice", dtype: "string" }
+    - { name: "codice_norm", dtype: "string" }
+    - { name: "nome", dtype: "string" }
+    - { name: "quantita", dtype: "integer" }
+    - { name: "imponibile", dtype: "float" }
+    - { name: "periodo_dato", dtype: "string" }  # "Originale" o "Imputato"
+    - { name: "_imponibile_calcolato", dtype: "boolean" }
+    - { name: "_prezzo_unitario_medio_utilizzato", dtype: "float" }
+    - { name: "anno", dtype: "integer" }
+    - { name: "mese", dtype: "integer" }
+    - { name: "trimestre", dtype: "integer" }
+    - { name: "semestre", dtype: "integer" }
+    - { name: "settimana_anno", dtype: "integer" }
+    - { name: "settimana_mese", dtype: "integer" }
+    - { name: "giorno_anno", dtype: "integer" }
 
 master_prodotti_fallback:
-  file_name: "MASTER_ANAGRAFICA_PRODOTTI.csv" 
+  file_name: "DF_ARCHITETTURA_IBRIDA_PRODOTTI.csv"
+  description: "Master prodotti con schema ibrido e technical_specs JSONB"
   columns:
     - { name: "codice_norm", dtype: "string" }
     - { name: "nome_prodotto", dtype: "string" }
     - { name: "categoria", dtype: "string" }
     - { name: "classe_prodotto", dtype: "string" }
+    - { name: "tipo_prodotto", dtype: "string" }
+    - { name: "specif", dtype: "string" }
+    - { name: "business_flag", dtype: "string" }
+    - { name: "technical_specs", dtype: "text", description: "JSON con VG/PG, nicotina, volume, specializzazione", nullable: false }
+    - { name: "fonte", dtype: "string" }
     - { name: "prezzo_unitario", dtype: "float" }
     - { name: "median_price", dtype: "float" }
-    - { name: "prezzo_unitario_medio", dtype: "float" }
     - { name: "freq", dtype: "integer" }
-    # NUOVE COLONNE RICHIESTE:
+    - { name: "prezzo_unitario_medio", dtype: "float" }
     - { name: "data_primo_acquisto", dtype: "datetime" }
     - { name: "data_ultimo_acquisto", dtype: "datetime" }
-    - { name: "note", dtype: "string" }  # Vuota inizialmente, per UI futuro
-    - { name: "fonte", dtype: "string" }
+    - { name: "note", dtype: "string" }
+    - { name: "product_uuid", dtype: "string" }
+
+master_clienti:
+  file_name: "MASTER_ANAGRAFICA_CLIENTI.csv"
+  description: "Master clienti con UUID e segmentazione"
+  columns:
+    - { name: "customer_uuid", dtype: "string" }
+    - { name: "cliente", dtype: "string" }
+    - { name: "cap", dtype: "string" }
+    - { name: "citta", dtype: "string" }
+    - { name: "provincia", dtype: "string" }
+    - { name: "regione", dtype: "string" }
+    - { name: "email", dtype: "string" }
+    - { name: "telefono", dtype: "string" }
+    - { name: "tipo_cliente", dtype: "string" }
+    - { name: "data_primo_ordine", dtype: "datetime" }
+    - { name: "data_ultimo_ordine", dtype: "datetime" }
+    - { name: "rfm_class", dtype: "string" }
+    - { name: "abc_xyz_class", dtype: "string" }
+    - { name: "cluster", dtype: "string" }
+    - { name: "segmento", dtype: "string" }
+    - { name: "clv", dtype: "float" }
+

@@ -1,8 +1,9 @@
 # Data Dictionary — Output BI (5 DF) • Fase 1
 
-## 1) DF_VENDITE_RECENTI (07/2024–oggi)
-**Scopo:** reporting operativo/contabile (dati originali).  
-**Campi chiave**
+## 1) DF_VENDITE_RECENTI_CLEANED (07/2024–oggi)
+**Scopo:** reporting operativo PULITO (solo vendite reali, no spese/sconti)
+**Filtri applicati:** Rimosse spese spedizione, contrassegno, ADM, sconti, coupon
+**Outliers:** Quantità winsorizzate al 99° percentile
 - `customer_uuid` *(string, PK fact)* — UUID5 su `cliente_norm|cap_norm`
 - `product_uuid` *(string, PK fact)* — UUID5 su `codice_norm`
 - `data` *(date ISO)* — YYYY-MM-DD

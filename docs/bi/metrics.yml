@@ -1,7 +1,7 @@
 
 ---
 version: 1
-base_table: fact_sales_all
+base_table: faact_sales_cleaned
 
 dimensions:
   by_time: [anno, mese, trimestre, semestre, settimana_anno, settimana_mese, giorno_anno]
