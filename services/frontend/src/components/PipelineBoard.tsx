@@ -1,28 +1,57 @@
-import { Row, Col, Empty, Skeleton } from 'antd';
-import type { PipelineColumn } from '../types';
+import { useState } from 'react';
+import { DndContext, DragEndEvent, DragStartEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { Col, Empty, Row, Skeleton } from 'antd';
+import type { LeadStatus, PipelineColumn } from '../types';
 import { KanbanColumn } from './KanbanColumn';
 
 interface PipelineBoardProps {
   columns: PipelineColumn[];
   loading?: boolean;
+  onLeadMove?: (leadId: string, newStatus: LeadStatus) => void;
 }
 
-export const PipelineBoard = ({ columns, loading }: PipelineBoardProps) => {
+export const PipelineBoard = ({ columns, loading, onLeadMove }: PipelineBoardProps) => {
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const [activeLeadId, setActiveLeadId] = useState<string | null>(null);
+
   if (!loading && columns.every((column) => column.leads.length === 0)) {
     return <Empty description="Nessun lead in pipeline" />;
   }
 
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveLeadId(event.active.id as string);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveLeadId(null);
+    if (!event.over || !onLeadMove) {
+      return;
+    }
+
+    const newStatus = event.over.id as LeadStatus | undefined;
+    const originStatus = event.active.data.current?.status as LeadStatus | undefined;
+    const leadId = event.active.id as string;
+
+    if (!newStatus || originStatus === newStatus) {
+      return;
+    }
+
+    onLeadMove(leadId, newStatus);
+  };
+
   return (
-    <Row gutter={[16, 16]}>
-      {columns.map((column) => (
-        <Col key={column.stage.status} xs={24} sm={12} lg={6} xl={6}>
-          {loading ? (
-            <Skeleton active paragraph={{ rows: 6 }} />
-          ) : (
-            <KanbanColumn column={column} />
-          )}
-        </Col>
-      ))}
-    </Row>
+    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <Row gutter={[16, 16]}>
+        {columns.map((column) => (
+          <Col key={column.stage.status} xs={24} sm={12} lg={6} xl={6}>
+            {loading ? (
+              <Skeleton active paragraph={{ rows: 6 }} />
+            ) : (
+              <KanbanColumn column={column} loading={loading} activeLeadId={activeLeadId} />
+            )}
+          </Col>
+        ))}
+      </Row>
+    </DndContext>
   );
 };

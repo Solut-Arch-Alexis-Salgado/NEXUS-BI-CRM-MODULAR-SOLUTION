@@ -6,6 +6,7 @@ interface PivotTableProps {
   data: PivotRow[];
   columnOrder: string[];
   loading?: boolean;
+  onRowClick?: (row: PivotRow) => void;
 }
 
 const currencyFields = new Set(['ricavi', 'ricavi_originali', 'ricavi_imputati', 'aov']);
@@ -29,7 +30,7 @@ const formatCell = (key: string, value: string | number | null) => {
   return value;
 };
 
-export const PivotTable = ({ data, columnOrder, loading }: PivotTableProps) => {
+export const PivotTable = ({ data, columnOrder, loading, onRowClick }: PivotTableProps) => {
   const effectiveOrder = columnOrder.length ? columnOrder : data[0] ? Object.keys(data[0]) : [];
 
   const columns: ColumnsType<PivotRow & { key: number }> = effectiveOrder.map((key) => ({
@@ -41,5 +42,22 @@ export const PivotTable = ({ data, columnOrder, loading }: PivotTableProps) => {
 
   const dataSource = data.map((row, index) => ({ key: index, ...row }));
 
-  return <Table columns={columns} dataSource={dataSource} loading={loading} pagination={false} bordered size="small" />;
+  return (
+    <Table
+      columns={columns}
+      dataSource={dataSource}
+      loading={loading}
+      pagination={false}
+      bordered
+      size="small"
+      onRow={
+        onRowClick
+          ? (record: PivotRow & { key: number }) => ({
+              onClick: () => onRowClick(record),
+              style: { cursor: 'pointer' },
+            })
+          : undefined
+      }
+    />
+  );
 };

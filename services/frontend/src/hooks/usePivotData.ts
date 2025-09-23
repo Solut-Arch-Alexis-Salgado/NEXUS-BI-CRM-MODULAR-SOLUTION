@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Api, GetPivotParams } from '../lib';
+import { Api } from '../lib';
+import type { GetPivotParams } from '../lib';
 import type { PivotQuery, PivotResult } from '../types';
 
 const defaultQuery: PivotQuery = {

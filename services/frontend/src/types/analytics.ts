@@ -1,4 +1,4 @@
-import { LeadStatus, Territory } from './domain';
+import type { LeadStatus, Territory } from './domain';
 
 export type TimeDimension =
   | 'anno'

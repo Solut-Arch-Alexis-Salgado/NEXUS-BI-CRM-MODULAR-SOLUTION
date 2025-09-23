@@ -4,11 +4,12 @@ import type {
   Contact,
   Interaction,
   Lead,
+  LeadStatus,
   Order,
   PipelineSummary,
   Territory,
 } from '../types';
-import {
+import type {
   KpiValue,
   MetricKey,
   PipelineMetricSnapshot,
@@ -42,12 +43,15 @@ const httpClient: AxiosInstance = axios.create({
   },
 });
 
-async function request<TResponse, TBody = unknown>({
-  method,
-  url,
-  params,
-  data,
-}: RequestConfig<TBody>): Promise<TResponse> {
+const generateId = (prefix: string) => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36)}`;
+};
+
+async function request<TResponse, TBody = unknown>(config: RequestConfig<TBody>): Promise<TResponse> {
+  const { method, url, params, data } = config;
   const httpCall = httpClient.request<TResponse>({ method, url, params, data });
 
   try {
@@ -55,14 +59,91 @@ async function request<TResponse, TBody = unknown>({
     return response.data;
   } catch (error) {
     if (import.meta.env.DEV) {
-      return mockFallback(url) as TResponse;
+      const fallback = mockFallback(config);
+      if (fallback !== undefined) {
+        return fallback as TResponse;
+      }
     }
     throw error;
   }
 }
 
-function mockFallback(path: string): unknown {
-  switch (path) {
+function mockFallback<TBody>(config: RequestConfig<TBody>): unknown {
+  const { method, url, data } = config;
+
+  if (method === 'post' && url === '/crm/contacts') {
+    const payload = (data ?? {}) as Partial<Contact>;
+    const id = payload.id ?? generateId('cust');
+    return {
+      id,
+      firstName: payload.firstName ?? 'Nuovo',
+      lastName: payload.lastName ?? 'Contatto',
+      email: payload.email ?? '',
+      ownerId: payload.ownerId ?? 'user-ivan',
+      companyName: payload.companyName,
+      phone: payload.phone,
+      territory: payload.territory ?? 'FRANCESCO',
+      region: payload.region,
+      lifetimeValue: payload.lifetimeValue ?? 0,
+      lastOrderDate: payload.lastOrderDate,
+      tags: payload.tags ?? [],
+    } satisfies Contact;
+  }
+
+  if (method === 'post' && url === '/crm/orders') {
+    const payload = (data ?? {}) as Partial<Order>;
+    const id = payload.id ?? generateId('ord');
+    const orderDate = payload.orderDate ?? new Date().toISOString().slice(0, 10);
+    const lines = Array.isArray(payload.lines)
+      ? payload.lines.map((line, index) => ({
+          id: line.id ?? generateId(`line-${index}`),
+          orderId: id,
+          product_uuid: line.product_uuid,
+          quantity: line.quantity ?? 0,
+          unitPrice: line.unitPrice ?? 0,
+          product: line.product,
+        }))
+      : [];
+    const totalValue = payload.totalValue ?? lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
+    return {
+      id,
+      orderDate,
+      status: payload.status ?? 'CREATED',
+      totalValue,
+      ownerId: payload.ownerId ?? 'user-ivan',
+      contactId: payload.contactId ?? mockContacts[0]?.id ?? 'cust-001',
+      lines,
+      approvedById: payload.approvedById,
+    } satisfies Order;
+  }
+
+  if (method === 'patch' && url.startsWith('/crm/leads/')) {
+    const payload = (data ?? {}) as Partial<Lead>;
+    const leadId = url.split('/').pop() ?? generateId('lead');
+    const existing = mockLeads.find((lead) => lead.id === leadId);
+    if (existing) {
+      return {
+        ...existing,
+        ...payload,
+        updatedAt: new Date().toISOString(),
+      } satisfies Lead;
+    }
+    return {
+      id: leadId,
+      title: payload.title ?? 'Lead aggiornato',
+      status: payload.status ?? 'NEW',
+      ownerId: payload.ownerId ?? 'user-ivan',
+      contactId: payload.contactId ?? mockContacts[0]?.id ?? 'cust-001',
+      value: payload.value ?? 0,
+      expectedCloseDate: payload.expectedCloseDate,
+      createdAt: payload.createdAt ?? new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      productInterests: payload.productInterests ?? [],
+      probability: payload.probability ?? 0.1,
+    } satisfies Lead;
+  }
+
+  switch (url) {
     case '/crm/contacts':
       return mockContacts;
     case '/crm/leads':
@@ -138,6 +219,24 @@ export const Api = {
     request<PipelineSummary>({
       method: 'get',
       url: '/analytics/pipeline-summary',
+    }),
+  createContact: (payload: Partial<Contact>) =>
+    request<Contact, Partial<Contact>>({
+      method: 'post',
+      url: '/crm/contacts',
+      data: payload,
+    }),
+  updateLeadStatus: (leadId: string, status: LeadStatus) =>
+    request<Lead, Partial<Lead>>({
+      method: 'patch',
+      url: `/crm/leads/${leadId}`,
+      data: { status },
+    }),
+  createOrder: (payload: Partial<Order>) =>
+    request<Order, Partial<Order>>({
+      method: 'post',
+      url: '/crm/orders',
+      data: payload,
     }),
 };
 
