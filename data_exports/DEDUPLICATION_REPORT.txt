@@ -1,0 +1,9 @@
+REPORT DEDUPLICAZIONE BUSINESS RULES
+=====================================
+
+Records originali: 781
+Records esclusi (non-prodotti): 12
+Records prodotti finali: 675
+TIPO 1 risolti (merge): 60
+TIPO 2-4 risolti (nuovo UUID): 36
+UUID unici finali: 675

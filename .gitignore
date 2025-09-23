@@ -1,35 +1,24 @@
-__pycache__/
-*.py[cod]
+## Node / Frontend
+**/node_modules/
+**/dist/
+**/.vite/
+*.log
+
+# Python
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
 *.sqlite3
-.env
-.venv/
-venv/
-env/
 
-# Local artifacts & sensitive paths
+# Env & secrets
+*.env
+!**/.env.example
+
+# OS
 .DS_Store
-/data_exports/
-services/datascience-worker/etl_pipeline.log
-services/datascience-worker/etl_state.json
+Thumbs.db
 
-# NEVER commit local sources (keep only placeholder)
-services/datascience-worker/data_sources/*
-!services/datascience-worker/data_sources/.gitkeep
-
-# Local artifacts & sensitive paths
-.DS_Store
-/data_exports/
-services/datascience-worker/etl_pipeline.log
-services/datascience-worker/etl_state.json
-
-# NEVER commit local sources (keep only placeholder)
-services/datascience-worker/data_sources/*
-!services/datascience-worker/data_sources/.gitkeep
-
-# --- Root-level data sources (sensitive) ---
-/data_sources/*
-!/data_sources/.gitkeep
-
-# --- DS worker data sources ---
-/services/datascience-worker/data_sources/*
-!/services/datascience-worker/data_sources/.gitkeep
+# IDE
+.vscode/
+.idea/
