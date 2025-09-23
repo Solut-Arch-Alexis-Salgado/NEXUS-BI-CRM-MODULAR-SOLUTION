@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Api, GetLeadsParams } from '../lib';
+import { Api } from '../lib';
+import type { GetLeadsParams } from '../lib';
 import type { Lead } from '../types';
 
 export const useLeads = (params?: GetLeadsParams) =>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Api, GetKpisParams } from '../lib';
+import { Api } from '../lib';
+import type { GetKpisParams } from '../lib';
 import type { KpiValue, MetricKey } from '../types';
 
 type KpiLookup = Partial<Record<MetricKey, KpiValue>>;
@@ -11,13 +12,13 @@ export const useDashboardKpis = (params?: GetKpisParams) => {
     queryFn: () => Api.getKpis(params),
   });
 
-  const filteredData = useMemo(() => {
+  const filteredData = useMemo<KpiValue[]>(() => {
     if (!query.data) {
       return [] as KpiValue[];
     }
     if (params?.metricKeys?.length) {
       const keys = new Set(params.metricKeys);
-      return query.data.filter((kpi) => keys.has(kpi.key));
+      return query.data.filter((kpi: KpiValue) => keys.has(kpi.key));
     }
     return query.data;
   }, [params?.metricKeys, query.data]);

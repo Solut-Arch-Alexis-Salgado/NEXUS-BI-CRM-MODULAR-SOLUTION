@@ -1,17 +1,43 @@
-import { Navigate, createBrowserRouter } from 'react-router-dom';
+import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router-dom';
 import { AppLayout } from './layouts';
-import { AccountsPage, AnalyticsPage, DashboardPage, SalesPipelinePage } from './pages';
+import {
+  ContactsPage,
+  CustomerDetailPage,
+  DashboardPage,
+  DealsBoardPage,
+  LoginPage,
+  QuickOrderPage,
+} from './pages';
+import { useAuth } from './context/AuthContext';
+
+const ProtectedRoute = () => {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  }
+
+  return <Outlet />;
+};
 
 export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
   {
-    path: '/',
-    element: <AppLayout />,
+    element: <ProtectedRoute />,
     children: [
-      { index: true, element: <Navigate to="/dashboard" replace /> },
-      { path: 'dashboard', element: <DashboardPage /> },
-      { path: 'sales-pipeline', element: <SalesPipelinePage /> },
-      { path: 'accounts', element: <AccountsPage /> },
-      { path: 'analytics', element: <AnalyticsPage /> },
+      {
+        path: '/',
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <Navigate to="/dashboard" replace /> },
+          { path: 'dashboard', element: <DashboardPage /> },
+          { path: 'contacts', element: <ContactsPage /> },
+          { path: 'customers/:contactId', element: <CustomerDetailPage /> },
+          { path: 'deals', element: <DealsBoardPage /> },
+          { path: 'quick-order', element: <QuickOrderPage /> },
+        ],
+      },
     ],
   },
   { path: '*', element: <Navigate to="/dashboard" replace /> },

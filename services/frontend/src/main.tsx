@@ -3,15 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { ConfigProvider, App as AntdApp } from 'antd';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-import { RouterProvider } from 'react-router-dom';
 import './index.css';
+import App from './App';
+import { AuthProvider } from './context/AuthContext';
 import { queryClient } from './lib';
-import { router } from './router';
 
 const rootElement = document.getElementById('root');
 
 if (!rootElement) {
-  throw new Error('Impossibile inizializzare l\'applicazione: nodo root mancante');
+  throw new Error("Impossibile inizializzare l'applicazione: nodo root mancante");
 }
 
 createRoot(rootElement).render(
@@ -26,7 +26,9 @@ createRoot(rootElement).render(
         }}
       >
         <AntdApp>
-          <RouterProvider router={router} />
+          <AuthProvider>
+            <App />
+          </AuthProvider>
         </AntdApp>
       </ConfigProvider>
       {import.meta.env.DEV ? <ReactQueryDevtools initialIsOpen={false} /> : null}
