@@ -1,0 +1,625 @@
+﻿codice_norm;nome_prodotto;categoria;classe_prodotto;prezzo_unitario;median_price;freq;prezzo_unitario_medio;data_primo_acquisto;data_ultimo_acquisto;note;fonte;product_uuid
+CATENINA;Catenina porta sigaretta elettronica in acciaio inossidabile, anti-impiglio, pensata per non tirare i capelli;ACCESSORI;ACCESSORI;;6.0;3;6.0;2025-03-07;2025-06-19;;fallback_from_sales_recent;95723fe4-d4a8-5e3d-9d82-0ac1a2b7d162
+CATENINA-1;Cavetto con adattatore per cambio immagini display Puremax 2;ACCESSORI;ACCESSORI;;10.0;7;10.0;2025-01-07;2025-06-19;;fallback_from_sales_recent;4e4b03ca-8dce-5a89-b94f-b73365c06a75
+MAGLIETTAUOMO-2-1;Maglietta T-Svapo (S-M-L-XL-XXL);ACCESSORI;ACCESSORI;;8.0;4;8.0;2024-08-20;2025-05-19;;fallback_from_sales_recent;96cf5ce9-a423-526b-9bef-3b8dd400933d
+50SHOP;Shopping bag confezione da 500 gr  (50 pz +/-);ACCESSORI;ACCESSORI;;5.0;80;5.0;2024-02-08;2025-12-02;;fallback_from_sales_recent;544c9195-af39-5be8-83d4-be12a959d666
+MQBLACK;MQ Class - Black;ALTRO;ALTRO;;30.5;20;30.5;2025-01-07;2025-07-18;;fallback_from_sales_recent;fd920022-08a3-5fd5-85f1-1cffda47e3df
+MQGUN;MQ Class - Gunmetal;ALTRO;ALTRO;;30.5;20;30.5;2025-01-07;2025-11-06;;fallback_from_sales_recent;e980366a-049d-519c-a475-a665dd19b54c
+MQSILVER;MQ Class - Silver;ALTRO;ALTRO;;30.5;16;30.5;2025-03-06;2025-11-06;;fallback_from_sales_recent;3221ba72-4e3c-552d-b633-89bf87e0eb42
+PLN008969;NICOTINA FIFTY-FIFTY 20 RTM;ALTRO;ALTRO;;0.35;5;0.35;2024-04-07;2024-11-29;;fallback_from_sales_recent;992fc873-2fbd-5f0b-a772-f65dee1af89c
+LUGLIOMIX;OFFERTA LUGLIO MIX AND VAPE;ALTRO;ALTRO;;0.0;1;0.0;2025-07-23;2025-07-23;;fallback_from_sales_recent;5df378b1-fa80-5fa6-8dc9-d34cd6d227d2
+;SPEDIZIONE;ALTRO;ALTRO;;5.6;3023;5.6;2024-01-07;2025-12-05;;fallback_from_sales_recent;c656089a-3193-5a78-a97a-add213f1df58
+ACQUA-1LT;Z-Acqua altamente depurata di grado FU 1 lt;ALTRO;ALTRO;;2.25;3;2.25;2024-11-29;2025-04-22;;fallback_from_sales_recent;3cb7534b-c28d-527f-b9f3-fe37d993b4f6
+PLA002353;AGRUMI TWISTER SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;117;5.3;2024-01-10;2025-12-02;;fallback_from_sales_recent;f44d75d4-480e-5754-ab8f-0b2bd72aa0fa
+PLA010306;"AMICIZIA Mini Shot";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;88;2.0;2025-01-04;2025-12-05;;fallback_from_sales_recent;0a155e00-25e0-59e6-b728-62a5878c7178
+PL0014779;"AMICIZIA Mix & Vape";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;65;5.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;c98de033-0e7f-5aa3-97c4-20ec3c33b7b4
+PLA011485;"AMICIZIA Shot10";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;10;5.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;0207120f-0527-5859-a4a2-79d11a4c27b6
+PLA010270;"AMICIZIA aroma 10 ml Consigliati multipli di 9 o 60";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;70;2.5;2025-01-04;2025-10-06;;fallback_from_sales_recent;a9e7e559-5c65-5796-ad71-213c918e81f0
+PLA002354;ANGURIA TWISTER SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;171;5.3;2024-02-08;2025-12-02;;fallback_from_sales_recent;a9a78a67-5147-58e5-90ba-413597e15424
+PLA003252;Anguria Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;156;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;2805708f-e0a7-5673-bf99-08b87b2eda71
+PLA003287;BASIC AROMA;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;221;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;6dc005fb-1a77-5fee-a255-d68e7df06d1b
+PLA002346;BASIC SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;72;5.3;2024-01-10;2025-12-02;;fallback_from_sales_recent;41ea1b65-b0d2-5b4e-b44a-2d5fdaa1a4bc
+PLA003290;BIM Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;136;2.5;2024-02-10;2025-12-02;;fallback_from_sales_recent;7635115b-3742-5193-ad13-ef0805713329
+BIMAROMA;BIM Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.62;2;2.62;2024-07-16;2024-09-07;;fallback_from_sales_recent;e69fd2ce-c71b-5d1f-ae19-99bbf7521234
+PLA003291;BIM MINI SHOT Aroma Contenuto 10 ml Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;111;2.0;2024-01-10;2025-12-03;;fallback_from_sales_recent;b1e9c13b-e8d4-5cdb-aba5-87ddd0677194
+PL0014282;BIM MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;72;5.3;2024-03-09;2025-12-02;;fallback_from_sales_recent;7d1878d3-2bcf-54b8-a5af-060eff313146
+BIM10+10;BIM SHAKE AND GO 10+10 Aroma Contenuto 10 ml Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.07;2;2.07;2024-07-16;2024-09-07;;fallback_from_sales_recent;40c4981c-af6e-56f2-b5b3-48b88b077037
+BIM60;BIM SHAKE AND GO Aroma contenuto 20 ml nel Flac. da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.72;4;4.72;2024-04-07;2024-07-29;;fallback_from_sales_recent;285fc861-23dc-5e95-bbe9-0960e6200da2
+PLA002349;BIM SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;69;5.3;2024-01-10;2025-12-03;;fallback_from_sales_recent;04612e1d-46e6-5f56-8403-b48bdeeda66a
+PL0015205;BRIGANTE Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.0;1;4.0;2025-06-19;2025-06-19;;fallback_from_sales_recent;6cb4d469-d546-5a26-ab38-b92cc4ec7e1c
+PLA013137;BRIGANTE aroma;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.15;1;2.15;2025-06-19;2025-06-19;;fallback_from_sales_recent;b5badf76-0147-5cab-a51d-94550e0b3b25
+PLA003253;Banana Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;113;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;fae9c288-dbff-5a7e-a87b-6b3641e66858
+BANA;Banana Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;4;1.98;2024-04-07;2024-10-07;;fallback_from_sales_recent;c9b47d7e-aac4-5cc2-92a5-629d0bd23cfb
+BASIC-AROMA;Basic Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.92;12;2.92;2024-01-07;2024-09-07;;fallback_from_sales_recent;32bbc44a-5a9c-5ca4-9ace-47284c37a088
+PLA003292;Basic MINI SHOT Aroma Contenuto 10 ml Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;162;2.0;2024-01-10;2025-12-02;;fallback_from_sales_recent;bce87481-789a-5343-b66e-aa5c31866773
+PL0014279;Basic MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;109;5.3;2024-01-07;2025-12-02;;fallback_from_sales_recent;4856dfcf-3159-5dc9-b542-f7eacf0cacfe
+BASIC10;Basic SHAKE AND GO 10+10 Aroma Contenuto 10 ml Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.96;4;1.96;2024-03-07;2024-09-07;;fallback_from_sales_recent;ff1495b3-3105-501a-b386-e3a8f2ed9cf2
+BASIC60;Basic SHAKE AND GO Aroma Contenuto 20 ml  nel Flac. da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.72;9;4.72;2024-04-07;2024-10-07;;fallback_from_sales_recent;a62bc755-ea17-55fc-aa2f-60099b75e0bf
+PLA003254;Biscotto Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;168;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;07e86ec4-4479-5ef5-8437-2ac9647e0cac
+BISC8;Biscotto Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;5;1.76;2024-07-16;2024-10-07;;fallback_from_sales_recent;e8023818-40c4-5c34-ad2c-889bf8b794c7
+PLA003273;CIOCOCOFFEE Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;203;2.5;2024-02-10;2025-12-05;;fallback_from_sales_recent;2862baf9-e91e-57c3-a049-38a3250d6b5c
+CIOCOCOFFEE;CIOCOCOFFEE Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;8;1.76;2024-05-07;2024-10-07;;fallback_from_sales_recent;3547c331-68c6-506c-bddf-d10219b7915c
+PLA002345;COLA LIME ICE SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;92;5.3;2024-01-10;2025-12-02;;fallback_from_sales_recent;b509c803-79ba-5316-ae65-04cc285cc4ab
+PLA010281;"CORTESIA Mini Shot";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;56;2.0;2025-01-04;2025-12-05;;fallback_from_sales_recent;89003439-5ca1-5abc-8e1b-403b3403e763
+PL0014780;"CORTESIA Mix & Vape";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;38;5.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;6c972ef6-ce7a-552f-a02e-84b7025e5151
+PLA010291;"CORTESIA Shot10";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;20;5.5;2025-03-07;2025-07-16;;fallback_from_sales_recent;449a4176-3e9b-58ee-a411-f7343aad77ef
+PLA010271;"CORTESIA aroma 10 ml Consigliati multipli di 9 o 60";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;54;2.5;2025-01-07;2025-12-05;;fallback_from_sales_recent;bbd6652f-72e7-5da9-a223-1bd45a5d2ff9
+PLA003255;Caffè Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;134;2.5;2024-02-10;2025-12-02;;fallback_from_sales_recent;4bcd3a2a-8c54-5411-889a-0e03a7cbcaac
+CAFFE;Caffè Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.87;2;1.87;2024-07-17;2024-07-17;;fallback_from_sales_recent;75daf372-3d7a-5703-abb6-491411cc6d16
+PLA003256;Caramello Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;134;2.5;2024-03-09;2025-12-02;;fallback_from_sales_recent;354b2f73-d5b0-52e1-9fe6-3b5643ca74b8
+CARAM;Caramello Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;2;1.76;2024-07-16;2024-07-19;;fallback_from_sales_recent;81efa7c7-8dc3-5506-9185-4428d0259423
+CIOCCOLATONERO;Cioccolato Nero Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;1;2.2;2024-10-07;2024-10-07;;fallback_from_sales_recent;bbbb3dc9-dd3e-54f9-9d3f-c4f5b4e3cc77
+PL0014272;Cioco Coffee MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;102;5.3;2024-03-07;2025-12-02;;fallback_from_sales_recent;d6a8f3ac-e3b7-54a5-b1ca-061dc075dae0
+CIOCOCOFFÈ-WEAK10;Cioco Coffee SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.18;2;2.18;2024-03-07;2024-10-07;;fallback_from_sales_recent;440080a8-646e-58d4-a400-6a68095f5eaf
+CIOCOCOFFEESHAKE;Cioco Coffee SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.05;3;4.05;2024-04-07;2024-07-19;;fallback_from_sales_recent;6b31b5bd-1974-5b5e-b7cf-a4aaa86c0794
+PLA002329;CiocoCoffee MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;108;2.0;2024-02-08;2025-12-02;;fallback_from_sales_recent;d455fef4-ee53-5aa3-bd1d-94fd1528b39f
+PLA003257;Cocco Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;130;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;e17244af-4175-56ac-abf5-681372fad79b
+COCCO;Cocco Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;4;1.76;2024-07-16;2024-07-17;;fallback_from_sales_recent;bfc7826c-0bc3-5568-b89f-e478a153f60e
+COLA20;Cola Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;2;2.7;2024-07-16;2024-07-31;;fallback_from_sales_recent;4e83bbdd-0888-5eff-a89d-258afd3ad5f7
+PLA003283;Cola Lime Ice Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;212;2.5;2024-02-10;2025-12-02;;fallback_from_sales_recent;e5cc0251-149a-5599-9f96-8294bca80fe4
+COLALIMEICE-1;Cola Lime Ice Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.55;14;2.55;2024-03-07;2024-09-07;;fallback_from_sales_recent;f69e6e46-e438-5c56-8520-b6e0728a8818
+PLA003282;Cola Lime Ice MINI SHOT Aroma Contenuto 10 ml Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;162;2.0;2024-01-10;2025-12-02;;fallback_from_sales_recent;6b61f07c-f6db-5f2e-912d-fad52abd9607
+PL0014278;Cola Lime Ice MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;107;5.3;2024-02-10;2025-12-05;;fallback_from_sales_recent;c7eb53fe-4ea1-57dc-95df-413d0ee9fc7d
+COLALIMEICE-WEAK10;Cola Lime Ice SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.3;4;2.3;2024-03-07;2024-05-07;;fallback_from_sales_recent;c030fa02-1b7d-57a3-b45a-3ab453e7e6a2
+COLALIMEICE/60;Cola Lime Ice SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.01;12;5.01;2024-01-07;2024-09-07;;fallback_from_sales_recent;18591484-db43-5c63-8200-7e77a4c4b83f
+COLASHAKEANDGO/60;Cola SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.5;1;4.5;2024-03-07;2024-03-07;;fallback_from_sales_recent;64bd22b5-3f0c-557a-a2a6-106299000f30
+CREAMYBUTTERFLY20;Creamy Butterfly Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-10-07;2024-10-07;;fallback_from_sales_recent;bde6b449-8529-5d46-bee6-cf0f714b227e
+BATTERFLYCREAMY-10+10;Creamy Butterfly SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.3;1;2.3;2024-10-07;2024-10-07;;fallback_from_sales_recent;bbe1bff9-e38c-500d-8b1d-9f21cc33dc20
+CREAMYBUTTERFLY-WEAK;Creamy Butterfly SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.05;2;4.05;2024-04-07;2024-07-16;;fallback_from_sales_recent;61c4261d-80be-5b15-97c7-318750a02a19
+PLA003276;Crema di Nocciola Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;108;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;6595b40f-8b36-5032-b9fa-9a2d2259a670
+CREMADINOCCIOLA;Crema di Nocciola Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;3;1.76;2024-07-17;2024-07-19;;fallback_from_sales_recent;658d1fb2-7e77-59d9-9262-8ac857829395
+CUBABLEND20;Cuba Blend Aroma Contenuto 20 ml  Flacone da 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-10-07;2024-10-07;;fallback_from_sales_recent;61610c8f-fd79-5337-9313-8aff2213d43e
+CUBABLEND-WEAK;Cuba Blend SHAKE AND GO Aroma Contenuto 20 ml  Flacone da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.05;1;4.05;2024-04-07;2024-04-07;;fallback_from_sales_recent;7f76465c-87aa-56c5-8f53-f3a5f6d5e631
+PLA013135;EST Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;1;2.0;2025-07-22;2025-07-22;;fallback_from_sales_recent;df41cee6-6bb7-502e-bdf1-9bbd4d838a61
+PL0015203;EST Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2025-07-22;2025-07-22;;fallback_from_sales_recent;c5ff8dfe-63e6-5195-9243-3417de311c06
+PLA010282;"FANTASIA Mini Shot";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;78;2.0;2025-01-04;2025-11-04;;fallback_from_sales_recent;de603ce2-d5dd-5828-8cfe-ec17ca4430c5
+PL0014781;"FANTASIA Mix & Vape";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;51;5.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;6726d56f-0743-50e8-b8a4-4b66d437d2b5
+PLA010292;"FANTASIA Shot10";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;38;5.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;c804ad12-9b72-53bb-acad-4049e2c57bd8
+PLA010272;"FANTASIA aroma 10 ml Consigliati multipli di 9 o 60";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;89;2.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;530a2263-a84d-524b-8f14-87024f4acc28
+PLA002355;FRAGOLA TWISTER SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;148;5.3;2024-01-10;2025-12-02;;fallback_from_sales_recent;9acd0edb-0c3c-56ff-a529-fb2d3e962540
+PLA010288;"FRENESIA Mini Shot";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;85;2.0;2025-01-04;2025-12-05;;fallback_from_sales_recent;41295fed-0199-51b2-997e-266ff21e94a4
+PL0014787;"FRENESIA Mix & Vape";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;60;5.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;41b675af-9146-576f-87c2-9e5de47fb685
+PLA010298;"FRENESIA Shot10";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;42;5.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;c7efb59d-a5d3-5154-ab49-16787330560e
+PLA010278;"FRENESIA aroma 10 ml Consigliati multipli di 9 o 60";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;106;2.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;06dc52a9-5f4e-520f-854e-8bfb47a2f880
+FICOD'INDIA;Fico d'India Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;3;2.2;2024-04-07;2024-10-07;;fallback_from_sales_recent;8f4f3a0f-a044-5924-bd17-803e5847ca45
+PLA008919;Fragola Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;36;2.5;2025-01-04;2025-12-02;;fallback_from_sales_recent;773d1352-7d13-5c66-9f38-1ddeebb1693b
+PLA003258;Frutti di Bosco Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;171;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;293c7495-585c-536d-aec5-592bc29a548d
+FRUTTI;Frutti di Bosco Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;5;1.98;2024-03-07;2024-07-17;;fallback_from_sales_recent;99946ae1-8afd-5614-81fc-29e9a73f6677
+GOLDBLEND-WEAK;Gold Blend SHAKE AND GO Aroma Contenuto 20 ml  Flacone da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.82;4;3.82;2024-04-07;2024-10-07;;fallback_from_sales_recent;5f33d156-0988-50aa-bd67-b6bcd8d66a6e
+HORNYMALLOW-WEAK-1-1;Horny Mallow SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.5;1;4.5;2024-10-07;2024-10-07;;fallback_from_sales_recent;f0a5eb3c-a812-5986-937e-a618d85727ff
+PLA003278;ICE AROMA;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;244;2.5;2024-01-10;2025-12-03;;fallback_from_sales_recent;89cc2d20-7bb7-5b5a-aa61-22602c9dabbe
+PLA013132;ICE-DC Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;1;2.0;2025-07-22;2025-07-22;;fallback_from_sales_recent;ece7506b-0699-54ec-a497-efa8a56283f8
+PL0015200;ICE-DC Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2025-07-22;2025-07-22;;fallback_from_sales_recent;b0838351-beb3-5574-b078-03e2541c021a
+PLA013136;INDIAN FRUIT Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;1;2.0;2025-07-23;2025-07-23;;fallback_from_sales_recent;afc3030b-d1dd-579e-b780-92705f555b64
+PL0015204;INDIAN FRUIT Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2025-07-23;2025-07-23;;fallback_from_sales_recent;728e5e43-159f-572d-95b7-bdbba3a00ecf
+PLA010286;"INSONNIA Mini Shot";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;64;2.0;2025-01-04;2025-12-05;;fallback_from_sales_recent;02b3721b-cedd-5607-91ea-d29bf978c744
+PL0014785;"INSONNIA Mix & Vape";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;39;5.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;9fb85545-f09f-5b31-8208-ca4d87251055
+PLA010296;"INSONNIA Shot10";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.22;21;5.22;2025-03-20;2025-10-06;;fallback_from_sales_recent;996733da-944b-5a0d-829b-67c3d81323ca
+PLA010276;"INSONNIA aroma 10 ml Consigliati multipli di 9 o 60";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;66;2.5;2025-01-04;2025-10-04;;fallback_from_sales_recent;03637a51-a1be-5e5a-829f-96bbd9374719
+ICE-;Ice Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;8;1.98;2024-03-07;2024-09-07;;fallback_from_sales_recent;8c9e2316-0020-52fa-bbba-768019a43f69
+PLA003267;JAZZ Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;129;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;5a56fddb-4cec-5557-846d-c9f463934dcc
+JAZZ;JAZZ Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;4;2.2;2024-05-07;2024-10-07;;fallback_from_sales_recent;b3b964ba-15cf-5fdc-8cc8-56f2b02ae815
+PLA002340;JAZZ SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;33;5.3;2024-02-08;2025-12-02;;fallback_from_sales_recent;7280c111-a734-51d0-93e4-106aeba245a5
+JFK-WEAK-1;JFK SHAKE AND GO Aroma Contenuto 20 ml  Flacone da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2024-07-19;2024-07-19;;fallback_from_sales_recent;0e4327fb-2270-506b-b4ba-b136349b0de7
+PLA003259;Jamaica Rum Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;94;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;bbd8fd06-ea01-53a0-8d5b-c5bb4e4437a9
+RON;Jamaica Rum Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;5;1.98;2024-03-07;2024-10-07;;fallback_from_sales_recent;312ed394-c296-5548-8de0-a66e27fdb8d6
+PLA002327;Jazz MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;57;2.0;2024-02-08;2025-12-02;;fallback_from_sales_recent;476ae8d4-df04-5abf-9d49-fc1e5dbae16a
+PL0014273;Jazz MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;48;5.3;2024-03-07;2025-12-02;;fallback_from_sales_recent;0c169848-0171-5fd1-befa-659bb67f609c
+JAZZ-WEAK10;Jazz SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.18;2;2.18;2024-03-07;2024-05-07;;fallback_from_sales_recent;04bb1e01-4c38-5489-83e6-44aa80fc917b
+JAZZ-WEAK-;Jazz SHAKE AND GO Aroma Contenuto 20 ml  Flacone da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;3;3.6;2024-05-07;2024-07-31;;fallback_from_sales_recent;4625970e-164f-5831-8932-650c3904a094
+LAMPONE;Lampone Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;1;2.2;2024-04-07;2024-04-07;;fallback_from_sales_recent;0d1ba88f-58ab-5f35-b4bb-d3704fb4d10d
+LATAKIA-WEAK10;Latakia Reserva SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.84;1;1.84;2024-07-29;2024-07-29;;fallback_from_sales_recent;ee2c42b3-1655-5aca-9b20-3e25b811c6b9
+PLA003268;Latakia Reserve Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;141;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;d6145506-8793-5b04-b33a-c85b7c3935e4
+LATAKIA;Latakia Reserve Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;1;2.2;2024-05-07;2024-05-07;;fallback_from_sales_recent;ca83f880-1d4b-5383-8d02-ba5282781d04
+LATTEDICOCCO;Latte di Cocco Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;1;2.2;2024-04-07;2024-04-07;;fallback_from_sales_recent;e98360f7-6a00-59d6-b1f1-ebf5de1fa2d2
+LATTEDIMANDORLA;Latte di Mandorla Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;1;1.76;2024-07-16;2024-07-16;;fallback_from_sales_recent;7c1f9451-9008-5d40-8df4-831882f03b2b
+LIME;Lime Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.09;4;2.09;2024-04-07;2024-07-18;;fallback_from_sales_recent;02fd7363-1fba-575f-9678-ab31c7eefcb3
+PLA003260;Liquirizia Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;233;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;002615cb-3fff-5059-a3cc-77a4b9993f33
+LIQUI;Liquirizia Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;13;1.98;2024-01-07;2024-09-07;;fallback_from_sales_recent;a431cdd7-47d8-5795-bd1f-205b2926a858
+LOUISIANATABACCO;Louisiana Tabacco Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;1;2.2;2024-10-07;2024-10-07;;fallback_from_sales_recent;84c66584-e790-5941-a9de-a0f22b7fcdaa
+LOVE'SBUTTERFLY20;Love's Butterfly Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-10-07;2024-10-07;;fallback_from_sales_recent;6a201de7-d294-58a8-a52e-e532b3f74e1e
+T-LOVEBUTTERFLY-WEAK-1;Love's Butterfly SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.5;2;4.5;2024-04-07;2024-05-07;;fallback_from_sales_recent;c39888c5-7cfa-5b36-82a0-b7dc7576ca22
+PLA002352;MAL SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;48;5.3;2024-02-08;2025-12-02;;fallback_from_sales_recent;155bd1ab-6fa6-528f-8f85-1181154e64ef
+PLA003262;MENTA ICE AROMA;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;961;2.5;2024-01-10;2025-12-05;;fallback_from_sales_recent;5fa5ef50-ed8d-54d7-bcf4-ada490b9f627
+PLA002341;MENTA ICE SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;271;5.3;2024-01-10;2025-12-05;;fallback_from_sales_recent;ac216728-7120-5183-865a-15a1b57dbd07
+PLA002348;MEXY SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;92;5.3;2024-01-10;2025-12-02;;fallback_from_sales_recent;5c428621-7a71-5f59-93cd-70bf6a9acf08
+PLA002342;MOJITO SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;96;5.3;2024-02-08;2025-12-02;;fallback_from_sales_recent;6a38b6a5-0cef-5309-8f08-b966606311b4
+PLA002336;Mal MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;125;2.0;2024-02-08;2025-12-02;;fallback_from_sales_recent;bca0c14d-e67b-5529-b3f2-b4b6f513d0ac
+PLA003277;Mal Tabacco Aroma concentrato 10 ml consigliato multipli di 9/60;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;172;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;17871cd9-a58a-57c5-8631-07032220c9f5
+MALTABACCO;Mal Tabacco Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;7;2.2;2024-04-07;2024-10-07;;fallback_from_sales_recent;072898fd-6d39-50be-b2a7-d4085744e86d
+PL0014414;Mal Tabacco MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.04;62;5.04;2024-02-10;2025-12-02;;fallback_from_sales_recent;20959078-3122-5c3e-a877-3d196a08a3cd
+PLA003279;Mela Verde Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;143;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;7ae02b63-5907-5f8e-870c-6d72d3209a79
+MELAVERDE;Mela Verde Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;5;2.2;2024-04-07;2024-10-07;;fallback_from_sales_recent;dafc9137-f986-5623-b70f-6e7e211cd59c
+MELOGRANO;Melograno Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;1;2.2;2024-04-07;2024-04-07;;fallback_from_sales_recent;031974dd-a820-5b32-aa16-d9fec687a81c
+PLA003261;Melone Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;153;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;2c0fa1f7-d25e-58a0-ba06-0479a474a950
+MENTACRISPA20;Menta Crispa Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;2;2.7;2024-01-07;2024-07-19;;fallback_from_sales_recent;78c3ec04-a3ea-53c8-bffe-e3d964e954a3
+PLA003271;Menta Crispa Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;146;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;4e0a0b45-4979-580c-b589-80f82db15472
+MENTACRISPA;Menta Crispa Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;9;1.76;2024-01-07;2024-10-07;;fallback_from_sales_recent;b0434106-0555-58fa-ae3d-95f34d2e4749
+ICE;Menta ICE Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;46;1.98;2024-01-07;2024-10-07;;fallback_from_sales_recent;f6f8ef81-73bc-5b78-b419-847086006579
+PLA002326;Menta Ice MINI SHOT Aroma Contenuto 10 ml Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;276;2.0;2024-01-10;2025-12-05;;fallback_from_sales_recent;2ed19043-8fe3-5dc3-b5b2-701991299a58
+PL0014274;Menta Ice MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;315;5.3;2024-01-07;2025-12-05;;fallback_from_sales_recent;f63ece19-c4b6-50e3-881e-4dd9d7e32712
+MENTAPIPERITA20;Menta Piperita Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;3;2.7;2024-01-07;2024-10-07;;fallback_from_sales_recent;a0b60da5-899e-5e6c-8d74-3150bfd90749
+PLA003272;Menta Piperita Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;150;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;b158fe5b-cc23-54fb-ba18-4807243f0d53
+MENTAPIPERITA;Menta Piperita Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;1;2.2;2024-05-07;2024-05-07;;fallback_from_sales_recent;4d95e80d-c8f2-5916-8d34-195f4dbf1660
+MENTAPIU'20;Menta Più Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-07-29;2024-07-29;;fallback_from_sales_recent;f0b7c2d8-26e4-5da0-a2a9-cf50cbb41914
+MENTAPIU'-WEAK-1-1;Menta Più SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;4;3.6;2024-05-07;2024-07-30;;fallback_from_sales_recent;064d846c-8877-5c26-8ef0-1981b0a750a4
+CRISPACURED-WEAK10;Mentabacco Crispa Cured SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.3;1;2.3;2024-01-07;2024-01-07;;fallback_from_sales_recent;e7bb1005-7c9f-548f-b992-ea6d22da2b35
+MENTABACCO-CRISPACURED;Mentabacco Crispa Cured SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2024-07-30;2024-07-30;;fallback_from_sales_recent;74ab59bd-bb76-527b-a3b1-853949aa26fd
+MENTABACCOCRISPACURED20;Mentabacco Malpi Smoke Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-03-07;2024-03-07;;fallback_from_sales_recent;80df93cb-5895-5952-98bb-81c05908f958
+MALPISMOKE-WEAK10;Mentabacco Malpi Smoke SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.07;1;2.07;2024-03-07;2024-03-07;;fallback_from_sales_recent;4c95269f-e000-53f2-bac3-09e5928315c3
+MENTABACCO-CRISPACURED-1;Mentabacco Malpi Smoke SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.05;3;4.05;2024-04-07;2024-10-07;;fallback_from_sales_recent;aa86aa40-f582-5266-a143-a8458bffd176
+PLA003289;Mexy Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;247;2.5;2024-01-10;2025-12-05;;fallback_from_sales_recent;1b857b3f-bc82-53f8-9de1-2dec1925f7fd
+MEXY-AROMA;Mexy Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.78;12;2.78;2024-01-07;2024-10-07;;fallback_from_sales_recent;cf748e4d-54ad-5d13-b3ba-0c98ccc98553
+PLA002335;Mexy MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;182;2.0;2024-01-10;2025-12-05;;fallback_from_sales_recent;6efa1b56-0c58-5d2e-a793-90fe4cdf8a5f
+PL0014281;Mexy MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;155;5.3;2024-01-07;2025-12-05;;fallback_from_sales_recent;b4df1d2e-eb95-5150-aff3-37c356a217e5
+MEXY10;Mexy SHAKE AND GO 10+10 Aroma Contenuto 10 ml Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.18;6;2.18;2024-01-07;2024-10-07;;fallback_from_sales_recent;9d0cf3ac-3a12-5c84-b39a-84768f13075c
+MEXY60;Mexy SHAKE AND GO Aroma contenuto 20 ml nel Flac. da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.72;7;4.72;2024-04-07;2024-10-07;;fallback_from_sales_recent;1a04b126-b26c-5bf6-8483-2e9a4bd703ba
+PLA003269;Mojito Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;265;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;ea7f3468-c61b-5558-807d-31b29e618d46
+PLA003270;Mojito Brown Aroma concentrato 10 ml  consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;63;2.5;2024-02-08;2025-09-04;;fallback_from_sales_recent;0352e3db-2ed0-55e9-b134-ae2b54b56fbe
+PLA003280;Mojito MINI SHOT Aroma Contenuto 10 ml Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;132;2.0;2024-01-10;2025-12-05;;fallback_from_sales_recent;a4116c6d-30bf-5250-9bf1-ac6cb3550437
+PL0014275;Mojito MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;155;5.3;2024-01-07;2025-12-05;;fallback_from_sales_recent;f17016fd-0432-5c66-b6fb-e1152bda3eea
+PLA002343;NOBILE SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;42;5.3;2024-01-10;2025-12-02;;fallback_from_sales_recent;f2d2ec7b-cd7c-5480-9c32-03fca6e006ad
+PLA010285;"NOSTALGIA Mini Shot";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;88;2.0;2025-01-04;2025-12-05;;fallback_from_sales_recent;de2f407e-4a68-5305-a84e-8b3f1bc295d8
+PL0014784;"NOSTALGIA Mix & Vape";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;54;5.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;a2aba2b4-7ac6-5ad7-9ca9-df91f966b1b4
+PLA010295;"NOSTALGIA Shot10";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;31;5.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;f55909a2-f7b1-5ecf-988c-5b23ced7d0c3
+PLA010275;"NOSTALGIA aroma 10 ml Consigliati multipli di 9 o 60";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;88;2.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;5d255404-09c3-5444-9c81-2b28dd55841a
+ANG;New Anguria Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;3;2.2;2024-01-07;2024-03-07;;fallback_from_sales_recent;9c54a63c-43b9-59d2-af41-adb0823a7ff7
+GOLD;New Gold Blend Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;2;2.2;2024-10-07;2024-10-07;;fallback_from_sales_recent;a21ce320-5cff-578d-beaa-bdd4e20f1b4c
+MEL;New Melone Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;7;1.76;2024-04-07;2024-10-07;;fallback_from_sales_recent;cc6a2fd9-a73d-5dc7-83d5-754278696ed5
+PLA003281;Nobile Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;119;2.5;2024-03-10;2025-12-02;;fallback_from_sales_recent;76b0f328-5186-5459-877c-b8d092581e3c
+NOBILE--1;Nobile Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;7;2.7;2024-03-07;2024-09-07;;fallback_from_sales_recent;8dc831c6-bcd7-532f-a0ff-100a5dc82ee1
+PLA002330;Nobile MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;57;2.0;2024-03-10;2025-11-04;;fallback_from_sales_recent;0ed05712-2024-59f9-a906-5f343010ae3c
+PL0014276;Nobile MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;42;5.3;2024-03-07;2025-07-03;;fallback_from_sales_recent;5ed34d06-d4b4-5d9c-848b-699c81e2a7cd
+NOBILE-WEAK10;Nobile SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.18;2;2.18;2024-03-07;2024-10-07;;fallback_from_sales_recent;0cc41218-6c43-5460-b628-0c65abb2452e
+NOBILESHAKEANDGO/60;Nobile SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.72;1;4.72;2024-07-29;2024-07-29;;fallback_from_sales_recent;de16b324-f3ea-5e7a-bd9e-6ec44166a5a8
+NOCCIOLA;Nocciola Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;1;1.76;2024-07-16;2024-07-16;;fallback_from_sales_recent;ef028493-0b1a-5e61-93df-d29c53ddc968
+LUGLIOARO;OFFERTA LUGLIO AROMA CONCENTRATO;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;0.0;1;0.0;2025-07-23;2025-07-23;;fallback_from_sales_recent;7678ba00-ff05-5c3f-89d0-a0493cc16faf
+LUGLIOMINI;OFFERTA LUGLIO MINI SHOT;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;0.0;1;0.0;2025-07-23;2025-07-23;;fallback_from_sales_recent;475871ed-793c-5aa8-abb0-16d6765a349f
+PLA013131;OVEST Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;1;2.0;2025-07-22;2025-07-22;;fallback_from_sales_recent;27bf8402-a78a-58bf-88b6-01301986b10e
+PL0015199;OVEST Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2025-07-22;2025-07-22;;fallback_from_sales_recent;10b54cc5-8359-5c76-b4fa-9e3a8c490dac
+PLA003284;Peach Blinders Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;145;2.5;2024-02-10;2025-12-02;;fallback_from_sales_recent;ffda22db-01a4-5609-bbcd-994dca5c4306
+PEACHBLINDERS-1;Peach Blinders Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.0;3;3.0;2024-01-07;2024-05-07;;fallback_from_sales_recent;891fdc4d-0ab4-5e97-a1c4-c792eae82c0f
+PLA002333;Peach Blinders MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;91;2.0;2024-02-10;2025-12-02;;fallback_from_sales_recent;a77bf2db-5a30-5e58-a93c-2fa75c57c0e7
+PL0014285;Peach Blinders MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;61;5.3;2024-03-07;2025-12-02;;fallback_from_sales_recent;f65f7df3-2701-5ed6-bc98-feb59351893d
+PEACHBLINDERS-WEAK10;Peach Blinders SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.84;5;1.84;2024-03-07;2024-07-31;;fallback_from_sales_recent;e31d5e5a-3e50-5ebd-8e1a-c2773691183e
+PEACHBLINDERSSHAKEANDGO/60;Peach Blinders SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.72;6;4.72;2024-07-16;2024-09-07;;fallback_from_sales_recent;1380b36d-dfdc-5344-b840-c78782708a0f
+PLA002351;Peach Blinders SHOT10 Aroma Contenuto 10 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;38;5.3;2024-02-10;2025-12-03;;fallback_from_sales_recent;3eb7b71f-c5d7-5f22-910e-09e2a16aba83
+PRUGNA;Prugna Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;2;2.2;2024-04-07;2024-10-07;;fallback_from_sales_recent;2fde1435-fbf0-57a4-8160-da78e4cd4d5d
+PLA003263;RY4 Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;127;2.5;2024-02-08;2025-12-05;;fallback_from_sales_recent;7c88afea-45be-539d-99cc-306c8c6a25c4
+RY;RY4 Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;7;2.2;2024-01-07;2024-10-07;;fallback_from_sales_recent;3c831e61-f62d-50fe-8361-b8d73de4bbe9
+PL0014277;RY4 MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;36;5.3;2024-03-12;2025-11-02;;fallback_from_sales_recent;01b41f3e-974b-58a6-9a37-7f35d1586b54
+RY-4-WEAK10;RY4 SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.84;1;1.84;2024-07-19;2024-07-19;;fallback_from_sales_recent;b42f75a4-1f7e-584d-ba35-bced5c42ecf7
+RY4-WEAK;RY4 SHAKE AND GO Aroma Contenuto 20 ml  Flacone da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.82;4;3.82;2024-04-07;2024-10-07;;fallback_from_sales_recent;3387e980-3125-52cf-ad41-feb154c1fc7f
+PLA002344;RY4 SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;54;5.3;2024-01-10;2025-11-04;;fallback_from_sales_recent;cd89f96f-4227-5f20-96b8-f488883b8986
+BATTERFLYREDV-WEAK10;Redvelvet Butterfly SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.3;1;2.3;2024-10-07;2024-10-07;;fallback_from_sales_recent;a0dbfa18-d925-5229-9762-a6ef59191f8e
+REDVELVETBUTTERFLY-WEAK-1;Redvelvet Butterfly SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2024-07-16;2024-07-16;;fallback_from_sales_recent;f4708fcb-1b04-57f3-b7e9-6291161848ff
+PLA003285;Ribes & mora Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;139;2.5;2024-02-10;2025-12-05;;fallback_from_sales_recent;228fe68a-9484-5bbe-ba31-e5b7ddbc455e
+RIBES&MORA-1;Ribes & mora Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.55;4;2.55;2024-03-07;2024-09-07;;fallback_from_sales_recent;03f83b24-0642-5f57-a9da-7d2e6c5cb9f7
+PL0014284;Ribes & mora MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;76;5.3;2024-02-10;2025-12-03;;fallback_from_sales_recent;156cee82-e53e-5b76-b043-0e4a5df72e5d
+RIBES&MORA-WEAK10;Ribes & mora SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.07;3;2.07;2024-03-07;2024-09-07;;fallback_from_sales_recent;94753ceb-8c37-5e7d-9da5-957bdf2e24f1
+RIBES&MORASHAKEANDGO/60;Ribes & mora SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.31;3;5.31;2024-01-07;2024-10-07;;fallback_from_sales_recent;a5a3c8de-1fb0-53c5-bdd0-1a1d3fb6f5bc
+PLA002350;Ribes & mora SHOT10 Aroma Contenuto 10 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;51;5.3;2024-02-10;2025-12-02;;fallback_from_sales_recent;333f718b-c7cd-5e0f-a3b6-68de4c0b9573
+PLA002332;Ribes e More MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;127;2.0;2024-02-10;2025-12-02;;fallback_from_sales_recent;35c0f6d6-fb98-5ffd-8e05-27afd76cda7d
+PLA002328;Ry4 MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;47;2.0;2024-02-08;2025-12-02;;fallback_from_sales_recent;659a36ca-3190-506a-950f-704c202f8585
+PLA010287;"SINFONIA Mini Shot";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;93;2.0;2025-01-04;2025-11-04;;fallback_from_sales_recent;851775be-c4f3-54d9-8ae9-8f08e158768c
+PL0014786;"SINFONIA Mix & Vape";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;65;5.5;2025-01-04;2025-11-04;;fallback_from_sales_recent;ab9226fc-fe56-5c89-a24b-94f593ded93d
+PLA010297;"SINFONIA Shot10";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;46;5.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;20cfcd77-cb77-5acf-a3e4-80657dbc94ef
+PLA010277;"SINFONIA aroma 10 ml Consigliati multipli di 9 o 60";AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;100;2.5;2025-01-04;2025-12-05;;fallback_from_sales_recent;2e088b15-f3ef-5b16-a003-546206d79d39
+PLA013134;SOLSTICE Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;1;2.0;2025-07-22;2025-07-22;;fallback_from_sales_recent;63705526-89de-5756-8092-af8d353d0e31
+PL0015202;SOLSTICE Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2025-07-22;2025-07-22;;fallback_from_sales_recent;efb22efb-ca2e-576c-96ca-44879a184cb1
+PLA013133;SWEET SOUR Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;1;2.0;2025-07-22;2025-07-22;;fallback_from_sales_recent;e95211d5-a1e3-5542-b845-29a9ab731227
+PL0015201;SWEET SOUR Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2025-07-22;2025-07-22;;fallback_from_sales_recent;c9bd8b81-bafe-5907-bc57-3483b46b6e39
+PLA003264;Sambuca Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;185;2.5;2024-02-10;2025-12-02;;fallback_from_sales_recent;fa3e9100-66f7-5053-885b-96f9ed830398
+SAMB;Sambuca Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;8;1.76;2024-05-07;2024-07-29;;fallback_from_sales_recent;6b9dccfb-fa23-59f5-9175-6b7a15ba09cc
+SFDBROWN20;Sir Francis Drake Brown Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-04-07;2024-04-07;;fallback_from_sales_recent;1deb0b42-b71e-5ce1-be16-d1b241792f42
+SIR-FRANCIS-DRAKE-BROWN;Sir Francis Drake Brown Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;2;1.98;2024-03-07;2024-07-29;;fallback_from_sales_recent;e4cbda56-fea6-5193-bdd8-d812bfe5963f
+SIR-FRANCIS-DRAKE-WEAK-4;Sir Francis Drake Brown SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.5;1;4.5;2024-05-07;2024-05-07;;fallback_from_sales_recent;a7b00cbd-8d37-59f2-a65f-4d2fca1c018a
+SIR-FRANCIS-DRAKE-GREEN;Sir Francis Drake Green Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;13;1.76;2024-01-07;2024-10-07;;fallback_from_sales_recent;dc89bcbc-02db-52ba-b1a5-e2a7ca2fe769
+SFDPINK20;Sir Francis Drake Pink Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-04-07;2024-04-07;;fallback_from_sales_recent;2f78bedd-a3e1-583e-8bd9-059da5d683fd
+SIR-FRANCIS-DRAKE-WEAK-2;Sir Francis Drake Pink SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.5;3;4.5;2024-05-07;2024-09-07;;fallback_from_sales_recent;ab3f5c7f-eb76-511a-a46e-820f2f38d50e
+SFDVIOLET20;Sir Francis Drake Violet Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;2;2.7;2024-07-19;2024-10-07;;fallback_from_sales_recent;0b1aa970-0722-55b6-98c3-feb13c069857
+MOJITOVIOLET-WEAK10;Sir Francis Drake Violet SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.07;4;2.07;2024-05-07;2024-10-07;;fallback_from_sales_recent;9828cc50-21be-5518-8bf7-76d8a7ed1083
+SO'FICOFRESCO20;So' Fico Fresco Aroma Contenuto 20 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-07-16;2024-07-16;;fallback_from_sales_recent;0fe45c01-4b40-58c5-8f11-1bef99751ded
+SO'FICOFRESCO;So' Fico Fresco Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.76;1;1.76;2024-07-29;2024-07-29;;fallback_from_sales_recent;76ee1496-ec3a-5793-a6fb-90b4fe54d4e7
+SO'FICOFRESCO-WEAK;So' Fico Fresco SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.82;2;3.82;2024-04-07;2024-07-29;;fallback_from_sales_recent;99c6a544-44d4-5876-82e8-0142c3b1406c
+SOFICO-WEAK10;So' Fico SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.3;1;2.3;2024-10-07;2024-10-07;;fallback_from_sales_recent;94121ff1-2048-5dc1-b5b4-f6173d4313df
+SO'FICO-WEAK;So' Fico SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;3.6;1;3.6;2024-07-16;2024-07-16;;fallback_from_sales_recent;314aa4d7-eb52-58de-8050-26a1a422235f
+PLA003286;Stranger Taste Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.32;64;2.32;2024-03-10;2025-12-02;;fallback_from_sales_recent;a6e8ee8e-3cf0-536c-a61e-addd9d5c46dd
+STRANGERTASTE-1;Stranger Taste Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.7;1;2.7;2024-03-07;2024-03-07;;fallback_from_sales_recent;1f866a2d-9698-583d-aab8-861f69171621
+PLA002331;Stranger Taste MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;68;2.0;2024-02-10;2025-11-02;;fallback_from_sales_recent;c9d488c0-6065-5e38-ba8b-54aed074ec82
+PL0014283;Stranger Taste MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;89;5.3;2024-02-10;2025-12-02;;fallback_from_sales_recent;91cc6931-f56d-511f-a025-e1eeaa9f912f
+STRANGERTASTE-WEAK10;Stranger Taste SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.96;4;1.96;2024-03-07;2024-09-07;;fallback_from_sales_recent;7a442149-7771-59df-8118-5b44fd06ace5
+STRANGERTASTESHAKEANDGO/60;Stranger Taste SHAKE AND GO Aroma Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.72;1;4.72;2024-07-16;2024-07-16;;fallback_from_sales_recent;e6c70530-8470-5181-9021-4e16393f5646
+PLA008920;Sweet Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;10;2.5;2025-01-14;2025-10-01;;fallback_from_sales_recent;2167216c-608a-5763-91e3-54ff9c65f68c
+SYRIA-WEAK;Syria SHAKE AND GO Aroma Contenuto 20 ml  Flacone da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.05;1;4.05;2024-04-07;2024-04-07;;fallback_from_sales_recent;4e2e3849-fd52-5c11-99f8-43591470921c
+PLA002347;TABANILLA SHOT 10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;88;5.3;2024-02-08;2025-12-02;;fallback_from_sales_recent;dd625a8f-ceac-5ad1-b3c7-e1b8d0d27666
+PLA003288;Tabanilla Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;175;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;953a82d5-ca19-563e-8d24-ece282f04ac6
+TABANILLA-AROMA;Tabanilla Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.55;10;2.55;2024-03-07;2024-10-07;;fallback_from_sales_recent;c16a4a2c-394d-5ff4-957b-4f296b1bdb02
+PLA002334;Tabanilla MINI SHOT Aroma Contenuto 10 ml Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;161;2.0;2024-01-10;2025-12-02;;fallback_from_sales_recent;55493ce5-eb05-508e-b4de-2e2141713b36
+PL0014280;Tabanilla MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;125;5.3;2024-01-07;2025-12-02;;fallback_from_sales_recent;bd1c56a5-9db1-58be-804e-f715ae470f5f
+TABANILLA10;Tabanilla SHAKE AND GO 10+10 Aroma Contenuto 10 ml Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.84;7;1.84;2024-03-07;2024-10-07;;fallback_from_sales_recent;7602ca3e-b63e-571d-89ce-aec7abedc68d
+TABANILLA60;Tabanilla SHAKE AND GO Aroma contenuto 20 ml nel Flac. da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.72;9;4.72;2024-04-07;2024-10-07;;fallback_from_sales_recent;a3bd89b7-5943-597f-b98b-02cee9e7d47e
+PLA003274;Te' alla Pesca Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;89;2.5;2024-03-10;2025-12-02;;fallback_from_sales_recent;ba028f23-7496-5cdd-b694-7bdd5732961e
+TE'ALLAPESCA;Te' alla Pesca Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;5;1.98;2024-03-07;2024-09-07;;fallback_from_sales_recent;3a8494a4-c95f-58a1-b728-cac02ab75e51
+PLA003362;Twister Agrumi Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;229;2.5;2024-02-08;2025-12-05;;fallback_from_sales_recent;216e749b-1b17-515f-9a99-bc2ab9e75fcf
+PLA002337;Twister Agrumi MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;176;2.0;2024-01-10;2025-12-05;;fallback_from_sales_recent;be4d80a8-d65d-511b-8e4e-571a481d9f7c
+PL0014415;Twister Agrumi MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;126;5.3;2024-02-08;2025-12-03;;fallback_from_sales_recent;e3a0b7ab-8939-5515-a588-ed715037f460
+PLA003363;Twister Anguria Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;278;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;5f8c9b8d-f017-55b3-a9fb-e730b125ccfc
+PLA002338;Twister Anguria MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;264;2.0;2024-01-10;2025-12-05;;fallback_from_sales_recent;32725cc0-60e6-5d9e-a57e-460961d63f21
+PL0014416;Twister Anguria MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;169;5.3;2024-02-08;2025-12-05;;fallback_from_sales_recent;1887a25e-b0d0-5214-ab62-ee5636dc1a72
+PLA011488;Twister FRUTTI ROSSI  Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;54;2.0;2025-01-07;2025-10-06;;fallback_from_sales_recent;23c155c5-87fd-5422-95be-5b88290ffa68
+PLA011486;Twister FRUTTI ROSSI Aroma 10 ml Consigliati multipli di 9 o 60;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;66;2.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;a4e7f8bf-f118-574d-8484-a6af27d16b00
+PL0014930;Twister FRUTTI ROSSI Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;21;5.5;2025-01-07;2025-07-21;;fallback_from_sales_recent;82ac23f6-c1ed-53aa-8eb0-63650f9b1717
+PLA011487;Twister FRUTTI ROSSI Shot10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;25;5.5;2025-03-06;2025-10-06;;fallback_from_sales_recent;a194cd8d-c8f6-58e5-93e8-4f22b90a5226
+PLA003364;Twister Fragola Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;265;2.5;2024-01-10;2025-12-02;;fallback_from_sales_recent;19383488-a6bf-5a7a-a106-8c0e03e72397
+PLA002339;Twister Fragola MINI SHOT Aroma Contenuto 10 ml  Flac. 20 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;204;2.0;2024-01-10;2025-12-05;;fallback_from_sales_recent;09087780-0cf9-56ed-8a97-ed9d4745917d
+PL0014417;Twister Fragola MIX & VAPE Contenuto 20 ml  Flac. 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.3;153;5.3;2024-02-08;2025-12-02;;fallback_from_sales_recent;4223070f-b6d5-50c9-8271-a3c71e76c5ef
+PLA011482;Twister MELA VERDE Aroma 10 ml Consigliati multipli di 9 o 60;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;74;2.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;15f5f593-deb6-5be9-a427-4575358efca9
+PLA011484;Twister MELA VERDE Mini Shot;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.0;61;2.0;2025-01-07;2025-10-06;;fallback_from_sales_recent;6059ab3a-5605-5a6e-b20d-d6152b1e22c6
+PL0014929;Twister MELA VERDE Mix & Vape;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;28;5.5;2025-01-07;2025-07-21;;fallback_from_sales_recent;3f7e1818-9814-57d6-9fe8-e7a89a3cab64
+PLA011483;Twister MELA VERDE Shot10;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;5.5;28;5.5;2025-01-07;2025-10-06;;fallback_from_sales_recent;60963f7a-2136-54dc-bda8-f4cf36c39019
+USABLEND-WEAK10;U.S.A. Blend SHAKE AND GO 10+10 Aroma Contenuto 10 ml  Flac. 30 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.84;1;1.84;2024-07-16;2024-07-16;;fallback_from_sales_recent;54925b4d-dcbf-5841-938b-c6edf4a5280d
+PLA003265;Vaniglia Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;135;2.5;2024-03-09;2025-12-02;;fallback_from_sales_recent;3e417fe8-d9ee-56ef-a77f-be23b84edfd5
+VANIGLIA;Vaniglia Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;1.98;6;1.98;2024-04-07;2024-10-07;;fallback_from_sales_recent;58833872-f4b1-5c66-81e1-72ff86aac879
+PLA003275;Vaniglia Custard Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;106;2.5;2024-02-08;2025-12-02;;fallback_from_sales_recent;3ce61078-23c7-510d-8ee3-7cd8898608e9
+PLA003266;Virginia Aroma concentrato 10 ml consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.5;113;2.5;2024-03-09;2025-12-02;;fallback_from_sales_recent;2b2de495-f66b-5843-94b8-3cc2939aafa9
+VIRGI;Virginia Aroma consigliato multipli di 9/60 pz.;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;2.2;2;2.2;2024-10-07;2024-10-07;;fallback_from_sales_recent;5ebf1058-39c5-59e6-a014-f99c70b9903f
+VIRGINIA-WEAK;Virginia SHAKE AND GO Aroma Contenuto 20 ml  Flacone da 60 ml;AROMI_CONCENTRATI;AROMI_CONCENTRATI;;4.28;2;4.28;2024-04-07;2024-05-07;;fallback_from_sales_recent;519378e9-13c0-57c2-abb1-1e176b1359ad
+PL0002919;Base Senza Nicotina Cloud 70/30 70 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.4;14;1.4;2024-07-10;2025-12-02;;fallback_from_sales_recent;1a1727e9-3b62-5477-bb56-0adbde599336
+PL0002920;Base Senza Nicotina Cloud 70/30 80 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.5;18;1.5;2024-05-09;2025-10-04;;fallback_from_sales_recent;7983ca0c-4a02-5b4d-9e39-38516f40c924
+PL0012160;Base Senza Nicotina Fifty-Fifty 10 ml Flacone 10 ml;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;0.3;12;0.3;2024-07-19;2025-07-23;;fallback_from_sales_recent;8295d27e-1003-51a2-a676-58c8370dff4a
+PL0002916;Base Senza Nicotina Fifty-Fifty 40 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.1;6;1.1;2024-07-16;2025-07-04;;fallback_from_sales_recent;01de8130-8f91-52ff-8dce-74e95649a51f
+PL0002917;Base Senza Nicotina Fifty-Fifty 50 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.2;33;1.2;2024-03-10;2025-12-03;;fallback_from_sales_recent;8ef5fe3f-52d0-54ee-929c-0ca55da3a547
+PL0002912;Base Senza Nicotina Fifty-Fifty 60 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.3;39;1.3;2024-05-09;2025-07-23;;fallback_from_sales_recent;d1020d29-c134-5205-adaa-820b903d1849
+PL0002913;Base Senza Nicotina Fifty-Fifty 70 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.4;24;1.4;2024-05-09;2025-10-01;;fallback_from_sales_recent;02fe6697-3852-583e-875d-da3c9ca1693a
+PL0002914;Base Senza Nicotina Fifty-Fifty 80 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.5;28;1.5;2024-05-07;2025-12-02;;fallback_from_sales_recent;b2fcc3bc-723a-556f-a88b-eabb8ac2d1d0
+PL0002915;Base Senza Nicotina Fifty-Fifty 90 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.6;19;1.6;2024-06-12;2025-10-01;;fallback_from_sales_recent;f41729d7-fbc5-55de-83d9-e3d70f345a4b
+PL0002906;Base Senza Nicotina Regular 50 ml Flacone 115 ml consigliato multipli di 30 pz.;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.2;5;1.2;2024-02-08;2024-10-07;;fallback_from_sales_recent;41c12bea-b8b5-54a8-bfa8-5334b33676e2
+PL0002908;Base Senza Nicotina Regular 70 ml Flacone 115 ml consigliato multipli di 30 pz;BASI_SENZA_NICOTINA;BASI_SENZA_NICOTINA;;1.4;9;1.4;2024-03-09;2025-02-26;;fallback_from_sales_recent;7680d7b8-fb3f-5bb9-928e-86654ee599fc
+PLN008479;1 Booster Nicotina 50-50 10 ml Nicotina 18 mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;472;0.35;2024-01-07;2025-12-05;;fallback_from_sales_recent;1687e34b-046e-5d94-9d3e-893cba6d362c
+PLN008939;1 Booster Nicotina 50-50 10 ml Nicotina 20 mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;911;0.35;2024-01-07;2025-12-05;;fallback_from_sales_recent;3887f546-01bb-5bf0-9d5d-696df0eb3959
+PLN009483;1 Booster Nicotina 50-50 10 ml Nicotina 6 mg/ml consigliato multipli di 80/140 pz;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;216;0.35;2024-02-08;2025-12-02;;fallback_from_sales_recent;f308cf4d-8a44-5b54-979e-9935cc396c93
+PLN008478;1 Booster Nicotina 50-50 10 ml Nicotina 9 mg/ml consigliato multipli di 90/155 pz;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;284;0.35;2024-01-07;2025-12-05;;fallback_from_sales_recent;d26acb91-a280-599c-be2b-65d8a8b4fb63
+PLN009484;1 Booster Nicotina 80-20 10 ml Nicotina 18 mg/ml consigliato multipli di 80/140 pz;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;124;0.35;2024-03-09;2025-12-05;;fallback_from_sales_recent;e8c358a4-be81-5de3-b3e8-3f51fb8bedcb
+PLN008941;1 Booster Nicotina Cloud  10ml Nicotina 15mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.49;56;0.49;2024-01-07;2025-11-03;;fallback_from_sales_recent;e31222b2-fd0b-53cf-baff-e9d3818b0c1f
+PLN010002;1 Booster Nicotina Full PG 10 ml Nicotina 20 mg/ml consigliato multipli di 80/140 pz;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.39;20;0.39;2024-03-12;2025-07-17;;fallback_from_sales_recent;3b1af9d0-9ac6-504e-bce8-041595072d65
+PLN012172;1 Booster Nicotina Full VG 10 ml Nicotina 12 mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;373;0.35;2024-01-07;2025-12-05;;fallback_from_sales_recent;86a811a1-66dd-5094-a4cb-1580d70816c2
+PLN012173;1 Booster Nicotina Full VG 10 ml Nicotina 16 mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;280;0.35;2024-01-07;2025-12-05;;fallback_from_sales_recent;7b452ac1-5618-51e6-908b-71ad90a0aeed
+PLN008938;1 Booster Nicotina Full VG 10 ml Nicotina 20 mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.39;320;0.39;2024-01-07;2025-12-05;;fallback_from_sales_recent;ac99ef4d-a438-50f5-8f62-26ebf1fb5aa2
+PLN012171;1 Booster Nicotina Full VG 10 ml Nicotina 8 mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;279;0.35;2024-01-10;2025-12-05;;fallback_from_sales_recent;d8686fcf-0cf4-51a0-8b8b-b9555b349c91
+PLN008940;1 Booster Nicotina Regular 10ml Nicotina 20mg/ml consigliato multipli di 90/155 pz.;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.59;33;0.59;2024-02-08;2025-12-03;;fallback_from_sales_recent;9aa2476c-91b2-5b34-9530-3bc3c740edd3
+PLN008608;BOOSTER FULL PG 18 MG/ ML RTM;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;6;0.35;2024-04-07;2024-11-29;;fallback_from_sales_recent;443bc84f-4312-5012-8d4c-d890b431213d
+PLN008480;BOOSTER FULL PG 18 MG/ML;BOOSTER_NICOTINA;BOOSTER_NICOTINA;;0.35;1;0.35;2024-08-21;2024-08-21;;fallback_from_sales_recent;f4203425-6cf7-5d62-ad23-29599480fb62
+FLAC30;50 Boccette ldpe 30 ml con contagocce e tappo;CONTENITORI;CONTENITORI;;17.0;14;17.0;2024-02-08;2025-10-01;;fallback_from_sales_recent;695ce749-72b5-5892-a0d7-744f471a9a35
+FLAC50;50 Boccette ldpe 50 ml con contagocce e tappo;CONTENITORI;CONTENITORI;;17.5;5;17.5;2024-03-12;2024-12-09;;fallback_from_sales_recent;8a2970ab-6876-5f68-ab5a-572f3160d02b
+FLAC10;50 Boccette pe 10 ml con contagocce e tappo;CONTENITORI;CONTENITORI;;12.0;12;12.0;2024-03-09;2025-05-26;;fallback_from_sales_recent;5412a51c-f116-51d6-bff3-aad0a16725c9
+APRIFLAC;APRIFLACONI T-SVAPO;CONTENITORI;CONTENITORI;;2.7;44;2.7;2024-02-08;2025-12-02;;fallback_from_sales_recent;33f43aec-b1ff-5167-a45b-69effa1e5d19
+BECHER-100ML;Becher in PP 100ml con serigrafia graduata;CONTENITORI;CONTENITORI;;2.0;4;2.0;2024-07-16;2025-05-26;;fallback_from_sales_recent;f66f4d8e-863a-52ba-a70f-2b8aea12178c
+FLAC100-1;Boccette 100 ml ambrate con serigrafia graduata;CONTENITORI;CONTENITORI;;0.41;38;0.41;2024-03-10;2025-11-03;;fallback_from_sales_recent;ab93b285-0c24-5f2b-bbf8-376a220421ee
+BOX10U;Box VG 10 ml ultra densa (300 pezzi);CONTENITORI;CONTENITORI;;150.0;1;150.0;2025-06-16;2025-06-16;;fallback_from_sales_recent;b14e5b27-8140-592b-aeed-2892ecc46066
+BOX20U;Box VG 20 ml ultra densa (300 pezzi);CONTENITORI;CONTENITORI;;165.0;4;165.0;2025-01-07;2025-10-06;;fallback_from_sales_recent;2451b1d1-6b9e-5894-b812-cd7b3f0b9a06
+BOX30U;Box VG 30 ml ultra densa (300 pezzi);CONTENITORI;CONTENITORI;;171.0;2;171.0;2025-03-07;2025-10-06;;fallback_from_sales_recent;9aa14c96-eead-5371-9c3d-0b1ebd494c47
+FLAC100;Flacone 100 ml ambrato;CONTENITORI;CONTENITORI;;0.36;1;0.36;2025-06-05;2025-06-05;;fallback_from_sales_recent;e917ae79-2b40-552e-ad2b-fbfb2b9cee82
+FLAC100-2;Flacone 100 ml ambrato senza serigrafia (spalla piatta);CONTENITORI;CONTENITORI;;0.4;9;0.4;2024-02-08;2025-12-02;;fallback_from_sales_recent;2dfbd0d9-94c5-598c-bead-42e675771f39
+FLAC30VE;Flacone in vetro ambrato da 30 ml con pipetta;CONTENITORI;CONTENITORI;;0.45;3;0.45;2024-04-07;2025-02-19;;fallback_from_sales_recent;98d5d728-5caa-5de1-98d0-57233f2dd95e
+H2O;H2O 10 ml (Flacone 10 ml) Consigliati multipli di 90;CONTENITORI;CONTENITORI;;0.55;5;0.55;2025-01-07;2025-10-06;;fallback_from_sales_recent;ae9618d5-5155-5fe8-88a9-15fae14e99c6
+H2O-10;H2O 10 ml (flacone 10 ml) consigliato multipli di 80 pz.;CONTENITORI;CONTENITORI;;0.55;37;0.55;2024-01-10;2025-11-02;;fallback_from_sales_recent;68867165-979b-5138-8109-625c15afffaf
+GLICOLEP-10;PG 10 ml (flacone 10 ml) consigliato multipli di 90 o 155 pz;CONTENITORI;CONTENITORI;;0.5;298;0.5;2024-01-07;2025-12-02;;fallback_from_sales_recent;6cc57bba-9a11-5e06-8453-457092346334
+GLICOLE-100;PG 100 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;1.6;62;1.6;2024-01-10;2025-10-01;;fallback_from_sales_recent;c447b081-0155-546b-a6a1-b4040114a576
+GLICOLE-100-2;PG 100 ml flacone da 250ml;CONTENITORI;CONTENITORI;;1.8;15;1.8;2024-03-12;2025-11-03;;fallback_from_sales_recent;18a7d187-4544-537d-a4ac-d24f7a91aa68
+GLICOLE-1000;PG 1000 ml flacone da 1000ml;CONTENITORI;CONTENITORI;;7.4;16;7.4;2024-03-07;2025-10-06;;fallback_from_sales_recent;42f3affb-4523-55f7-ae7c-d29f6971a431
+GLICOLEP-15;PG 15 ml (flacone 60 ml) consigliato multipli di 50 pz.;CONTENITORI;CONTENITORI;;0.68;180;0.68;2024-01-07;2025-11-03;;fallback_from_sales_recent;e64d6217-e508-5f56-b124-c95dd01bab74
+PG-20-20;PG 20 ml (flacone 20 ml) consigliato multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.64;3;0.64;2024-06-08;2024-12-17;;fallback_from_sales_recent;cd2fe33a-05e8-5d0e-84d4-920207d645f1
+GLICOLEP-20;PG 20 ml (flacone 60 ml) consigliato multipli di 50 pz.;CONTENITORI;CONTENITORI;;0.72;410;0.72;2024-01-07;2025-12-02;;fallback_from_sales_recent;db6bd8ba-8015-5da2-91c7-ac810d7427e4
+GLICOLEP-25ML;PG 25 ml (flacone 60 ml) consigliato multipli di 50 pz.;CONTENITORI;CONTENITORI;;0.77;481;0.77;2024-01-07;2025-12-02;;fallback_from_sales_recent;4f0b0919-2687-50f9-8fa8-9d177c943f27
+GLICOLE-100-2-1;PG 250 ml flacone da 250ml;CONTENITORI;CONTENITORI;;2.66;96;2.66;2024-01-10;2025-12-02;;fallback_from_sales_recent;38b3d541-eb0b-5c8d-b667-0581e6c7883c
+PG-30-30;PG 30 ml (flacone 30 ml) consigliato multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.72;3;0.72;2024-03-10;2024-12-17;;fallback_from_sales_recent;f516b4b2-38a5-5513-a5ee-257ba831f475
+GLICOLEP-30;PG 30 ml (flacone 60 ml) consigliato multipli di 50 pz.;CONTENITORI;CONTENITORI;;0.9;401;0.9;2024-01-07;2025-12-02;;fallback_from_sales_recent;c11629f6-789b-510e-809c-ca5b6f0133e4
+GLICOLEP-35;PG 35 ml (flacone 60 ml) consigliato multipli di 50 pz.;CONTENITORI;CONTENITORI;;0.86;456;0.86;2024-01-07;2025-12-02;;fallback_from_sales_recent;f2b91581-8c89-5727-a29e-5be5eef830fe
+PG-40-1;PG 40 ml (flacone 115 ml) consigliato multipli di 30 pz.;CONTENITORI;CONTENITORI;;1.0;29;1.0;2024-02-10;2025-12-02;;fallback_from_sales_recent;c1d0c53e-7744-531a-a491-b9bf5e51db5e
+PG-40-50;PG 40 ml (flacone 50 ml) consigliato multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.8;7;0.8;2024-03-10;2025-12-02;;fallback_from_sales_recent;a7c5629e-1fcc-595b-9d4a-d75323e46749
+PG-40;PG 40 ml (flacone 60 ml) consigliato multipli di 50pz.;CONTENITORI;CONTENITORI;;1.0;203;1.0;2024-01-07;2025-12-02;;fallback_from_sales_recent;92aa3133-59b3-58fe-827c-aa04f88bb20e
+PG45/60;PG 45ml (flacone da 60ml) consigliato multipli 50pz;CONTENITORI;CONTENITORI;;0.95;42;0.95;2024-06-08;2025-11-03;;fallback_from_sales_recent;4096f476-bc08-568b-9411-24b8166ab3b1
+PG-50-50;PG 50 ml (flacone 50 ml) consigliato multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.88;4;0.88;2024-03-10;2024-08-23;;fallback_from_sales_recent;f08a09ca-ed6a-5aca-b3e5-9c293a5f0f3c
+PG-50;PG 50 ml (flacone 60 ml) consigliato multipli di 50 pz;CONTENITORI;CONTENITORI;;1.04;58;1.04;2024-02-08;2025-11-03;;fallback_from_sales_recent;4d3ff117-26e3-5e44-aeed-3e36471c463f
+GLICOLE-500;PG 500 ml flacone da 500ml;CONTENITORI;CONTENITORI;;5.5;89;5.5;2024-02-08;2025-11-04;;fallback_from_sales_recent;1c8359d6-d5f7-5ffc-8032-5b31a6ec7075
+PG60;PG 60ml (flacone da 60ml) consigliato multipli 25pz;CONTENITORI;CONTENITORI;;0.92;6;0.92;2024-03-10;2024-12-17;;fallback_from_sales_recent;c2f8543e-9352-5526-be0f-70cad7c7bf90
+PG70;PG 70ml (flacone da 75ml) consigliato multipli 25pz;CONTENITORI;CONTENITORI;;1.12;4;1.12;2024-03-10;2024-12-17;;fallback_from_sales_recent;a41d0f53-9515-5408-9f08-f33d03e90415
+PIP1ML;Pipette graduate 1 ml (10 pezzi);CONTENITORI;CONTENITORI;;1.35;2;1.35;2025-04-17;2025-05-21;;fallback_from_sales_recent;994b2c4c-a401-5d01-8874-ab112f0791e2
+PIP3ML;Pipette graduate 3 ml 10 pezzi;CONTENITORI;CONTENITORI;;1.35;8;1.35;2024-11-07;2025-10-04;;fallback_from_sales_recent;be208789-ce83-53a6-aad9-98fb816ebda9
+RB-PG-10-10;Rebrand PG 10 (Flacone 10 ml);CONTENITORI;CONTENITORI;;0.45;136;0.45;2025-01-04;2025-11-03;;fallback_from_sales_recent;220c4316-c55b-5d1b-a208-070143754172
+RB-PG-10-10-1;Rebrand PG 10 (Flacone 10 ml) 4DTL Consigliati multipli di 90 o 155;CONTENITORI;CONTENITORI;;0.49;2;0.49;2025-06-16;2025-09-04;;fallback_from_sales_recent;1d230a20-012a-5590-a93e-55bdb6ea35c3
+RB-PG-100-120;Rebrand PG 100 (Flacone 120 ml);CONTENITORI;CONTENITORI;;1.39;18;1.39;2025-03-07;2025-12-03;;fallback_from_sales_recent;a90a0ec7-32f2-5056-976a-7946eb8cd02f
+RB-PG-100-250;Rebrand PG 100 (Flacone 250 ml);CONTENITORI;CONTENITORI;;1.62;13;1.62;2025-03-07;2025-07-16;;fallback_from_sales_recent;c57c3f43-0698-5c1c-9768-1969e74bc668
+RB-PG-15-60;Rebrand PG 15 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.68;36;0.68;2025-01-07;2025-11-03;;fallback_from_sales_recent;24a4cf57-6bfd-55b8-a1c3-5be2b055e0ee
+RB-PG-20-30;Rebrand PG 20 (Flacone 30ml);CONTENITORI;CONTENITORI;;0.8;19;0.8;2025-03-06;2025-11-03;;fallback_from_sales_recent;a4ff45d5-1e90-5cf0-8fd7-970693555bd0
+RB-PG-20-60;Rebrand PG 20 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.72;132;0.72;2025-01-04;2025-11-03;;fallback_from_sales_recent;91f2029b-0703-57b5-a02c-d951a5aa0c55
+RB-PG-20-30-1;Rebrand PG 20 (flacone 30ml) 0DTL;CONTENITORI;CONTENITORI;;0.8;1;0.8;2025-06-16;2025-06-16;;fallback_from_sales_recent;72c6f25d-b735-56ef-b517-c0c4c86129cd
+RB-PG-20-30-1-1;Rebrand PG 20 (flacone 30ml) 8MTL;CONTENITORI;CONTENITORI;;0.8;5;0.8;2025-03-07;2025-12-03;;fallback_from_sales_recent;133fb027-b9bc-58d3-a996-719f24b4dee1
+RB-PG-20-60-1-2-1-3;Rebrand PG 20 (flacone 60ml) ARANCIO Consigliati multipli di 50;CONTENITORI;CONTENITORI;;0.8;4;0.8;2025-03-24;2025-11-06;;fallback_from_sales_recent;f45d9465-06cb-51f1-9c05-5468e2612791
+RB-PG-20-60-1-2-1-1;Rebrand PG 20 (flacone 60ml) GIALLO Consigliati multipli di 50;CONTENITORI;CONTENITORI;;0.8;1;0.8;2025-03-24;2025-03-24;;fallback_from_sales_recent;46c806b6-caee-5f58-bc91-6909dd9b4513
+RB-PG-20-60-1-2;Rebrand PG 20 GRIGIO (Flacone 60ml);CONTENITORI;CONTENITORI;;0.76;27;0.76;2025-01-04;2025-11-03;;fallback_from_sales_recent;0d5c78d8-4fe7-51ea-b3eb-b9d45836476f
+RB-PG-20-60-1-3;Rebrand PG 20 NERO (Flacone 60ml) Consigliati multipli di 50;CONTENITORI;CONTENITORI;;0.76;12;0.76;2025-01-07;2025-10-06;;fallback_from_sales_recent;aa7056ca-6aef-5654-b502-d7f8be5749a9
+RB-PG-20-60-1;Rebrand PG 20 VERDE (Flacone 60ml);CONTENITORI;CONTENITORI;;0.76;41;0.76;2025-01-04;2025-11-03;;fallback_from_sales_recent;1c6b8b44-3f75-5e17-b947-8de43479e4b8
+RB-PG-20-60-1-1;Rebrand PG 20 VIOLA (Flacone 60ml);CONTENITORI;CONTENITORI;;0.76;22;0.76;2025-01-04;2025-10-06;;fallback_from_sales_recent;06e1849b-c694-590c-bd14-f23305e06a94
+RB-PG-25-30;Rebrand PG 25 (Flacone 30ml);CONTENITORI;CONTENITORI;;0.85;1;0.85;2025-12-03;2025-12-03;;fallback_from_sales_recent;e087acb2-3ffa-567a-b97b-28336e70a94a
+RB-PG-25-30-1;Rebrand PG 25 (Flacone 30ml) 6 MTL;CONTENITORI;CONTENITORI;;0.85;4;0.85;2025-03-07;2025-07-23;;fallback_from_sales_recent;13b891db-ef0c-5fd9-9bcc-f8917cb07659
+RB-PG-25-60;Rebrand PG 25 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.76;203;0.76;2025-01-04;2025-12-05;;fallback_from_sales_recent;33759164-8c30-5f7e-8328-d6af1ba91af0
+RB-PG-250-250;Rebrand PG 250 (Flacone 250 ml);CONTENITORI;CONTENITORI;;2.57;23;2.57;2025-01-04;2025-10-04;;fallback_from_sales_recent;8dce8f97-f18d-5bb5-9c5c-8c3efce50a1e
+RB-PG-30-30;Rebrand PG 30 (Flacone 30ml);CONTENITORI;CONTENITORI;;0.9;20;0.9;2025-01-04;2025-12-03;;fallback_from_sales_recent;9fc34cfa-29f4-58a4-8d55-083fe6173fe5
+RB-PG-30-30-1;Rebrand PG 30 (Flacone 30ml) 4 MTL;CONTENITORI;CONTENITORI;;0.9;4;0.9;2025-03-07;2025-07-23;;fallback_from_sales_recent;675284e2-802b-5f5a-9e2d-246e3317b8fd
+RB-PG-30-60;Rebrand PG 30 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.85;128;0.85;2025-01-04;2025-11-06;;fallback_from_sales_recent;775aee2c-f5fb-53b2-b7e5-38291e5b5f96
+RB-PG-35-60;Rebrand PG 35 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.85;190;0.85;2025-01-04;2025-11-03;;fallback_from_sales_recent;c9739dd0-5806-511f-bb98-6cdfa30c32c2
+RB-PG-40-120;Rebrand PG 40 (Flacone 120ml) Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.0;13;1.0;2025-01-04;2025-11-03;;fallback_from_sales_recent;8aefdeab-d3f0-5920-984d-2edb6aa7823e
+RB-PG-40-60;Rebrand PG 40 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.9;99;0.9;2025-01-04;2025-11-03;;fallback_from_sales_recent;c9f372f9-68d7-501e-86ed-f69caa0fc6de
+RB-PG-40-60-1;Rebrand PG 40 (Flacone 60 ml) 0 MTL Consigliati multipli di 50;CONTENITORI;CONTENITORI;;1.0;1;1.0;2025-06-16;2025-06-16;;fallback_from_sales_recent;c9fe7600-a63f-5a17-be0e-bcafc1cff38a
+RB-PG-45-60;Rebrand PG 45 (flacone 60ml) Consigliati multipli di 50;CONTENITORI;CONTENITORI;;0.91;6;0.91;2025-03-07;2025-07-22;;fallback_from_sales_recent;030999c8-aba7-5617-86b5-aff3106a8d47
+RB-PG-50-60;Rebrand PG 50 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.96;12;0.96;2025-01-07;2025-11-06;;fallback_from_sales_recent;98f86465-4b0e-5bff-b663-097286bb1cb4
+RB-PG-500-1000;Rebrand PG 500 (Flacone 1 L);CONTENITORI;CONTENITORI;;4.4;2;4.4;2025-03-14;2025-06-05;;fallback_from_sales_recent;4b42601c-6a93-559c-928c-fc59e11fb876
+RB-PG-500-500;Rebrand PG 500 (Flacone 500 ml);CONTENITORI;CONTENITORI;;2.48;8;2.48;2025-03-07;2025-10-04;;fallback_from_sales_recent;3f082a39-2f02-5497-9d49-d470802b225d
+RB-PG-70-120;Rebrand PG 70 (Flacone 120ml);CONTENITORI;CONTENITORI;;1.15;2;1.15;2025-03-14;2025-06-05;;fallback_from_sales_recent;647bbf45-5013-5cd4-a93b-6f527358419b
+RB-PG-80-120;Rebrand PG 80 (Flacone 120ml) Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.2;2;1.2;2025-03-07;2025-06-05;;fallback_from_sales_recent;97a10386-b67c-5527-a7a6-761070892b91
+RB-VG-10-10;Rebrand VG 10 (Flacone 10 ml);CONTENITORI;CONTENITORI;;0.45;217;0.45;2025-01-04;2025-12-03;;fallback_from_sales_recent;fd382260-d107-575f-9978-90d553327a01
+RB-VG-10-10-1;Rebrand VG 10 (Flacone 10 ml) Consigliati multipli di 550;CONTENITORI;CONTENITORI;;0.4;5;0.4;2025-03-07;2025-10-06;;fallback_from_sales_recent;5df3af39-30e1-5814-9ccc-c6c6219d0c66
+RB-VG-10-60;Rebrand VG 10 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.71;1;0.71;2025-06-03;2025-06-03;;fallback_from_sales_recent;7210d0d4-693b-5ac9-ae7f-32888e63d4af
+RB-VG-100-120;Rebrand VG 100 (Flacone 120 ml) Consigliati multipli di 28;CONTENITORI;CONTENITORI;;0.68;15;0.68;2025-01-07;2025-12-05;;fallback_from_sales_recent;540396d7-1842-5cde-8cd5-40337d1ab204
+RB-VG-100-250;Rebrand VG 100 (Flacone 250 ml);CONTENITORI;CONTENITORI;;1.53;31;1.53;2025-03-07;2025-12-03;;fallback_from_sales_recent;d4356d95-780e-53f5-9e02-c00cb8f9a6a4
+RB-VG-1000-1000;Rebrand VG 1000 (Flacone 1000 ml);CONTENITORI;CONTENITORI;;3.5;7;3.5;2025-04-06;2025-10-04;;fallback_from_sales_recent;c9c620d8-6b50-5f57-836e-194054241f3c
+RB-VG-20-120;Rebrand VG 20 (Flacone 120 ml) Consigliati multipli di 28;CONTENITORI;CONTENITORI;;0.85;11;0.85;2025-03-07;2025-11-03;;fallback_from_sales_recent;b02cf160-6258-5c02-9f57-48560452cca0
+RB-VG-20-30;Rebrand VG 20 (Flacone 30 ml);CONTENITORI;CONTENITORI;;0.55;28;0.55;2025-01-07;2025-11-03;;fallback_from_sales_recent;912c8868-fe65-5995-8911-59eaddc96370
+RB-VG-20-60;Rebrand VG 20 (Flacone 60 ml);CONTENITORI;CONTENITORI;;0.76;64;0.76;2025-01-04;2025-11-03;;fallback_from_sales_recent;b40faee6-9146-5a79-b538-5361218896c2
+RB-VG-25-120;Rebrand VG 25 (Flacone 120 ml);CONTENITORI;CONTENITORI;;0.75;50;0.75;2025-01-04;2025-11-03;;fallback_from_sales_recent;42c86fe3-dde7-5ff3-a84f-6c312306541b
+RB-VG-250-250;Rebrand VG 250 (Flacone 250 ml);CONTENITORI;CONTENITORI;;2.48;32;2.48;2025-01-04;2025-11-03;;fallback_from_sales_recent;69c36598-25f0-50df-aaec-9ceb67855c47
+RB-VG-250-500;Rebrand VG 250 (Flacone 500 ml);CONTENITORI;CONTENITORI;;2.5;3;2.5;2025-03-07;2025-06-05;;fallback_from_sales_recent;0c41977b-b35e-5bb8-91e8-dbe19a7ed6b5
+RB-VG-30-120;Rebrand VG 30 (Flacone 120 ml);CONTENITORI;CONTENITORI;;0.77;171;0.77;2025-01-04;2025-12-03;;fallback_from_sales_recent;71694821-b24b-5c14-bdbf-8e4303ad772c
+RB-VG-30-120-3;Rebrand VG 30 (Flacone 120 ml) 8 MTL Consigliati multipli di 28;CONTENITORI;CONTENITORI;;0.85;4;0.85;2025-03-07;2025-07-23;;fallback_from_sales_recent;e3c36146-38d4-57da-875a-f23f24061d0f
+RB-VG-30-120-2;Rebrand VG 30 (Flacone 120 ml) ARANCIONE Consigliati multipli di 28;CONTENITORI;CONTENITORI;;0.86;4;0.86;2025-03-24;2025-11-06;;fallback_from_sales_recent;959bf468-438e-58b1-967c-1f2f640e07f6
+RB-VG-30-120-1;Rebrand VG 30 (Flacone 120 ml) NERO Consigliati multipli di 28;CONTENITORI;CONTENITORI;;0.86;3;0.86;2025-04-29;2025-11-06;;fallback_from_sales_recent;26a31134-b19f-50b5-a3a1-0a78cec08ac7
+RB-VG-30-30;Rebrand VG 30 (Flacone 30 ml);CONTENITORI;CONTENITORI;;0.65;187;0.65;2025-01-04;2025-12-05;;fallback_from_sales_recent;c6898a0d-5218-55d1-9a7e-641b08ed056b
+RB-VG-30-60;Rebrand VG 30 (Flacone 60 ml) Consigliati multipli di 50;CONTENITORI;CONTENITORI;;0.78;8;0.78;2025-01-04;2025-11-03;;fallback_from_sales_recent;93e57e82-909f-531a-be73-ad44f0dacd2d
+RB-VG-35-120;Rebrand VG 35 (Flacone 120 ml);CONTENITORI;CONTENITORI;;0.85;212;0.85;2025-01-04;2025-12-05;;fallback_from_sales_recent;c7a7ce3a-b275-525b-be29-ed09971f3ec0
+RB-VG-35-120-1;Rebrand VG 35 (Flacone 120 ml) 6 MTL Consigliati multipli di 28;CONTENITORI;CONTENITORI;;0.95;4;0.95;2025-03-07;2025-07-23;;fallback_from_sales_recent;239a45e8-2000-5a29-bc7d-9750403cb04b
+RB-VG-40-120;Rebrand VG 40 (Flacone 120 ml);CONTENITORI;CONTENITORI;;0.9;219;0.9;2025-01-04;2025-12-03;;fallback_from_sales_recent;2fc909aa-4c74-5dd2-aeb0-d02aeba6371a
+RB-VG-40-120-3;Rebrand VG 40 (Flacone 120 ml) 4 MTL Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.0;4;1.0;2025-03-07;2025-07-23;;fallback_from_sales_recent;85510527-ba54-5238-8c50-3b0b906c3a95
+RB-VG-40-120-2;Rebrand VG 40 (Flacone 120 ml) VERDE Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.0;4;1.0;2025-03-24;2025-11-06;;fallback_from_sales_recent;18b67075-a088-5c3a-9c0c-e70d50692a60
+RB-VG-45-120;Rebrand VG 45 (Flacone 120 ml);CONTENITORI;CONTENITORI;;0.95;194;0.95;2025-01-04;2025-11-03;;fallback_from_sales_recent;2a57fb5b-2400-5e03-9218-1c7354c5ecc8
+RB-VG-50-120;Rebrand VG 50 (Flacone 120 ml);CONTENITORI;CONTENITORI;;0.99;104;0.99;2025-01-04;2025-11-03;;fallback_from_sales_recent;54ac8c53-1920-5fb6-8843-e8be8ffa9cf7
+RB-VG-50-120-5;Rebrand VG 50 (Flacone 120 ml) 0 MTL Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.1;1;1.1;2025-06-16;2025-06-16;;fallback_from_sales_recent;6d69fe41-cdcf-5ad9-a085-8fa880757f50
+RB-VG-50-120-3;Rebrand VG 50 (Flacone 120 ml) NERO Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.1;2;1.1;2025-04-29;2025-10-04;;fallback_from_sales_recent;34464b29-29b9-51e0-a728-f142ff6d5d21
+RB-VG-50-120-2;Rebrand VG 50 ARANCIONE (Flacone 120 ml) Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.05;29;1.05;2025-01-04;2025-11-03;;fallback_from_sales_recent;136944a4-ed67-505e-84f1-b8efc4a784dc
+RB-VG-50-120-1;Rebrand VG 50 VIOLA (Flacone 120 ml);CONTENITORI;CONTENITORI;;1.05;22;1.05;2025-01-04;2025-10-06;;fallback_from_sales_recent;53f34a81-f551-55bb-b16b-bb2e80750b10
+RB-VG-500-500;Rebrand VG 500 (Flacone 500 ml);CONTENITORI;CONTENITORI;;2.2;16;2.2;2025-01-07;2025-10-04;;fallback_from_sales_recent;11cc3ede-ff77-5bc5-a307-7f0241a10913
+RB-VG-500-1000;Rebrand VG 500 ml (Flacone 1000 ml);CONTENITORI;CONTENITORI;;4.2;5;4.2;2025-03-07;2025-06-23;;fallback_from_sales_recent;6723479b-7120-5cc4-8f3b-f7b8599a815e
+RB-VG-60-120;Rebrand VG 60 (Flacone 120 ml);CONTENITORI;CONTENITORI;;1.04;113;1.04;2025-01-04;2025-11-03;;fallback_from_sales_recent;0507f326-cf75-55ab-8681-4cff5bc8853f
+RB-VG-60-120-1;Rebrand VG 60 (Flacone 120 ml) 4 DTL Consigliati multipli di 28;CONTENITORI;CONTENITORI;;1.15;1;1.15;2025-06-16;2025-06-16;;fallback_from_sales_recent;c9407e3f-7ab2-5001-87e3-0f6214ab43e6
+RB-VG-70-120;Rebrand VG 70 (Flacone 120 ml);CONTENITORI;CONTENITORI;;1.08;34;1.08;2025-01-04;2025-11-03;;fallback_from_sales_recent;61453f69-1d43-58ad-9515-24937dba9111
+GLICERINA-10;VG 10 ml (flacone 10 ml) consigliato multipli di 90 o 155 pz;CONTENITORI;CONTENITORI;;0.5;394;0.5;2024-01-07;2025-12-02;;fallback_from_sales_recent;99d51d8f-c4a8-54b4-9c66-7c972c576f50
+VG-10/60;VG 10 ml (flacone 60 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.68;13;0.68;2024-01-07;2025-10-04;;fallback_from_sales_recent;fbb95b0c-8950-5150-9d8b-6f560adff536
+VG10/10U;VG 10 ml ultra densa (Flacone 10 ml);CONTENITORI;CONTENITORI;;0.6;2;0.6;2025-04-06;2025-06-16;;fallback_from_sales_recent;15bc5f30-3b38-5d1d-af6f-9da69537a8a1
+VG-10/10-1-1-1;VG 10 ml ultra densa (flacone 10 ml) consigliato multipli di 80 o 140 pezzi;CONTENITORI;CONTENITORI;;0.6;11;0.6;2024-06-08;2025-07-03;;fallback_from_sales_recent;6706a532-ab68-5a16-9de6-65f35e9dde7f
+GLICERINA-100;VG 100 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;1.5;37;1.5;2024-01-10;2025-11-03;;fallback_from_sales_recent;62d758a1-a1f3-5e3a-95f6-669b81880faf
+GLICERINA-100-2;VG 100 ml flacone 250ml;CONTENITORI;CONTENITORI;;1.53;66;1.53;2024-01-10;2025-12-02;;fallback_from_sales_recent;67022d6b-f590-59fd-8bbd-1e5e7649ba95
+GLICERINA-1000;VG 1000 ml flacone 1000ml;CONTENITORI;CONTENITORI;;7.52;24;7.52;2024-03-07;2025-12-02;;fallback_from_sales_recent;0544c3bc-a0b3-5805-ab4f-8f51e1b9acd8
+VG-20-20;VG 20 ml (flacone 20 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.6;8;0.6;2024-06-08;2025-07-21;;fallback_from_sales_recent;e15a6223-a7ab-59a5-b71c-a2f297d7abaf
+VG-20-20-1;VG 20 ml (flacone 30 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.72;81;0.72;2025-01-07;2025-12-02;;fallback_from_sales_recent;bd262e58-5110-5a23-bfbf-45cfd5cb081c
+VG-20/60;VG 20 ml (flacone 60 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.85;183;0.85;2024-01-07;2025-12-02;;fallback_from_sales_recent;c6e4b2a2-4fd9-510d-ba10-a2f0b2a100e4
+VG20/30U;VG 20 ml ultra densa (Flacone 30 ml);CONTENITORI;CONTENITORI;;0.72;1;0.72;2025-10-06;2025-10-06;;fallback_from_sales_recent;1e17b51e-f6d0-5989-ab52-9acf803aa268
+VG-20/30-1-1;VG 20 ml ultra densa (flacone 30 ml) consigliato multipli di 29 pezzi;CONTENITORI;CONTENITORI;;0.8;27;0.8;2024-03-09;2025-09-01;;fallback_from_sales_recent;1af05126-adca-52c8-826c-f52be170e008
+VG-25;VG 25 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;0.8;182;0.8;2024-01-07;2025-11-03;;fallback_from_sales_recent;94a1711d-5780-5bb8-93a9-4dbd45165744
+GLICERINA-100-2-1;VG 250 ml flacone 250ml;CONTENITORI;CONTENITORI;;2.57;113;2.57;2024-01-10;2025-12-02;;fallback_from_sales_recent;9b0524e0-b7e5-5c22-a687-bba9e9484716
+VG-30-115;VG 30 ml (flacone 115 ml) consigliato  multipli di 30 pezzi;CONTENITORI;CONTENITORI;;0.77;313;0.77;2024-01-07;2025-12-02;;fallback_from_sales_recent;7d2c60f0-fa05-5558-b32c-f38a1f1e24cd
+VG-30/30;VG 30 ml (flacone 30 ml) consigliato multipli di 29 pezzi;CONTENITORI;CONTENITORI;;0.81;140;0.81;2024-01-07;2025-12-02;;fallback_from_sales_recent;bf469b43-ef53-5823-a4f1-a1cbcc35eab7
+VG-30/60;VG 30 ml (flacone 60 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.81;81;0.81;2024-01-10;2025-12-02;;fallback_from_sales_recent;f9fbeab1-c2f9-5f27-b966-2219341566c0
+VG30/30U;VG 30 ml ultra densa (Flacone 30 ml);CONTENITORI;CONTENITORI;;0.86;2;0.86;2025-06-16;2025-10-06;;fallback_from_sales_recent;f1c65038-90be-575d-a86b-a71305659042
+VG-30/30-1;VG 30 ml ultra densa (flacone 30 ml) consigliato multipli di 29 pezzi;CONTENITORI;CONTENITORI;;0.9;15;0.9;2024-03-10;2025-07-03;;fallback_from_sales_recent;a391d8a1-054b-57f1-bc14-914ed45a98e6
+VG-35-115;VG 35 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;0.86;493;0.86;2024-01-07;2025-12-02;;fallback_from_sales_recent;d3d34e81-61c0-57e9-92de-4c7d8669dcd8
+VG-40/100;VG 40 ml (Flacone 100 ml) Consigliati multipli di 50;CONTENITORI;CONTENITORI;;1.0;1;1.0;2025-04-29;2025-04-29;;fallback_from_sales_recent;f08202ad-1f21-54cf-a319-950f10b444e4
+VG-40;VG 40 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;1.0;421;1.0;2024-01-07;2025-12-02;;fallback_from_sales_recent;24ec5a11-1593-5537-bfa0-70b9d8c5a877
+VG-40/50;VG 40 ml (flacone 50 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.8;3;0.8;2024-03-10;2024-07-11;;fallback_from_sales_recent;660b4dc4-d7a6-54d6-8868-d29fbbb52b7f
+VG-40/60;VG 40 ml (flacone 60 ml) consigliato  multipli di 50 pezzi;CONTENITORI;CONTENITORI;;1.0;43;1.0;2024-01-10;2025-12-02;;fallback_from_sales_recent;a82930c8-ed09-5d16-b80f-30c2939029f9
+VG-45;VG 45 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;0.95;426;0.95;2024-01-07;2025-12-02;;fallback_from_sales_recent;ddbf6fac-11d6-5588-81ba-5848f15c4fd1
+VG-50;VG 50 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;0.99;252;0.99;2024-01-07;2025-12-02;;fallback_from_sales_recent;7895922f-8d56-51e8-aca5-603e290244c0
+VG-50-50;VG 50 ml (flacone 50 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.88;6;0.88;2024-03-10;2025-12-02;;fallback_from_sales_recent;1d8ace2d-80c1-592f-82ac-0261fe8bd92a
+GLICERINA-500;VG 500 ml flacone 500ml;CONTENITORI;CONTENITORI;;5.5;111;5.5;2024-01-10;2025-11-04;;fallback_from_sales_recent;b6192ab2-1dbe-5bf7-983a-b9ec0803cac7
+VG-60;VG 60 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;1.03;264;1.03;2024-01-07;2025-12-02;;fallback_from_sales_recent;6ab5b199-6006-55be-814a-e4fd772a03e5
+VG-40/60-1;VG 60 ml (flacone 60 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;0.92;3;0.92;2024-06-09;2024-12-17;;fallback_from_sales_recent;438aa76d-4fe4-55eb-a662-27e987965fab
+VG-70;VG 70 ml (flacone 115 ml) consigliato multipli di 30 pezzi;CONTENITORI;CONTENITORI;;1.08;87;1.08;2024-01-10;2025-12-02;;fallback_from_sales_recent;c9a55b03-efb2-519c-8ea2-1d988f5ea655
+VG-70-75;VG 70 ml (flacone 75 ml) consigliato  multipli di 25 pezzi;CONTENITORI;CONTENITORI;;1.12;5;1.12;2024-03-10;2025-07-16;;fallback_from_sales_recent;68dec71d-0bb7-5f2a-bfaf-45da677b4e41
+GCLASV2-1;G Class V2 - Matte Black - Black Phoenix;DISPOSITIVI;DISPOSITIVI;;95.0;5;95.0;2025-01-07;2025-07-18;;fallback_from_sales_recent;a286de2f-7549-5e3b-9627-1d4668422c8e
+GCLASV2-3;G Class V2 - Space Gray - Black Phoenix;DISPOSITIVI;DISPOSITIVI;;95.0;4;95.0;2025-01-07;2025-06-19;;fallback_from_sales_recent;db1e355d-e08a-5c3e-bdbd-50fb9cd36ad3
+OHM0.4;PX Pro 2 Cartridge - 0.4 ohm;DISPOSITIVI;DISPOSITIVI;;4.9;35;4.9;2025-01-07;2025-10-06;;fallback_from_sales_recent;0d2ca967-a6e7-55f9-94d2-6e1dcdf856bd
+OHM0.6;PX Pro 2 Cartridge - 0.6 ohm;DISPOSITIVI;DISPOSITIVI;;4.9;52;4.9;2025-01-07;2025-10-06;;fallback_from_sales_recent;11ac84e2-2220-5420-9672-86b37548bbed
+OHM0.8;PX Pro 2 Cartridge - 0.8 ohm;DISPOSITIVI;DISPOSITIVI;;4.9;66;4.9;2025-01-07;2025-10-06;;fallback_from_sales_recent;39bb485a-7f1b-50f6-860e-e32c214375b7
+OHM1.2;PX Pro 2 Cartridge - 1.2 ohm;DISPOSITIVI;DISPOSITIVI;;4.9;19;4.9;2025-01-07;2025-10-06;;fallback_from_sales_recent;cb8703e9-41cf-5335-9ed4-d8610756d11e
+PUREM2BLACK;Puremax 2 - Black;DISPOSITIVI;DISPOSITIVI;;19.5;38;19.5;2025-01-07;2025-07-28;;fallback_from_sales_recent;5af6120f-9918-5644-9517-9c44406940d3
+PUREM2BLUE;Puremax 2 - Blue;DISPOSITIVI;DISPOSITIVI;;19.5;35;19.5;2025-01-07;2025-11-06;;fallback_from_sales_recent;23393386-fc9d-569d-b681-bd23e6cb80a5
+PUREM2GUNMETAL;Puremax 2 - Gunmetal;DISPOSITIVI;DISPOSITIVI;;19.5;27;19.5;2025-01-07;2025-11-06;;fallback_from_sales_recent;b81a6d41-c04b-5d6d-a15c-47273d69f2e1
+PUREM2RED;Puremax 2 - Red;DISPOSITIVI;DISPOSITIVI;;19.5;21;19.5;2025-01-07;2025-07-28;;fallback_from_sales_recent;0524ee1b-7f48-5a1c-b5ed-e473434333f7
+PUREM2SILVERGREY;Puremax 2 - Silver Grey;DISPOSITIVI;DISPOSITIVI;;19.5;25;19.5;2025-01-07;2025-07-28;;fallback_from_sales_recent;24a123a9-29c2-59d4-9066-35d903b141c0
+PUREQBLACK;Puremax Q - Ion Black;DISPOSITIVI;DISPOSITIVI;;16.0;15;16.0;2025-05-19;2025-05-21;;fallback_from_sales_recent;108af059-3e1e-5282-b05c-c73e3076e737
+PUREQIONGUN;Puremax Q - Ion Gunmetal;DISPOSITIVI;DISPOSITIVI;;16.0;39;16.0;2025-01-07;2025-07-23;;fallback_from_sales_recent;c2041ffd-75d5-58ea-ab89-fbcae8f19e7d
+PUREQIONNG;Puremax Q - Ion Navy Green;DISPOSITIVI;DISPOSITIVI;;16.0;19;16.0;2025-05-19;2025-05-21;;fallback_from_sales_recent;40f57b65-1883-558e-98c0-279b6bd25d5f
+PUREQIONOR;Puremax Q - Ion Orange;DISPOSITIVI;DISPOSITIVI;;16.0;42;16.0;2025-01-07;2025-07-28;;fallback_from_sales_recent;b5df308e-fba4-58cc-8830-49c8e1b7630e
+PUREQIONS;Puremax Q - Ion Silver;DISPOSITIVI;DISPOSITIVI;;16.0;36;16.0;2025-01-07;2025-07-28;;fallback_from_sales_recent;430e5f42-23c8-5712-a5e2-f2218a434f4f
+PUREQMISBL;Puremax Q - Mystic Black;DISPOSITIVI;DISPOSITIVI;;16.0;20;16.0;2025-05-19;2025-05-28;;fallback_from_sales_recent;7ad1f33a-8642-5aad-b38c-f70d43f765fe
+PUREQMUSTGUN;Puremax Q - Mystic Gunmetal;DISPOSITIVI;DISPOSITIVI;;16.0;40;16.0;2025-01-07;2025-07-28;;fallback_from_sales_recent;ea0eb03b-8b56-521e-b9e6-12e65a64576a
+SLCLASSV2-1;SL Class V2 - Black Silver;DISPOSITIVI;DISPOSITIVI;;45.0;8;45.0;2025-01-07;2025-07-16;;fallback_from_sales_recent;4a55e770-d93e-531e-8d46-b4102a969e44
+SLCLASSV2-2;SL Class V2 - Black Tang;DISPOSITIVI;DISPOSITIVI;;45.0;8;45.0;2025-01-07;2025-07-16;;fallback_from_sales_recent;ef321033-73c5-5d43-a44e-b0b0fd98ddbe
+SLCLASSV2-3;SL Class V2 - Gunmetal Tang;DISPOSITIVI;DISPOSITIVI;;45.0;7;45.0;2025-01-07;2025-07-16;;fallback_from_sales_recent;fe04937c-74d0-592e-aea0-12b9e7d1c79f
+SLCLASSV2-4;SL Class V2 - Mystic Gray;DISPOSITIVI;DISPOSITIVI;;45.0;5;45.0;2025-06-16;2025-07-23;;fallback_from_sales_recent;47d3e4a5-6c9c-59ab-9099-a6aeac488887
+PL0014684;BIM Nic. 0 mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;5;1.49;2025-03-24;2025-07-18;;fallback_from_sales_recent;798bc347-53a9-51a9-b299-fce73b153378
+PLN014095;BIM Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;6;1.49;2025-03-20;2025-07-18;;fallback_from_sales_recent;8bf89513-5a81-5737-846e-e2eb57fa406f
+PLN014093;BIM Nic. 4,5 mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;8;1.49;2025-03-20;2025-07-18;;fallback_from_sales_recent;873a198a-b53e-5508-ac13-fa2776ac935c
+PLN014094;BIM Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;9;1.49;2025-03-24;2025-07-18;;fallback_from_sales_recent;5071771a-4dec-5cd2-b801-3ecfdc2f7c78
+PLN008607;BOOSTER FIFTY-FIFTY 18 MG/ML RTM;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;0.35;3;0.35;2024-04-07;2024-09-20;;fallback_from_sales_recent;59fd5746-43fd-57f9-bdf8-6843cc294c1d
+PL0011662;Biscotto al caffè Nic 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;5;1.19;2024-10-21;2025-07-03;;fallback_from_sales_recent;867f0499-d147-5dc9-8a48-39da3969e1b1
+PLN008464;Biscotto al caffè Nic 14 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;4;1.19;2024-01-10;2024-08-23;;fallback_from_sales_recent;d1c50d9a-a34c-5291-98bb-df6dcb27408f
+PLN008462;Biscotto al caffè Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.1;2;1.1;2024-02-07;2024-04-07;;fallback_from_sales_recent;67960df5-1f0f-5687-a160-833cc8cd7104
+PL0011661;Biscotto al limone 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.01;2;1.01;2024-04-11;2024-05-11;;fallback_from_sales_recent;d66fdf2b-f33f-5e9f-b403-f9be573f614a
+PLN008459;Biscotto al limone 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;2;1.19;2024-02-08;2024-04-07;;fallback_from_sales_recent;7b6c9ac1-f6f2-5196-bb6a-c84921f9703b
+PLN008460;Biscotto al limone 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.1;2;1.1;2024-02-07;2024-11-13;;fallback_from_sales_recent;c8700f49-8847-51d9-9a03-eb473a3a5eb0
+PL0014689;COLA LIME ICE Nic. 0 mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;10;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;4cc007df-4970-5eb2-8797-1053fb504343
+PLN014116;COLA LIME ICE Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;10;1.49;2025-01-04;2025-07-21;;fallback_from_sales_recent;c47ccb8d-0e50-5c97-9e78-dbaff376c4c2
+PLN014114;COLA LIME ICE Nic. 4,5 mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;30;1.49;2025-01-04;2025-11-04;;fallback_from_sales_recent;77ffcb3b-a87c-556c-b32e-5ddea1c8a28e
+PLN014115;COLA LIME ICE Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;26;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;a067598c-9e2d-566f-b6bd-ce2f2dc8525f
+PL0012112;Crispa Cured Nic 0mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;10;1.19;2024-05-07;2024-10-30;;fallback_from_sales_recent;d7f50c4b-8ecf-587b-87ec-8ddada5bd501
+PLN009861;Crispa Cured Nic 14mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.07;1;1.07;2024-10-17;2024-10-17;;fallback_from_sales_recent;04e29ee8-f5db-51f9-a637-50151bd8d890
+PLN009859;Crispa Cured Nic 4,5mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;11;1.19;2024-03-09;2024-12-20;;fallback_from_sales_recent;f7812c50-e1ad-5471-be7c-4f1c3fa6ae11
+PLN009860;Crispa Cured Nic 9mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;16;1.19;2024-03-10;2024-12-09;;fallback_from_sales_recent;a252642d-c3a5-59ea-aee9-8bf39feaf3aa
+PL0009850;Cuba Blend Nic 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;2;1.19;2024-09-30;2025-10-01;;fallback_from_sales_recent;258d38d5-4779-5fcc-bb72-9264fb828bcb
+PLN006108;Cuba Blend Nic 14 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;2;1.19;2024-07-19;2024-11-14;;fallback_from_sales_recent;52c5e51c-0c2c-50db-9e8d-8b87b6c16c66
+PLN008468;Cuba Blend Nic 18 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;7;1.19;2024-04-07;2025-10-01;;fallback_from_sales_recent;7f7d4996-863f-565e-997f-b412b42b580c
+PLN006106;Cuba Blend Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.13;2;1.13;2024-09-13;2024-09-30;;fallback_from_sales_recent;5a5bd36f-c78f-5ebf-9f40-270f4a257f7c
+PL0002896;Grace Kelly  Nicotina 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;5;1.19;2024-03-09;2025-01-27;;fallback_from_sales_recent;fe0870b6-f0bd-5bb1-a31b-f01bae9187dc
+PLN008944;Grace Kelly  Nicotina 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.04;8;1.04;2024-03-12;2025-01-27;;fallback_from_sales_recent;3562ccc5-e5fb-5766-9a2e-fdac4acdc11d
+PLN008945;Grace Kelly Nicotina 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;7;1.19;2024-03-12;2025-01-27;;fallback_from_sales_recent;122ab5d5-78c3-51e3-af2c-f8e1912027d6
+PLN006118;Jazz  Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;76;1.19;2024-01-07;2025-11-04;;fallback_from_sales_recent;b8adb1e4-e4fe-5134-98da-bb8fd4f8bd16
+PL0009854;Jazz 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;18;1.19;2024-03-09;2025-10-01;;fallback_from_sales_recent;2e096201-0c20-5807-8de5-7f68e62a0f4e
+PLN006120;Jazz Nic 14 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.34;25;1.34;2024-01-10;2025-12-02;;fallback_from_sales_recent;a579cc2a-e00d-55a1-99e4-0d9b6e6c5177
+PLN008471;Jazz Nic 18 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;1;1.19;2024-07-19;2024-07-19;;fallback_from_sales_recent;e5edaca3-2abe-5944-96cf-431dd6fb425a
+PLN006119;Jazz Nic 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;64;1.19;2024-01-10;2025-10-06;;fallback_from_sales_recent;9b6a1b4d-c9a9-5cfe-8874-d801dc8e8f0e
+PL0009851;Latakia Reserve Nic 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;13;1.49;2024-06-08;2025-12-03;;fallback_from_sales_recent;889fb8a3-2743-5758-b9ba-23b06ab6b4b8
+PLN006111;Latakia Reserve Nic 14 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.34;9;1.34;2024-03-09;2025-11-03;;fallback_from_sales_recent;782d0546-5ab8-5871-9566-1005ee26538a
+PLN006109;Latakia Reserve Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;30;1.19;2024-01-07;2025-12-03;;fallback_from_sales_recent;e8b338d8-2a1d-5e2e-b2ce-52181035e312
+PLN006110;Latakia Reserve Nic 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;53;1.19;2024-01-07;2025-12-03;;fallback_from_sales_recent;627450d6-fb8c-5b23-aaa0-847348ada885
+PL0014682;MALPI SMOKE Nic. 0 mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;3;1.49;2025-03-07;2025-12-05;;fallback_from_sales_recent;e24f4c50-ed1b-56de-81c0-75401c7b7409
+PLN009865;MALPI SMOKE Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.34;3;1.34;2025-03-07;2025-05-21;;fallback_from_sales_recent;92dd5747-dd9f-5239-abc2-5340f2490009
+PLN009863;MALPI SMOKE Nic. 4,5 mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;10;1.49;2025-03-07;2025-10-04;;fallback_from_sales_recent;0a07c134-d123-57c9-8119-09d447796111
+PLN009864;MALPI SMOKE Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;17;1.49;2025-03-06;2025-10-06;;fallback_from_sales_recent;588a89e4-b4ef-5a09-b07a-e90fbb6b9510
+PL0012114;Mal Tabacco Nic 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;5;1.19;2024-06-08;2025-05-06;;fallback_from_sales_recent;72b6933d-02e1-5db1-9dbf-04cdc5048c6a
+PLN009869;Mal Tabacco Nic 14 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;12;1.19;2024-05-07;2025-05-21;;fallback_from_sales_recent;ae26f9e1-316b-505f-aca7-cfc1f71def1c
+PLN009867;Mal Tabacco Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;21;1.19;2024-02-10;2025-12-02;;fallback_from_sales_recent;70218d6b-25a3-5585-abe6-bcf087004acc
+PLN009868;Mal Tabacco Nic 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;22;1.19;2024-03-07;2025-07-21;;fallback_from_sales_recent;af6575c4-0f83-5a3a-af02-699e971c50bf
+PL0002899;Menta Ice Nicotina 0mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;89;1.19;2024-01-10;2025-10-04;;fallback_from_sales_recent;0a6485b3-4187-5878-aeeb-865d2f4e7362
+PLN009881;Menta Ice Nicotina 14mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;50;1.19;2024-01-07;2025-12-02;;fallback_from_sales_recent;7b75cc25-0a29-519c-8ae9-6641a212de04
+PLN008942;Menta Ice Nicotina 4,5mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.34;150;1.34;2024-01-07;2025-12-05;;fallback_from_sales_recent;7daddfbd-4766-5ade-b61e-548bd7ffdf75
+PLN008943;Menta Ice Nicotina 9mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;228;1.19;2024-01-07;2025-12-05;;fallback_from_sales_recent;555b8ea7-aad4-5c8d-a82d-dd979bc5b3fc
+PL0011663;Menta Naturale Nic 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;1;1.19;2024-12-17;2024-12-17;;fallback_from_sales_recent;d929cfdb-3ce8-5467-a0f1-b5e0696bd0b7
+PLN008467;Menta Naturale Nic 14mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.09;2;1.09;2024-03-10;2025-03-06;;fallback_from_sales_recent;80f19680-d747-57f2-a2d1-e05abc647c66
+PLN008465;Menta Naturale Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;2;1.19;2024-03-10;2024-12-17;;fallback_from_sales_recent;b09b5eaa-9112-5dc0-bdbf-158be07a24d6
+PLN008466;Menta Naturale Nic 9mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.07;1;1.07;2024-09-13;2024-09-13;;fallback_from_sales_recent;41afebc4-0783-5052-8b47-1ee079df5fa3
+PLN008457;Mojito Liquirizia Nic 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.04;4;1.04;2024-01-10;2024-09-13;;fallback_from_sales_recent;c23dc894-5092-5f5d-9063-abae5eee5740
+PL0011659;Mojito Nic 0mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;21;1.19;2024-03-12;2025-09-01;;fallback_from_sales_recent;90120752-01f2-5db4-82d0-43349a6a79ba
+PLN008455;Mojito Nic 14mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;28;1.19;2024-01-10;2025-12-02;;fallback_from_sales_recent;a4e339b2-d91d-50c8-875d-aa0b56d0338c
+PLN008453;Mojito Nic 4,5mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;84;1.19;2024-01-10;2025-12-02;;fallback_from_sales_recent;897c8229-1578-548d-8e23-f7d47bdd380e
+PLN008454;Mojito Nic 9mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;56;1.19;2024-01-10;2025-10-06;;fallback_from_sales_recent;20af8173-e5e4-5a9b-a0de-646fd7df4a9f
+PLN008970;NICOTINA 70/30 RTM;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;0.35;4;0.35;2024-04-07;2024-11-29;;fallback_from_sales_recent;ae838932-fbc4-56d7-b7cb-1be6c8cb8bd0
+PL0014685;NO SMOKE BASIC Nic. 0mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;4;1.49;2025-05-06;2025-07-03;;fallback_from_sales_recent;cc4f972e-07c1-534f-b5c5-15b4d00e8fe3
+PLN014098;NO SMOKE BASIC Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;4;1.49;2025-03-24;2025-07-04;;fallback_from_sales_recent;22951bdb-d86c-5746-b4f9-b57effbe02dd
+PLN014096;NO SMOKE BASIC Nic. 4,5mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;9;1.49;2025-03-20;2025-07-17;;fallback_from_sales_recent;9ffccbef-b476-5ff0-9293-e78203e6ca9f
+PLN014097;NO SMOKE BASIC Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;8;1.49;2025-03-24;2025-07-17;;fallback_from_sales_recent;f7c6851b-8510-528c-ad3e-3c18fee1433d
+PL0014686;NO SMOKE MEXY Nic. 0mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;3;1.49;2025-03-26;2025-07-03;;fallback_from_sales_recent;8c23068e-e6fa-50a2-8392-6a84090e0e47
+PLN014101;NO SMOKE MEXY Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;5;1.49;2025-05-06;2025-10-06;;fallback_from_sales_recent;9b3c053c-56a9-52eb-a8eb-1a308fe285e6
+PLN014099;NO SMOKE MEXY Nic. 4,5mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;6;1.49;2025-03-24;2025-07-03;;fallback_from_sales_recent;593c3db2-17fb-5546-911a-503f41add36d
+PLN014100;NO SMOKE MEXY Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;9;1.49;2025-03-17;2025-10-06;;fallback_from_sales_recent;e2a02dbe-0d14-5d96-9f92-2731df369842
+PL0014683;NO SMOKE TABANILLA Nic. 0mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;3;1.49;2025-05-26;2025-07-03;;fallback_from_sales_recent;ab30f569-5a53-59c5-b38b-3cc975979973
+PLN014104;NO SMOKE TABANILLA Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;7;1.49;2025-03-20;2025-07-04;;fallback_from_sales_recent;7f5c5a24-0075-5d85-991f-34e59d5bff83
+PLN014102;NO SMOKE TABANILLA Nic. 4,5mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;12;1.49;2025-03-17;2025-10-06;;fallback_from_sales_recent;c73dbf7d-16f0-5ee1-b647-bb37cf48b50c
+PLN014103;NO SMOKE TABANILLA Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;13;1.49;2025-03-20;2025-10-06;;fallback_from_sales_recent;7177b6cd-9caa-5285-baea-84076e9b7eb8
+PL0012115;Nobile Nic 0mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;7;1.19;2024-08-21;2025-09-01;;fallback_from_sales_recent;67ba9ab0-cffa-5bb1-8838-6f8900ea4b96
+PLN009873;Nobile Nic 14mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;5;1.19;2024-06-08;2025-07-18;;fallback_from_sales_recent;34966b6f-0d16-54ee-a298-02ebe9c1b35d
+PLN009871;Nobile Nic 4,5mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;40;1.19;2024-02-10;2025-09-01;;fallback_from_sales_recent;642d74e4-e359-5440-a56c-914238c22dc7
+PLN009872;Nobile Nic 9mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;35;1.19;2024-01-10;2025-12-02;;fallback_from_sales_recent;019a574f-6933-5da4-b63c-1d2978e20889
+PL0009853;RY4 Nic 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;3;1.49;2024-07-31;2025-06-19;;fallback_from_sales_recent;2a80ef74-5f03-5188-9dba-9a0a647bbc7b
+PLN006117;RY4 Nic 14 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;26;1.19;2024-01-10;2025-12-02;;fallback_from_sales_recent;7b6f2155-1990-5a0e-a9f1-73ef217c9c4b
+PLN008470;RY4 Nic 18 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;1;1.19;2024-10-21;2024-10-21;;fallback_from_sales_recent;044d6186-4a18-5c59-9999-14af70e0470e
+PLN006115;RY4 Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;23;1.19;2024-03-12;2025-11-03;;fallback_from_sales_recent;c682acdc-2f13-5da1-ae65-02590a26d070
+PLN006116;RY4 Nic 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;42;1.19;2024-01-10;2025-12-02;;fallback_from_sales_recent;f3aeeed7-7dab-5c80-ba32-acb87b33e16f
+PLN008477;So' Fico Fresco Nic 14mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.19;1;1.19;2024-11-13;2024-11-13;;fallback_from_sales_recent;c2943c77-df7c-5bea-90ef-23908da42bb9
+PL0011664;So' Fico Nic 0 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.08;3;1.08;2024-09-13;2025-09-01;;fallback_from_sales_recent;93a60492-7a04-5b6e-9217-658833c7be7d
+PLN008472;So' Fico Nic 4,5 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.07;3;1.07;2024-03-12;2025-09-01;;fallback_from_sales_recent;06baae2b-008d-581a-b193-e00881a137de
+PLN008473;So' Fico Nic 9 mg/ml 10 ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.04;4;1.04;2024-03-12;2025-09-01;;fallback_from_sales_recent;1246ca5e-a8ec-57dc-9356-648c0cd74082
+PL0014688;VAPEFLIX RIBES&MORA Nic. 0mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.42;10;1.42;2025-03-07;2025-11-04;;fallback_from_sales_recent;e1576cb9-bcc4-544a-9ff5-b5c095d14c61
+PLN014113;VAPEFLIX RIBES&MORA Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;4;1.49;2025-03-07;2025-06-05;;fallback_from_sales_recent;57ffec40-2131-5b89-ae23-3d2c3f423190
+PLN014111;VAPEFLIX RIBES&MORA Nic. 4,5mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;15;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;4f04606c-80c9-58ff-8a0b-94e20bb628af
+PLN014112;VAPEFLIX RIBES&MORA Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;12;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;8ebe66bc-d71d-5670-87b4-f3b93ac829a5
+PL0014690;VAPEFLIX STRANGER Nic. 0mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;3;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;ed715201-4be5-524e-bd47-05c2adbd71e8
+PLN014110;VAPEFLIX STRANGER Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;2;1.49;2025-03-07;2025-03-26;;fallback_from_sales_recent;86c86996-28b7-5a7e-a66f-5fa0afdab7c9
+PLN014108;VAPEFLIX STRANGER Nic. 4,5mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;6;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;d9b86f60-3682-53ad-b4b2-a07089c5ff8c
+PLN014109;VAPEFLIX STRANGER Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;6;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;80860921-3638-5c4f-abf8-74507d448067
+PL0014687;VAPEFLIX TAB&PEACH Nic. 0mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;3;1.49;2025-03-07;2025-05-20;;fallback_from_sales_recent;2201eda9-8f1e-5020-a759-fa1c5b368d1e
+PLN014107;VAPEFLIX TAB&PEACH Nic. 14mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;3;1.49;2025-03-26;2025-07-18;;fallback_from_sales_recent;c47b584a-8a9c-54d0-bade-c6584abeda18
+PLN014105;VAPEFLIX TAB&PEACH Nic. 4,5mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;8;1.49;2025-03-06;2025-11-04;;fallback_from_sales_recent;26582863-b652-569b-aa7b-cfadd0290b8b
+PLN014106;VAPEFLIX TAB&PEACH Nic. 9mg/ml;LIQUIDI_PRONTI;LIQUIDI_PRONTI;;1.49;8;1.49;2025-03-07;2025-11-04;;fallback_from_sales_recent;66d97557-1355-5f5c-9513-dc0acc6c9cc2
+H20;H2O (10 ML);MATERIE_PRIME;MATERIE_PRIME;;0.55;2;0.55;2024-06-12;2025-02-26;;fallback_from_sales_recent;1d94a568-556d-5d4f-ae74-3eddd8a3235f
+PLN008968;NICOTINA FULL VG 20 RTM;MATERIE_PRIME;MATERIE_PRIME;;0.35;4;0.35;2024-04-07;2024-11-29;;fallback_from_sales_recent;8717035c-55a9-5496-ba48-d7f0882b6f93
+PG10/10;PG 10 (10);MATERIE_PRIME;MATERIE_PRIME;;0.48;86;0.48;2024-01-10;2025-12-02;;fallback_from_sales_recent;92de4324-df1d-5d1d-bdf6-4fc5815a7acf
+PG10/10RTM;PG 10 (10) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.42;1;0.42;2024-06-12;2024-06-12;;fallback_from_sales_recent;10911efa-db09-576f-95e5-60d87d1647a5
+PG100/100;PG 100 (100) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.99;1;0.99;2024-10-23;2024-10-23;;fallback_from_sales_recent;ba5d793c-cce2-5067-bb09-8df08f5787cd
+PG100/100RTM;PG 100 (100) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.99;2;0.99;2024-06-12;2024-09-20;;fallback_from_sales_recent;5a4479f2-fb07-5cbf-b7a7-32e0042161c5
+PG100/120;PG 100 (120);MATERIE_PRIME;MATERIE_PRIME;;1.6;15;1.6;2024-06-12;2025-10-06;;fallback_from_sales_recent;a5a36510-a829-5dd0-a918-3aabe71ff2ce
+PG100/250;PG 100 (250);MATERIE_PRIME;MATERIE_PRIME;;1.8;5;1.8;2024-09-18;2025-01-29;;fallback_from_sales_recent;0f7b9322-522a-5452-8573-8c6e9c218fd4
+PG1000/1000;PG 1000 (1000);MATERIE_PRIME;MATERIE_PRIME;;7.65;18;7.65;2024-03-10;2025-12-02;;fallback_from_sales_recent;e6556164-a1a4-5110-a62d-6f764d64ae7c
+PG1000/1000RTM;PG 1000 (1000) RTM;MATERIE_PRIME;MATERIE_PRIME;;7.7;1;7.7;2024-06-12;2024-06-12;;fallback_from_sales_recent;0cf0a4f5-f582-531a-9e5f-7767a92b495a
+PG15/30;PG 15 (30);MATERIE_PRIME;MATERIE_PRIME;;0.75;1;0.75;2024-12-20;2024-12-20;;fallback_from_sales_recent;5ad8dfbd-c01c-5a01-95b3-c2cb7ca68b1d
+PG15/60;PG 15 (60);MATERIE_PRIME;MATERIE_PRIME;;0.71;38;0.71;2024-06-12;2025-10-06;;fallback_from_sales_recent;55c768ab-7baf-54d9-8eb0-54115eb1fb07
+PG20/30;PG 20 (30);MATERIE_PRIME;MATERIE_PRIME;;0.8;11;0.8;2024-09-30;2025-03-01;;fallback_from_sales_recent;3730e1bc-2c43-5e90-a465-fcdff1b67d16
+PG20/60;PG 20 (60);MATERIE_PRIME;MATERIE_PRIME;;0.76;140;0.76;2024-01-10;2025-10-06;;fallback_from_sales_recent;b52704d5-49b8-5211-8d20-d769a2fbbe5c
+PG25/30;PG 25 (30);MATERIE_PRIME;MATERIE_PRIME;;0.85;7;0.85;2024-06-12;2025-03-01;;fallback_from_sales_recent;1a0be8c3-58d9-5dda-90db-591d810d4667
+PG25/60;PG 25 (60);MATERIE_PRIME;MATERIE_PRIME;;0.81;106;0.81;2024-01-10;2025-10-06;;fallback_from_sales_recent;1bb54677-8f14-5f59-9f4c-5320d3aa2d86
+PG250/250;PG 250 (250);MATERIE_PRIME;MATERIE_PRIME;;2.8;40;2.8;2024-02-10;2025-12-02;;fallback_from_sales_recent;964a976c-d424-5e99-b38a-d0140b6e5ae0
+PG250/250RTM;PG 250 (250) RTM;MATERIE_PRIME;MATERIE_PRIME;;2.2;1;2.2;2024-06-12;2024-06-12;;fallback_from_sales_recent;e5f82a46-a00f-557b-a27e-43f091eec1d4
+PG30/30;PG 30 (30);MATERIE_PRIME;MATERIE_PRIME;;0.9;9;0.9;2024-10-23;2025-03-01;;fallback_from_sales_recent;c1b38cb5-16a0-5e73-a6a8-9fb6e761afa7
+PG30/60;PG 30 (60);MATERIE_PRIME;MATERIE_PRIME;;0.86;149;0.86;2024-01-10;2025-12-02;;fallback_from_sales_recent;9a11ebec-fede-5cc3-a691-83fc2dca81cc
+PG35/60;PG 35 (60);MATERIE_PRIME;MATERIE_PRIME;;0.9;103;0.9;2024-01-10;2025-11-06;;fallback_from_sales_recent;fae3dee0-a5f6-50e6-9f43-3f8172fed6e6
+PG40/100;PG 40 (100);MATERIE_PRIME;MATERIE_PRIME;;1.0;5;1.0;2024-10-16;2025-02-19;;fallback_from_sales_recent;1394f3ad-690a-5d1b-ae28-d4e82b6dc9e9
+PG40/100RTM;PG 40 (100) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.77;1;0.77;2024-06-12;2024-06-12;;fallback_from_sales_recent;4403a47e-7a17-5b91-8a8e-6a337dd4f6f9
+PG40/120;PG 40 (120);MATERIE_PRIME;MATERIE_PRIME;;1.0;8;1.0;2024-04-11;2025-10-06;;fallback_from_sales_recent;29791fc8-ca1f-578a-8d94-d6eaf4eb7dfb
+PG40/60;PG 40 (60);MATERIE_PRIME;MATERIE_PRIME;;0.95;59;0.95;2024-01-10;2025-12-02;;fallback_from_sales_recent;3a63992c-5b18-5e6d-9375-bfc0a2c6e398
+PG50/120;PG 50 (120);MATERIE_PRIME;MATERIE_PRIME;;1.1;1;1.1;2024-11-15;2024-11-15;;fallback_from_sales_recent;abd80a35-2a48-5d87-87cf-db24bc0264e9
+PG50/60;PG 50 (60);MATERIE_PRIME;MATERIE_PRIME;;1.07;16;1.07;2024-02-10;2025-12-02;;fallback_from_sales_recent;72eb3829-566d-5b1a-aae7-af9de8e81e7b
+PG500/1000;PG 500 (1000);MATERIE_PRIME;MATERIE_PRIME;;5.5;11;5.5;2024-03-12;2025-03-07;;fallback_from_sales_recent;d1b4fc96-af2d-57d4-ac77-427c67844386
+PG500/500;PG 500 (500);MATERIE_PRIME;MATERIE_PRIME;;5.23;28;5.23;2024-02-10;2025-10-02;;fallback_from_sales_recent;31829166-edbf-553d-9054-2b385287d7f5
+PG70/100;PG 70 (100) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.95;1;0.95;2024-10-23;2024-10-23;;fallback_from_sales_recent;91c2b0a5-8ba7-548e-af0c-6f292fa20f14
+PG70/120;PG 70 (120);MATERIE_PRIME;MATERIE_PRIME;;1.15;3;1.15;2024-06-12;2025-01-30;;fallback_from_sales_recent;d5b8dc7e-f9b1-502e-8559-6f1a5d9af0a4
+PG70/75;PG 70 (75);MATERIE_PRIME;MATERIE_PRIME;;1.12;1;1.12;2025-06-05;2025-06-05;;fallback_from_sales_recent;5ba6c926-72fc-5a1a-a836-c4c7d8a4f5f5
+PG80/120;PG 80 (120);MATERIE_PRIME;MATERIE_PRIME;;1.2;2;1.2;2024-06-12;2024-11-10;;fallback_from_sales_recent;9ed0ee65-c382-5a62-9db6-4d0fca0c5477
+300VG-10/10-1-1-1-1;Scatola da 300 pezzi VG 10 ml ultra densa;MATERIE_PRIME;MATERIE_PRIME;;150.0;10;150.0;2024-07-18;2025-11-02;;fallback_from_sales_recent;777e004b-06e2-57dd-8157-4ecfe58172b2
+300VG-20/20-1-1-1-1-1;Scatola da 300 pezzi VG 20 ml ultra densa;MATERIE_PRIME;MATERIE_PRIME;;165.0;13;165.0;2024-07-19;2025-07-04;;fallback_from_sales_recent;e6eed028-7b8f-51c7-9545-bbf25d382b6c
+300VG-30/30-1-1-1-1-1-1;Scatola da 300 pezzi VG 30 ml ultra densa;MATERIE_PRIME;MATERIE_PRIME;;180.0;13;180.0;2024-05-12;2025-09-04;;fallback_from_sales_recent;f7214271-74ca-5d1b-989b-0f37cf691a46
+VG10/10;VG 10 (10);MATERIE_PRIME;MATERIE_PRIME;;0.5;147;0.5;2024-02-10;2025-12-02;;fallback_from_sales_recent;1986f538-5b4c-5eb6-8410-052b87c39d1f
+VG10/60;VG 10 (60);MATERIE_PRIME;MATERIE_PRIME;;0.75;3;0.75;2024-02-10;2025-06-16;;fallback_from_sales_recent;0d9c0db8-d6d4-54a9-9b91-be85d0fbd64a
+VG100/250;VG 100 (250);MATERIE_PRIME;MATERIE_PRIME;;1.53;11;1.53;2024-06-12;2025-06-23;;fallback_from_sales_recent;a57c571b-166f-57a9-963f-563ac93cf428
+VG100/100;VG 100(100);MATERIE_PRIME;MATERIE_PRIME;;1.35;3;1.35;2024-09-20;2024-10-23;;fallback_from_sales_recent;896dc7fb-f5d9-5991-9069-ae150c808e24
+VG100/100RTM;VG 100(100) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.99;1;0.99;2024-06-12;2024-06-12;;fallback_from_sales_recent;fa262ed6-a54d-51c9-aea2-8bbc0e259085
+VG100/120;VG 100(120);MATERIE_PRIME;MATERIE_PRIME;;1.35;12;1.35;2024-07-11;2025-06-16;;fallback_from_sales_recent;e3e06172-1582-5a86-8edb-3af10e33b68b
+VG1000/1000;VG 1000 (1000);MATERIE_PRIME;MATERIE_PRIME;;7.65;28;7.65;2024-03-10;2025-12-02;;fallback_from_sales_recent;40d28746-422c-5723-8629-f89ec76d835a
+VG1000/1000RTM;VG 1000 (1000) RTM;MATERIE_PRIME;MATERIE_PRIME;;6.6;1;6.6;2024-06-12;2024-06-12;;fallback_from_sales_recent;733e38e7-6c64-5635-8980-18998649e1cf
+VG120/250;VG 120 (250) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.99;1;0.99;2024-10-23;2024-10-23;;fallback_from_sales_recent;3129783c-96dc-5714-8ba2-0168b1df6a45
+VG120/250RTM;VG 120 (250) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.99;1;0.99;2024-06-12;2024-06-12;;fallback_from_sales_recent;c987a8ea-c646-5c83-8189-4b4f8c9f1eff
+VG20/120;VG 20 (120);MATERIE_PRIME;MATERIE_PRIME;;0.7;6;0.7;2024-06-12;2025-01-30;;fallback_from_sales_recent;6c567171-e49b-5d22-a4b3-4f2b241a4529
+VG20/30;VG 20(30);MATERIE_PRIME;MATERIE_PRIME;;0.8;55;0.8;2024-03-12;2025-12-02;;fallback_from_sales_recent;d4f283a2-ced6-56fd-9c1a-77633d40d9d3
+VG20/60;VG 20(60);MATERIE_PRIME;MATERIE_PRIME;;0.81;21;0.81;2024-02-10;2025-12-02;;fallback_from_sales_recent;b615c5ac-c25b-5e2b-9b4e-cdb7820c3cef
+VG25/100;VG 25 (100);MATERIE_PRIME;MATERIE_PRIME;;0.8;3;0.8;2024-10-21;2024-11-10;;fallback_from_sales_recent;da24bb52-60b7-569e-aa6e-ba1811f1eaf1
+VG25/120;VG 25 (120);MATERIE_PRIME;MATERIE_PRIME;;0.76;33;0.76;2024-06-12;2025-10-06;;fallback_from_sales_recent;0576a5bf-ec24-532c-8045-21f803da4d5b
+VG250/500;VG 250 (500);MATERIE_PRIME;MATERIE_PRIME;;2.5;2;2.5;2024-06-12;2024-11-10;;fallback_from_sales_recent;72fe1004-634d-5259-91fb-04e1c6b821ef
+VG250/250;VG 250(250);MATERIE_PRIME;MATERIE_PRIME;;2.71;49;2.71;2024-02-10;2025-12-02;;fallback_from_sales_recent;e9fa80b1-c6bc-5a7f-a68c-00f688963ce0
+VG250/250RTM;VG 250(250) RTM;MATERIE_PRIME;MATERIE_PRIME;;2.1;2;2.1;2024-06-12;2024-09-20;;fallback_from_sales_recent;37876df9-813a-5997-b939-32cf212425b1
+VG30/100;VG 30 (100);MATERIE_PRIME;MATERIE_PRIME;;0.85;8;0.85;2024-08-10;2025-01-22;;fallback_from_sales_recent;961867e0-2e2a-5923-a230-94ac83416d65
+VG30/120;VG 30 (120);MATERIE_PRIME;MATERIE_PRIME;;0.81;100;0.81;2024-01-10;2025-10-06;;fallback_from_sales_recent;e8a00267-38ad-5fb5-a655-ce2a356fdf7d
+VG30/30;VG 30(30);MATERIE_PRIME;MATERIE_PRIME;;0.65;128;0.65;2024-01-10;2025-12-02;;fallback_from_sales_recent;b5229523-732a-53ca-9356-28759368725f
+VG30/60;VG 30(60);MATERIE_PRIME;MATERIE_PRIME;;0.9;9;0.9;2024-02-10;2025-07-22;;fallback_from_sales_recent;c940689d-ec35-5517-9d6d-773ab36ad805
+VG35/100;VG 35 (100);MATERIE_PRIME;MATERIE_PRIME;;0.95;6;0.95;2024-08-10;2024-12-20;;fallback_from_sales_recent;136813ef-da68-5354-a319-c515fe3ef769
+VG35/120;VG 35 (120);MATERIE_PRIME;MATERIE_PRIME;;0.9;113;0.9;2024-01-10;2025-11-06;;fallback_from_sales_recent;a76d3bc7-0d96-5e82-9949-f1d9a7a08738
+VG40/100;VG 40 (100);MATERIE_PRIME;MATERIE_PRIME;;1.0;7;1.0;2024-08-10;2025-02-19;;fallback_from_sales_recent;09d637b0-49aa-5daf-899f-518a0ad85e5a
+VG40/120;VG 40 (120);MATERIE_PRIME;MATERIE_PRIME;;0.95;145;0.95;2024-01-10;2025-12-02;;fallback_from_sales_recent;8eacf559-9f0b-523d-9848-a5e00c9acc73
+VG40/250;VG 40 (250) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.72;1;0.72;2024-10-23;2024-10-23;;fallback_from_sales_recent;2e357b4e-bbf2-56a9-aa13-d188c8b5b083
+VG40/250RTM;VG 40 (250) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.72;1;0.72;2024-06-12;2024-06-12;;fallback_from_sales_recent;7e282848-45d1-5119-9d59-4a95fe1708a0
+VG40/60;VG 40 (60);MATERIE_PRIME;MATERIE_PRIME;;1.0;9;1.0;2024-11-21;2025-10-06;;fallback_from_sales_recent;74fc1bc0-a890-56d4-bfef-dfb42fc32dd4
+VG45/100;VG 45 (100);MATERIE_PRIME;MATERIE_PRIME;;1.05;3;1.05;2024-08-10;2024-11-10;;fallback_from_sales_recent;17ce314b-91fc-50b8-bce4-e99f2192718f
+VG45/120;VG 45 (120);MATERIE_PRIME;MATERIE_PRIME;;1.0;92;1.0;2024-01-10;2025-10-06;;fallback_from_sales_recent;0bdeafc7-e303-5a00-a5cd-bc8e62e514c7
+VG50/100;VG 50  (100);MATERIE_PRIME;MATERIE_PRIME;;1.1;3;1.1;2024-09-18;2025-01-22;;fallback_from_sales_recent;e9cbcef3-f9fd-54db-8497-d55ee60c2031
+VG50/120;VG 50 (120);MATERIE_PRIME;MATERIE_PRIME;;1.05;100;1.05;2024-02-10;2025-12-02;;fallback_from_sales_recent;49504ee4-3bdd-54e8-a5b7-45d0700ddc5b
+VG500/1000;VG 500 (1000);MATERIE_PRIME;MATERIE_PRIME;;5.5;17;5.5;2024-03-12;2025-04-28;;fallback_from_sales_recent;185d0857-caed-5c53-ae58-fe96fbbe8550
+VG500/500;VG 500 (500);MATERIE_PRIME;MATERIE_PRIME;;5.22;30;5.22;2024-02-10;2025-12-02;;fallback_from_sales_recent;0446c7e7-8ca3-5344-9df7-66bf288ce911
+VG60/100;VG 60 (100);MATERIE_PRIME;MATERIE_PRIME;;1.15;1;1.15;2024-10-16;2024-10-16;;fallback_from_sales_recent;f7267ac1-2bc9-5017-bf73-c912dc689840
+VG60/120;VG 60 (120);MATERIE_PRIME;MATERIE_PRIME;;1.09;38;1.09;2024-03-12;2025-10-06;;fallback_from_sales_recent;14036472-b7d2-5947-860b-29b36ebb76f5
+VG70/120;VG 70 (120);MATERIE_PRIME;MATERIE_PRIME;;1.14;16;1.14;2024-01-10;2025-10-06;;fallback_from_sales_recent;fd7aa23b-ba81-5f24-9740-879096f4331c
+VG70/250;VG 70 (250) RTM;MATERIE_PRIME;MATERIE_PRIME;;0.88;1;0.88;2024-10-23;2024-10-23;;fallback_from_sales_recent;8ff862c2-dfde-5dea-9bb4-a23464469630
+CA;CONTRIBUTO AMBIENTALE;SERVIZI;SERVIZI;;0.0;95;0.0;2025-01-07;2025-11-06;;fallback_from_sales_recent;5c36d3e2-b2a4-5b66-9d2c-7afb1b5b44fb
+CP;COUPON SCONTO;SERVIZI;SERVIZI;;-18.59;4;-18.59;2024-05-09;2024-09-09;;fallback_from_sales_recent;1f921219-1715-5eb3-9a76-cbf3acab15e6
+CPC;COUPON SCONTO;SERVIZI;SERVIZI;;-31.78;124;-31.78;2024-02-10;2025-12-03;;fallback_from_sales_recent;1922d26b-41cc-5a27-a5b8-1f20c92a6657
+ADM;IMPOSTA DI CONSUMO ADM;SERVIZI;SERVIZI;;85.0;2496;85.0;2024-01-07;2025-12-05;;fallback_from_sales_recent;e42ada49-4a2e-5ab6-b34d-20775dfcd9dd
+PP;SPESE DI GESTIONE;SERVIZI;SERVIZI;;5.4;32;5.4;2025-01-07;2025-10-06;;fallback_from_sales_recent;dda35b42-7420-5a5b-8018-3bd4df65a145
+GC;SPESE DI GESTIONE CONTRASSEGNO;SERVIZI;SERVIZI;;2.58;1136;2.58;2024-01-07;2025-12-05;;fallback_from_sales_recent;4a98c796-28c1-5c19-9504-1d953aa36945
+SP;Spese di Spedizione;SERVIZI;SERVIZI;;7.0;105;7.0;2024-03-12;2025-10-04;;fallback_from_sales_recent;081b6bb9-0eaf-5d01-bf9f-d1ad045c86b8
