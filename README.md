@@ -1,44 +1,154 @@
 # Nexus CRM – Piattaforma Modulare di Intelligence per le Vendite
 
-Nexus CRM è un sistema CRM modulare, self-hosted e orientato ai dati, progettato per team di vendita e marketing. La sua architettura a microservizi e la pipeline di dati integrata lo rendono uno strumento potente per trasformare i dati grezzi in strategie di business efficaci.
+Nexus CRM è una piattaforma CRM modulare, self-hosted e orientata ai dati, progettata per dare ai team vendita e marketing una visione a 360° dei clienti. L'architettura a microservizi, la pipeline ETL avanzata e il front-end analitico consentono di passare dai dati grezzi a decisioni operative in poche iterazioni.
 
-## Documentazione BI (Fase 1)
-- [Star Schema](docs/bi/star_schema.md)
-- [Catalogo Metriche](docs/bi/metrics.yml)
-- [Data Dictionary](docs/bi/data_dictionary.md)
+## 🎯 Obiettivi di Prodotto
+- **Hub unico cliente**: consolidare interazioni, lead, ordini e attività degli agenti in un'unica fonte attendibile (Single Source of Truth) descritta in `docs/PROJECT_OVERVIEW.md`.
+- **Doppio flusso commerciale (Push & Pull)**: supportare sia l'azione proattiva degli agenti sia la gestione degli ordini inbound, mantenendo allineati processi e dati (vedi `docs/PROJECT_OVERVIEW.md` e `docs/diagrams/03_BPMN_Flows.md`).
+- **Business Intelligence nativa**: generare KPI, dashboard e reportistica partendo dagli export della pipeline dati e dallo star schema analitico (`docs/bi/star_schema.md` e dashboard React in `services/frontend/src/pages/DashboardPage.tsx`).
+- **Scalabilità modulare**: estendere progressivamente il sistema con moduli specializzati (es. pianificazione visite, ottimizzazione percorsi) mantenendo un'architettura container-ready (`docs/PROJECT_OVERVIEW.md`, `docs/diagrams/01_Architecture.md`).
 
-##  Architektur
+## 🧱 Architettura a Microservizi
+La soluzione è organizzata in servizi containerizzabili che comunicano tramite API REST e volumi condivisi, come descritto in `docker-compose.yml`.
 
-Il sistema è basato su un'architettura a microservizi containerizzata con Docker:
+- **Frontend React/Vite** (`services/frontend`): interfaccia dati-driven (dashboard, pipeline, quick order). Utilizza `VITE_API_URL` per indirizzare le chiamate Axios verso l'API core (`services/frontend/src/lib/api.ts`).
+- **`crm-core-service` (FastAPI + Prisma)**: API JWT per utenti, contatti, lead, ordini, proposte, visite e interazioni; collega PostgreSQL tramite Prisma Python (`services/crm-core-service/main.py`, `services/crm-core-service/prisma/schema.prisma`).
+- **`datascience-worker`**: esegue pipeline ETL/MDM, arricchimenti e validazioni generando i dataset BI allineati allo star schema. Supporta configurazione via variabili `NEXUS_*` (`services/datascience-worker/scripts/run_etl.py`, `services/datascience-worker/scripts/config.py`).
+- **PostgreSQL 15**: database transazionale e analitico principale, condiviso fra API e worker tramite URL di connessione.
 
-* **`crm-core-service`**: Un'API robusta basata su FastAPI che gestisce tutte le operazioni del CRM (utenti, contatti, ordini, etc.) e interagisce con il database principale.
-* **`datascience-worker`**: Un servizio Python dedicato all'esecuzione di pipeline ETL (Extract, Transform, Load), analisi statistiche (VAP) e futuri task di Machine Learning. Opera in modo isolato per non impattare le performance dell'API principale.
-* **`db`**: Un database PostgreSQL che funge da "Single Source of Truth" per tutti i dati operativi e analitici.
+## 🗺️ Mappa Funzionalità ↔ Diagrammi
+| Ambito | Funzionalità principali | Implementazione | Diagrammi di riferimento |
+| --- | --- | --- | --- |
+| Architettura | Frontend React (Vite), API FastAPI, worker ETL e database orchestrati con Docker. | `docker-compose.yml`, Dockerfile dei servizi. | `docs/diagrams/01_Architecture.md` (Panoramica infrastruttura v2). |
+| Dominio CRM operativo | Gestione utenti, contatti con soft-delete, lead, ordini, righe ordine, proposte, visite e interazioni. | Prisma schema + API CRUD FastAPI. | `docs/diagrams/02_ERD.md` (ERD), `docs/diagrams/04_UML_Class.md` (Classi), `docs/diagrams/05_UML_Sequence.md` (creazione contatto). |
+| Processi commerciali | Pipeline PUSH (nuovo lead → ordine) e PULL (ordine diretto con approvazione). | Endpoints di lead/order & pagine Kanban/Quick Order. | `docs/diagrams/03_BPMN_Flows.md` (BPMN Sales & Direct Order). |
+| BI & Dashboard | KPI, pivot dinamica, performance territoriali, segmentazione clienti. | Hooks React Query + viste `DashboardPage`, dataset esportati. | `docs/bi/star_schema.md` (Star Schema BI). |
+| Pipeline dati & governance | Ingest CSV, normalizzazione MDM, export golden record/satelliti, logging stato ETL. | `run_etl.py`, `config.py`, volumi `data_sources`/`data_exports`. | `docs/diagrams/06_ETL_MDM_Flow.md` (ETL/MDM Flow). |
 
-## 🚀 Tecnologie Principali
+## ⚙️ Setup Locale
+### Prerequisiti
+- Node.js ≥ 20 e npm.
+- Python 3.10 (coerente con le immagini Docker).
+- PostgreSQL 15 (locale o tramite Docker).
+- Docker + Docker Compose (opzionale ma consigliato).
 
-- **Backend API**: Python / FastAPI
-- **Data Processing**: Python / Pandas
-- **Database**: PostgreSQL + Prisma ORM
-- **Containerizzazione**: Docker / Docker Compose
-
-## 🛠️ Setup e Avvio Rapido
-
-1.  **Clona il repository:**
-    ```bash
-    git clone [https://github.com/AlexMechis73/nexus-modular-crm.git](https://github.com/AlexMechis73/nexus-modular-crm.git)
-    cd nexus-modular-crm
-    ```
-
-2.  **Avvia i servizi:**
-    ```bash
-    docker-compose up --build -d
-    ```
-    Questo comando costruirà le immagini e avvierà tutti i container in background.
-
-## 🔬 Esecuzione della Pipeline Dati
-
-Per processare i file CSV sorgente (che devono trovarsi nella cartella `data_sources`) e generare gli output puliti, esegui il seguente comando:
-
+### 1. Clona il repository
 ```bash
-docker-compose exec datascience-worker python scripts/run_etl.py
+git clone https://github.com/AlexMechis73/nexus-modular-crm.git
+cd nexus-modular-crm
+```
+
+### 2. Configura database & Prisma
+1. Avvia PostgreSQL (via Docker):
+   ```bash
+   docker compose up db -d
+   ```
+2. Esporta la variabile `DATABASE_URL` per API e Prisma (adatta credenziali se usi un'istanza diversa):
+   ```bash
+   export DATABASE_URL="postgresql://postgres:mysecretpassword@localhost:5432/nexus_crm"
+   ```
+3. Installazione e migrazioni Prisma:
+   ```bash
+   cd services/crm-core-service
+   python -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   prisma generate
+   prisma migrate deploy
+   ```
+
+### 3. Avviare l'API core (FastAPI)
+```bash
+cd services/crm-core-service
+source .venv/bin/activate
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+L'API legge `DATABASE_URL` e fornisce autenticazione JWT + CRUD contatti/lead/ordini.
+
+### 4. Frontend React/Vite
+1. Configura l'ambiente:
+   ```bash
+   cd services/frontend
+   npm install
+   ```
+2. Crea un file `.env.local` (o esporta la variabile) per instradare le chiamate API:
+   ```ini
+   VITE_API_URL=http://localhost:8000
+   ```
+3. Avvia il dev server Vite:
+   ```bash
+   npm run dev -- --host 0.0.0.0 --port 5173
+   ```
+Script utili: `npm run build` per bundle production + type-check, `npm run lint` per ESLint.
+
+### 5. Data Science Worker & Pipeline BI
+1. Prepara l'ambiente Python:
+   ```bash
+   cd services/datascience-worker
+   python -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements-data-science.txt
+   ```
+2. (Opzionale) Configura i path personalizzati:
+   ```bash
+   export NEXUS_BASE_DIR=$(pwd)/..
+   export NEXUS_DATA_SOURCES=$NEXUS_BASE_DIR/data_sources
+   export NEXUS_EXPORTS=$NEXUS_BASE_DIR/data_exports
+   export NEXUS_DOCS=$NEXUS_BASE_DIR/docs
+   ```
+   In assenza di override i percorsi di default puntano alle cartelle del repository.
+3. Posiziona i file CSV grezzi in `data_sources/` e lancia la pipeline:
+   ```bash
+   python scripts/run_etl.py
+   ```
+   Gli output puliti vengono salvati in `data_exports/` e il log in `scripts/etl_pipeline.log`.
+
+## 🔄 Workflow di Sviluppo Consigliato
+1. Avvia PostgreSQL (`docker compose up db -d`) e assicurati che le migrazioni Prisma siano aggiornate.
+2. Lancia `uvicorn` con `--reload` per iterare rapidamente sulle API FastAPI.
+3. Esegui `npm run dev` dal frontend e punta `VITE_API_URL` all'host corretto (localhost o container).
+4. Se lavori su analytics, aggiorna gli input in `data_sources/` ed esegui la pipeline ETL; i dataset generati alimentano dashboard e pivot React Query.
+5. Versiona le modifiche con Git e usa pull request per rilasciare nuove funzionalità modulari.
+
+## ✅ Testing & Qualità
+- **Frontend**: `npm run lint` per linting + `npm run build` per garantire che il bundle e i type-check TS completino senza errori.
+- **API CRM**: esegui richieste di smoke test (es. registrazione/login, CRUD contatti) usando `curl` o strumenti tipo HTTPie dopo aver avviato `uvicorn`.
+- **Pipeline dati**: `python scripts/run_data_validator.py` per verificare integrità e coerenza dei file esportati (richiede output della pipeline).
+- Test automatizzati aggiuntivi non sono ancora presenti; includi i comandi sopra nel flusso di CI manuale fino all'introduzione di suite dedicate.
+
+## 🐳 Docker & Deploy
+1. **Avvio stack completo**
+   ```bash
+   docker compose up --build -d
+   docker compose logs -f crm-core-service
+   ```
+   Il compose include database, API core e worker ETL con volumi montati per `data_sources`, `data_exports` e `docs`.
+
+2. **Migrazioni & comandi dentro i container**
+   ```bash
+   docker compose exec crm-core-service prisma migrate deploy
+   docker compose exec crm-core-service uvicorn main:app --host 0.0.0.0 --port 8000
+   docker compose exec datascience-worker python scripts/run_etl.py
+   ```
+
+3. **Frontend + Docker**
+   - In sviluppo: esegui Vite dall'host con `VITE_API_URL=http://localhost:8000` mentre lo stack gira in Docker.
+   - In rete Docker: usa `VITE_API_URL=http://crm-core-service:8000` così il bundle interroga l'API tramite il bridge interno.
+   - Esempio di container temporaneo per il frontend:
+     ```bash
+     cd services/frontend
+     docker run --rm -it \
+       -p 5173:5173 \
+       -e VITE_API_URL=http://crm-core-service:8000 \
+       -v $(pwd):/app \
+       -w /app \
+       node:20 bash -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+     ```
+   Per deploy production costruisci il bundle (`npm run build`) e servi la cartella `dist/` con un reverse proxy (es. Nginx) dietro all'API.
+
+4. **Spegnimento**
+   ```bash
+   docker compose down
+   ```
+
+Con queste istruzioni puoi orchestrare rapidamente il CRM operativo, i flussi BI e il front-end analitico mantenendo allineati codice, dati e documentazione.
