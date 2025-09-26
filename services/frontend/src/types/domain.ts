@@ -1,4 +1,4 @@
-export type Territory = 'FRANCESCO' | 'JOHN' | 'IVAN_ALL';
+export type Territory = 'FRANCESCO' | 'JOHN' | 'IVAN_CEO';
 
 export type LeadStatus =
   | 'NEW'

@@ -1,4 +1,5 @@
-import axios, { AxiosInstance } from 'axios';
+import axios from 'axios';
+import type { AxiosInstance } from 'axios';
 import type {
   AccountSnapshot,
   Contact,
@@ -22,14 +23,13 @@ import type {
 } from '../types';
 import { PIPELINE_STAGES } from '../types';
 
-type QueryParams = Record<string, string | number | boolean | undefined>;
 
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 interface RequestConfig<TBody = unknown> {
   method: HttpMethod;
   url: string;
-  params?: QueryParams;
+  params?: Record<string, any>;
   data?: TBody;
 }
 
@@ -586,7 +586,7 @@ const mockTerritoryPerformance: TerritoryPerformance[] = [
     topSegmentShare: 0.38,
   },
   {
-    territory: 'IVAN_ALL',
+    territory: 'IVAN_CEO',
     ricavi: 87_280,
     ordini: 340,
     quantita_venduta: 18_720,
