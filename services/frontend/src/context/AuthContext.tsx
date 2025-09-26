@@ -26,27 +26,27 @@ interface AuthContextValue {
 const AUTH_USERS: AuthenticatedUser[] = [
   {
     id: 'user-francesco',
-    email: 'francesco.rinaldi@nexuscrm.it',
+    email: 'francesco.butera@nexuscrm.it',
     firstName: 'Francesco',
-    lastName: 'Rinaldi',
+    lastName: 'Butera',
     role: 'SALES_MANAGER',
     territories: ['FRANCESCO'],
   },
   {
     id: 'user-john',
-    email: 'john.bianchi@nexuscrm.it',
+    email: 'john.sforza@nexuscrm.it',
     firstName: 'John',
-    lastName: 'Bianchi',
+    lastName: 'Sforza',
     role: 'SALES_REP',
     territories: ['JOHN'],
   },
   {
     id: 'user-ivan',
-    email: 'ivan.rossi@nexuscrm.it',
+    email: 'ivan.cernetti@nexuscrm.it',
     firstName: 'Ivan',
-    lastName: 'Rossi',
+    lastName: 'Cernetti',
     role: 'BACKOFFICE',
-    territories: ['FRANCESCO', 'JOHN', 'IVAN_ALL'],
+    territories: ['FRANCESCO', 'JOHN', 'IVAN_CEO'],
   },
 ];
 

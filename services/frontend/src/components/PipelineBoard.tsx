@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DndContext, DragEndEvent, DragStartEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { Col, Empty, Row, Skeleton } from 'antd';
 import type { LeadStatus, PipelineColumn } from '../types';
 import { KanbanColumn } from './KanbanColumn';

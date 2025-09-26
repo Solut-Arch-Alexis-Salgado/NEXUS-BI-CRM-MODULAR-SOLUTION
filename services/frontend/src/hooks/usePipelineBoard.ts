@@ -8,13 +8,13 @@ import { useLeads } from './useLeads';
 
 type LeadsQueryResult = ReturnType<typeof useLeads>;
 
-export interface UsePipelineBoardResult extends LeadsQueryResult {
+export type UsePipelineBoardResult = Omit<LeadsQueryResult, 'isLoading'> & {
+  isLoading: boolean;
   columns: PipelineColumn[];
   summary: PipelineSummary | undefined;
   summaryQuery: UseQueryResult<PipelineSummary, unknown>;
   pipelineMetrics: PipelineMetricSnapshot[] | undefined;
   metricsQuery: UseQueryResult<PipelineMetricSnapshot[], unknown>;
-  isLoading: boolean;
 }
 
 export const usePipelineBoard = (): UsePipelineBoardResult => {
@@ -48,6 +48,5 @@ export const usePipelineBoard = (): UsePipelineBoardResult => {
     summaryQuery,
     pipelineMetrics: metricsQuery.data,
     metricsQuery,
-    isLoading: leadsQuery.isPending,
   };
 };
