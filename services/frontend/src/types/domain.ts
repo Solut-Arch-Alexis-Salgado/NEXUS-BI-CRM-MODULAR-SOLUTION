@@ -1,24 +1,14 @@
 export type Territory = 'FRANCESCO' | 'JOHN' | 'IVAN_CEO';
 
-export type LeadStatus =
-  | 'NEW'
-  | 'CONTACTED'
-  | 'QUALIFIED'
-  | 'PROPOSAL_SENT'
-  | 'NEGOTIATION'
-  | 'WON'
-  | 'LOST';
+export type UserRole = 'CEO' | 'BACKOFFICE' | 'SALES_MANAGER' | 'SALES_REP';
 
-export type OrderStatus =
-  | 'CREATED'
-  | 'PENDING_APPROVAL'
-  | 'APPROVED'
-  | 'FULFILLED'
-  | 'CANCELLED';
+export type LeadStatus = 'QUALIFY' | 'DISCOVERY' | 'NEGOTIATION' | 'CONFIRM' | 'WON' | 'LOST';
+
+export type OrderStatus = 'DRAFT' | 'REVIEW' | 'CONFIRM' | 'ORDERED';
 
 export type ProposalStatus = 'DRAFT' | 'SENT' | 'SIGNED' | 'REJECTED';
 
-export type InteractionType = 'CALL' | 'EMAIL' | 'VISIT' | 'MEETING' | 'NOTE';
+export type InteractionType = 'CALL' | 'EMAIL' | 'VISIT' | 'MEETING' | 'NOTE' | 'MESSAGE';
 
 export type InteractionOutcome = 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
 
@@ -27,7 +17,7 @@ export interface User {
   email: string;
   firstName?: string;
   lastName?: string;
-  role?: 'SALES_REP' | 'SALES_MANAGER' | 'BACKOFFICE';
+  role?: UserRole;
   territories?: Territory[];
 }
 
@@ -46,18 +36,42 @@ export interface Contact {
   tags?: string[];
 }
 
+export interface LeadValueSummary {
+  amount: number;
+  currency: string;
+}
+
+export interface LeadTimelineEvent {
+  id: string;
+  at: string;
+  channel: 'CALL' | 'MESSAGE' | 'VISIT' | 'EMAIL';
+  summary: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface LeadReminder {
+  nextAt: string | null;
+  snoozedUntil: string | null;
+}
+
 export interface Lead {
   id: string;
   title: string;
   status: LeadStatus;
   ownerId: string;
   contactId: string;
+  territory?: Territory;
   value?: number;
+  valueSummary?: LeadValueSummary;
   expectedCloseDate?: string;
   createdAt: string;
   updatedAt: string;
   productInterests?: string[];
   probability?: number;
+  notes?: string;
+  timeline?: LeadTimelineEvent[];
+  reminder?: LeadReminder | null;
+  stage?: LeadStatus;
 }
 
 export interface Proposal {
@@ -94,8 +108,13 @@ export interface Order {
   totalValue: number;
   ownerId: string;
   contactId: string;
+  territory?: Territory;
   lines: OrderLine[];
   approvedById?: string;
+  history?: {
+    at: string;
+    status: OrderStatus;
+  }[];
 }
 
 export interface Visit {
@@ -134,34 +153,28 @@ export interface SalesStageDefinition {
 
 export const PIPELINE_STAGES: SalesStageDefinition[] = [
   {
-    status: 'NEW',
-    label: 'Nuovi Lead',
-    probability: 0.05,
-    description: 'Lead generati dal marketing o importati, in attesa di primo contatto.'
+    status: 'QUALIFY',
+    label: 'Qualifica',
+    probability: 0.2,
+    description: 'Lead valutati rapidamente per capire se proseguire.'
   },
   {
-    status: 'CONTACTED',
-    label: 'Contatto Iniziale',
-    probability: 0.15,
-    description: 'Prima interazione registrata (call, email o visita).'
-  },
-  {
-    status: 'QUALIFIED',
-    label: 'Qualificati',
+    status: 'DISCOVERY',
+    label: 'Discovery',
     probability: 0.35,
-    description: 'Lead valutati come idonei e con bisogni definiti.'
-  },
-  {
-    status: 'PROPOSAL_SENT',
-    label: 'Proposta Inviata',
-    probability: 0.55,
-    description: 'Offerta commerciale inviata al cliente.'
+    description: 'Analisi del bisogno e raccolta dei requisiti del cliente.'
   },
   {
     status: 'NEGOTIATION',
     label: 'Negoziazione',
+    probability: 0.55,
+    description: 'Trattativa commerciale attiva con proposte e controfferte.'
+  },
+  {
+    status: 'CONFIRM',
+    label: 'Conferma',
     probability: 0.75,
-    description: 'Trattativa attiva con controfferte o approvazioni richieste.'
+    description: 'Conferma finale in attesa di ordine o firma.'
   },
   {
     status: 'WON',

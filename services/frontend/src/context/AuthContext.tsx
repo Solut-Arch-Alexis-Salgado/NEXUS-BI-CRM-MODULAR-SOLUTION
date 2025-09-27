@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import type { Territory, User } from '../types';
+import type { Territory, User, UserRole } from '../types';
+
+const isSuperUser = (role: UserRole) => role === 'BACKOFFICE' || role === 'CEO';
 
 export type AuthenticatedUser = User & {
-  role: NonNullable<User['role']>;
+  role: NonNullable<UserRole>;
   territories: Territory[];
   firstName: string;
   lastName: string;
@@ -26,17 +28,17 @@ interface AuthContextValue {
 const AUTH_USERS: AuthenticatedUser[] = [
   {
     id: 'user-francesco',
-    email: 'francesco.butera@nexuscrm.it',
+    email: 'francesco.rinaldi@nexuscrm.it',
     firstName: 'Francesco',
-    lastName: 'Butera',
+    lastName: 'Rinaldi',
     role: 'SALES_MANAGER',
     territories: ['FRANCESCO'],
   },
   {
     id: 'user-john',
-    email: 'john.sforza@nexuscrm.it',
+    email: 'john.bianchi@nexuscrm.it',
     firstName: 'John',
-    lastName: 'Sforza',
+    lastName: 'Bianchi',
     role: 'SALES_REP',
     territories: ['JOHN'],
   },
@@ -45,6 +47,14 @@ const AUTH_USERS: AuthenticatedUser[] = [
     email: 'ivan.cernetti@nexuscrm.it',
     firstName: 'Ivan',
     lastName: 'Cernetti',
+    role: 'CEO',
+    territories: ['FRANCESCO', 'JOHN', 'IVAN_CEO'],
+  },
+  {
+    id: 'user-alex',
+    email: 'alex.mechis@nexuscrm.it',
+    firstName: 'Alex',
+    lastName: 'Mechis',
     role: 'BACKOFFICE',
     territories: ['FRANCESCO', 'JOHN', 'IVAN_CEO'],
   },
@@ -71,7 +81,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       const storedUser = AUTH_USERS.find((candidate) => candidate.id === parsed.id);
       if (storedUser) {
         setUser(storedUser);
-        setActiveTerritory(storedUser.role === 'BACKOFFICE' ? 'ALL' : storedUser.territories[0] ?? 'ALL');
+        setActiveTerritory(isSuperUser(storedUser.role) ? 'ALL' : storedUser.territories[0] ?? 'ALL');
       }
     } catch (error) {
       console.warn('Impossibile leggere le credenziali memorizzate', error);
@@ -87,7 +97,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       throw new Error('Credenziali non valide');
     }
     setUser(selectedUser);
-    setActiveTerritory(selectedUser.role === 'BACKOFFICE' ? 'ALL' : selectedUser.territories[0] ?? 'ALL');
+    setActiveTerritory(isSuperUser(selectedUser.role) ? 'ALL' : selectedUser.territories[0] ?? 'ALL');
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(storageKey, JSON.stringify({ id: selectedUser.id }));
     }
@@ -106,7 +116,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       if (!user) {
         return false;
       }
-      if (user.role === 'BACKOFFICE') {
+      if (isSuperUser(user.role)) {
         return true;
       }
       return allowedTerritories.includes(territory);
@@ -123,7 +133,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
         setActiveTerritory(territory);
         return;
       }
-      if (user.role === 'BACKOFFICE' || allowedTerritories.includes(territory)) {
+      if (isSuperUser(user.role) || allowedTerritories.includes(territory)) {
         setActiveTerritory(territory);
       }
     },

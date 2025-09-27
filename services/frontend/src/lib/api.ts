@@ -325,7 +325,7 @@ const mockLeads: Lead[] = [
   {
     id: 'lead-002',
     title: 'Tabacchi Bianchi - Refill Mensile',
-    status: 'PROPOSAL_SENT',
+    status: 'CONFIRM',
     ownerId: 'user-john',
     contactId: 'cust-002',
     value: 4200,
@@ -338,7 +338,7 @@ const mockLeads: Lead[] = [
   {
     id: 'lead-003',
     title: 'Smoke Shop Napoli - Linea Starter',
-    status: 'QUALIFIED',
+    status: 'DISCOVERY',
     ownerId: 'user-francesco',
     contactId: 'cust-003',
     value: 3100,
@@ -351,7 +351,7 @@ const mockLeads: Lead[] = [
   {
     id: 'lead-004',
     title: 'Vaping Corner Torino - Upsell Accessori',
-    status: 'CONTACTED',
+    status: 'QUALIFY',
     ownerId: 'user-francesco',
     contactId: 'cust-004',
     value: 2500,
@@ -364,7 +364,7 @@ const mockLeads: Lead[] = [
   {
     id: 'lead-005',
     title: 'E-Smoke Bologna - Contratto Annuale',
-    status: 'NEW',
+    status: 'QUALIFY',
     ownerId: 'user-john',
     contactId: 'cust-005',
     value: 8200,
@@ -406,7 +406,7 @@ const mockOrders: Order[] = [
   {
     id: 'ord-001',
     orderDate: '2025-09-05',
-    status: 'FULFILLED',
+    status: 'ORDERED',
     totalValue: 11200,
     ownerId: 'user-ivan',
     contactId: 'cust-004',
@@ -423,7 +423,7 @@ const mockOrders: Order[] = [
   {
     id: 'ord-002',
     orderDate: '2025-09-18',
-    status: 'APPROVED',
+    status: 'CONFIRM',
     totalValue: 8920,
     ownerId: 'user-john',
     contactId: 'cust-002',

@@ -65,11 +65,18 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 L'API legge `DATABASE_URL` e fornisce autenticazione JWT + CRUD contatti/lead/ordini.
 
+#### Modalità stub dell'API
+
+- Esporta `STUB_MODE=true` per attivare i router stub basati sulle fixture JSON in `app/stubs/`.
+- In modalità standard (`STUB_MODE` non impostata o `false`) vengono utilizzati i servizi e il database reali.
+
 ### 4. Frontend React/Vite
 1. Configura l'ambiente:
    ```bash
    cd services/frontend
-   npm install
+   npm config set ignore-scripts true
+   npm install --package-lock-only --no-audit --fund=false
+   npm ci
    ```
 2. Crea un file `.env.local` (o esporta la variabile) per instradare le chiamate API:
    ```ini
@@ -80,6 +87,11 @@ L'API legge `DATABASE_URL` e fornisce autenticazione JWT + CRUD contatti/lead/or
    npm run dev -- --host 0.0.0.0 --port 5173
    ```
 Script utili: `npm run build` per bundle production + type-check, `npm run lint` per ESLint.
+
+#### Modalità mock del frontend
+
+- Imposta `VITE_USE_MOCK=true` per utilizzare l'adapter mock e dataset di test.
+- Lascia `VITE_USE_MOCK=false` (default) per interrogare le API reali puntate da `VITE_API_URL`.
 
 ### 5. Data Science Worker & Pipeline BI
 1. Prepara l'ambiente Python:
