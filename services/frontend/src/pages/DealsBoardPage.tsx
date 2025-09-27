@@ -8,11 +8,10 @@ import { Api } from '../lib';
 import { useAuth } from '../context/AuthContext';
 
 const statusLabel: Record<LeadStatus, string> = {
-  NEW: 'Nuovi Lead',
-  CONTACTED: 'Contatto Iniziale',
-  QUALIFIED: 'Qualificati',
-  PROPOSAL_SENT: 'Proposta Inviata',
+  QUALIFY: 'Qualifica',
+  DISCOVERY: 'Discovery',
   NEGOTIATION: 'Negoziazione',
+  CONFIRM: 'Conferma',
   WON: 'Vinti',
   LOST: 'Persi',
 };

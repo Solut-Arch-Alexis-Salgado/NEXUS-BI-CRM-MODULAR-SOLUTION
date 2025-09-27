@@ -11,11 +11,10 @@ interface KanbanColumnProps {
 }
 
 const statusColor: Record<string, string> = {
-  NEW: 'geekblue',
-  CONTACTED: 'blue',
-  QUALIFIED: 'gold',
-  PROPOSAL_SENT: 'orange',
+  QUALIFY: 'geekblue',
+  DISCOVERY: 'blue',
   NEGOTIATION: 'purple',
+  CONFIRM: 'orange',
   WON: 'green',
   LOST: 'red',
 };

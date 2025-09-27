@@ -2,6 +2,7 @@ import { LoginOutlined } from '@ant-design/icons';
 import { App, Button, Card, Form, Select, Space, Typography } from 'antd';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import type { UserRole } from '../types';
 
 interface LoginFormValues {
   userId: string;
@@ -11,11 +12,14 @@ interface LocationState {
   from?: string;
 }
 
-const roleLabel = (role: string) =>
-  role
-    .split('_')
-    .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
-    .join(' ');
+const roleLabels: Record<UserRole, string> = {
+  CEO: 'CEO / Owner',
+  BACKOFFICE: 'Backoffice',
+  SALES_MANAGER: 'Sales Manager',
+  SALES_REP: 'Sales Rep',
+};
+
+const roleLabel = (role: string) => roleLabels[role as UserRole] ?? role;
 
 export const LoginPage = () => {
   const { availableUsers, login, isAuthenticated } = useAuth();
