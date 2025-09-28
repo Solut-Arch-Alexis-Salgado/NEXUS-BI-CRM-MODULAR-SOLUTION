@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ord_001",
+    "contactId": "ct_002",
+    "ownerId": "user-francesco",
+    "territory": "FRANCESCO",
+    "status": "CONFIRM",
+    "items": [
+      {"sku": "VG120-250-RTM", "name": "VG 120 (250) RTM", "qty": 4, "unitPrice": 6.5},
+      {"sku": "KIT-PRO-01", "name": "Kit Pro", "qty": 2, "unitPrice": 220.0}
+    ],
+    "totals": {"subtotal": 485.99, "vatPct": 22, "vat": 106.92, "grandTotal": 592.91},
+    "history": [
+      {"at": "2025-09-18T09:00:00Z", "status": "DRAFT"},
+      {"at": "2025-09-18T10:30:00Z", "status": "CONFIRM"}
+    ],
+    "createdAt": "2025-09-18T09:00:00Z",
+    "updatedAt": "2025-09-18T10:30:00Z"
+  },
+  {
+    "id": "ord_002",
+    "contactId": "ct_001",
+    "ownerId": "user-john",
+    "territory": "JOHN",
+    "status": "SUBMITTED",
+    "items": [
+      {"sku": "LQD-CLASSIC-12", "name": "Liquido Classic 12mg", "qty": 12, "unitPrice": 5.2}
+    ],
+    "totals": {"subtotal": 62.4, "vatPct": 22, "vat": 13.73, "grandTotal": 76.13},
+    "history": [
+      {"at": "2025-09-01T08:00:00Z", "status": "DRAFT"},
+      {"at": "2025-09-02T08:30:00Z", "status": "CONFIRM"},
+      {"at": "2025-09-03T09:00:00Z", "status": "SUBMITTED"}
+    ],
+    "createdAt": "2025-09-01T08:00:00Z",
+    "updatedAt": "2025-09-03T09:00:00Z"
+  }
+]

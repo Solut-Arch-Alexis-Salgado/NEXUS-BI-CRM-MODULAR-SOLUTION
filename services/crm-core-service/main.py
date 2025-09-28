@@ -1,6 +1,7 @@
 # services/crm-core-service/main.py
 # VERSIONE AGGIORNATA POST-REFACTORING VERSIONE 2.0 (EVO BI)
 
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
@@ -10,15 +11,31 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from pydantic import BaseModel, EmailStr
 
+STUB_MODE = os.getenv("STUB_MODE", "false").lower() == "true"
+
 # Importiamo i modelli necessari
-from prisma import Prisma
-from prisma.models import User, Contact
-from prisma.errors import UniqueViolationError
+if not STUB_MODE:
+    from prisma import Prisma
+    from prisma.models import User, Contact
+    from prisma.errors import UniqueViolationError
+else:  # pragma: no cover - stub mode evita Prisma
+    Prisma = None  # type: ignore
+    User = None  # type: ignore
+    Contact = None  # type: ignore
+    UniqueViolationError = Exception  # type: ignore
 
 # --- Configurazione ---
 app = FastAPI(title="Nexus CRM Core API - v3.2 (Soft-Delete Ready)")
-prisma = Prisma(auto_register=True)
+prisma = Prisma(auto_register=True) if not STUB_MODE and Prisma is not None else None
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Stub routers for mock mode
+if STUB_MODE:
+    from app.routers.stub_analytics import router as stub_analytics_router
+    from app.routers.stub_crm import router as stub_crm_router
+
+    app.include_router(stub_crm_router)
+    app.include_router(stub_analytics_router)
 
 # --- Configurazione Sicurezza (JWT) ---
 SECRET_KEY = "la-tua-chiave-segreta-super-difficile"
@@ -28,14 +45,16 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
 # --- Eventi di avvio e spegnimento dell'app ---
-@app.on_event("startup")
-async def startup():
-    await prisma.connect()
+if not STUB_MODE:
 
-@app.on_event("shutdown")
-async def shutdown():
-    if prisma.is_connected():
-        await prisma.disconnect()
+    @app.on_event("startup")
+    async def startup():
+        await prisma.connect()
+
+    @app.on_event("shutdown")
+    async def shutdown():
+        if prisma.is_connected():
+            await prisma.disconnect()
 
 # --- Modelli di Dati (Pydantic) ---
 

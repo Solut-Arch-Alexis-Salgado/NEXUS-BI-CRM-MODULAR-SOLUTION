@@ -1,5 +1,6 @@
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import {
+  Alert,
   App,
   Button,
   Card,
@@ -13,6 +14,8 @@ import {
   Select,
   Space,
   Statistic,
+  Steps,
+  Tag,
   Typography,
 } from 'antd';
 import type { FormListFieldData, FormListOperation } from 'antd';
@@ -24,6 +27,7 @@ import type { Contact, Order } from '../types';
 import { useContacts, useOrders } from '../hooks';
 import { useAuth } from '../context/AuthContext';
 import { Api } from '../lib';
+import type { OrderCreatePayload } from '../lib';
 
 interface QuickOrderForm {
   contactId: string;
@@ -42,7 +46,9 @@ const productCatalog: { id: string; name: string; defaultPrice: number }[] = [
 ];
 
 const formatContactLabel = (contact: Contact) =>
-  `${contact.companyName ?? contact.firstName} (${contact.territory})`;
+  `${contact.company ?? contact.companyName ?? contact.firstName} (${contact.territory})`;
+
+const QUICK_ORDER_STAGES: Order['status'][] = ['DRAFT', 'CONFIRM', 'SUBMITTED'];
 
 export const QuickOrderPage = () => {
   const [form] = Form.useForm<QuickOrderForm>();
@@ -57,7 +63,7 @@ export const QuickOrderPage = () => {
   const today = new Date().toISOString().slice(0, 10);
 
   const filteredContacts = useMemo<Contact[]>(() => {
-    return contacts.filter((contact: Contact) => {
+    return contacts.filter((contact) => {
       if (!hasTerritoryAccess(contact.territory)) {
         return false;
       }
@@ -77,7 +83,7 @@ export const QuickOrderPage = () => {
         value: contact.id,
         label: formatContactLabel(contact),
       })),
-    [filteredContacts]
+    [filteredContacts],
   );
 
   const selectedContactId = Form.useWatch('contactId', form) as string | undefined;
@@ -87,25 +93,25 @@ export const QuickOrderPage = () => {
     if (!selectedContactId) {
       return [];
     }
-    return (ordersQuery.data ?? []).filter((order: Order) => order.contactId === selectedContactId);
+    return (ordersQuery.data ?? []).filter((order) => order.contactId === selectedContactId);
   }, [ordersQuery.data, selectedContactId]);
 
   const totalValue = useMemo<number>(
     () =>
-      orderLines.reduce((sum: number, line) => {
+      orderLines.reduce((sum, line) => {
         const quantity = line?.quantity ?? 0;
         const unitPrice = line?.unitPrice ?? 0;
         return sum + quantity * unitPrice;
       }, 0),
-    [orderLines]
+    [orderLines],
   );
 
-  const createOrder = useMutation<Order, unknown, Partial<Order>>({
-    mutationFn: (payload: Partial<Order>) => Api.createOrder(payload),
-    onSuccess: (created: Order) => {
+  const createOrder = useMutation<Order, unknown, OrderCreatePayload>({
+    mutationFn: (payload: OrderCreatePayload) => Api.createOrder(payload),
+    onSuccess: (created) => {
       queryClient.setQueryData<Order[] | undefined>(
         ['orders'],
-        (current: Order[] | undefined) => (current ? [created, ...current] : [created])
+        (current) => (current ? [created, ...current] : [created]),
       );
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       message.success('Ordine inviato correttamente');
@@ -145,22 +151,26 @@ export const QuickOrderPage = () => {
       .map((line, index) => ({
         id: `tmp-line-${index}`,
         orderId: '',
-        product_uuid: line.productId!,
+        sku: line.productId!,
+        name: productCatalog.find((product) => product.id === line.productId)?.name,
         quantity: line.quantity ?? 0,
         unitPrice: line.unitPrice ?? 0,
       }));
 
-    const payload: Partial<Order> = {
+    const contact = contacts.find((item) => item.id === values.contactId);
+    const payload: OrderCreatePayload = {
       contactId: values.contactId,
       ownerId: user.id,
+      territory: contact?.territory ?? activeTerritory,
       orderDate: values.orderDate || today,
-      status: 'CREATED',
+      status: 'DRAFT',
       lines: normalizedLines,
-      totalValue,
     };
 
     createOrder.mutate(payload);
   };
+
+  const quickOrderSteps = QUICK_ORDER_STAGES.map((stage) => ({ title: stage }));
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
@@ -202,52 +212,35 @@ export const QuickOrderPage = () => {
                 <Input type="date" />
               </Form.Item>
 
-              <Form.Item name="notes" label="Note interne">
-                <Input.TextArea rows={3} placeholder="Aggiungi eventuali note operative" />
-              </Form.Item>
-
-              <Divider orientation="left">Righe ordine</Divider>
-
               <Form.List name="lines">
-                {(fields: FormListFieldData[], operations: FormListOperation) => (
-                  <Space direction="vertical" style={{ width: '100%' }} size="large">
-                    {fields.map((field: FormListFieldData, index: number) => (
+                {(fields: FormListFieldData[], { add, remove }: FormListOperation) => (
+                  <Space direction="vertical" style={{ width: '100%' }}>
+                    {fields.map((field, index) => (
                       <Card
                         key={field.key}
                         size="small"
                         title={`Riga ${index + 1}`}
                         extra={
-                          <Button
-                            type="link"
-                            danger
-                            icon={<MinusCircleOutlined />}
-                            onClick={() => operations.remove(field.name)}
-                          >
-                            Rimuovi
-                          </Button>
+                          <Button type="text" icon={<MinusCircleOutlined />} onClick={() => remove(field.name)} />
                         }
                       >
-                        <Row gutter={16}>
-                          <Col xs={24} md={12}>
+                        <Form.Item
+                          name={[field.name, 'productId']}
+                          label="Prodotto"
+                          rules={[{ required: true, message: 'Seleziona un prodotto' }]}
+                        >
+                          <Select
+                            placeholder="Prodotto"
+                            options={productCatalog.map((product) => ({
+                              value: product.id,
+                              label: `${product.name} (€${product.defaultPrice})`,
+                            }))}
+                            onChange={(value) => handleProductChange(value, index)}
+                          />
+                        </Form.Item>
+                        <Row gutter={12}>
+                          <Col span={12}>
                             <Form.Item
-                              {...field}
-                              name={[field.name, 'productId']}
-                              label="Prodotto"
-                              rules={[{ required: true, message: 'Seleziona un prodotto' }]}
-                            >
-                              <Select
-                                placeholder="Seleziona prodotto"
-                                options={productCatalog.map((product) => ({
-                                  value: product.id,
-                                  label: `${product.name} (€${product.defaultPrice})`,
-                                }))}
-                                onChange={(value: string) => handleProductChange(value, index)}
-                              />
-                            </Form.Item>
-                          </Col>
-                          <Col xs={12} md={6}>
-                            <Form.Item
-                              {...field}
                               name={[field.name, 'quantity']}
                               label="Quantità"
                               rules={[{ required: true, message: 'Inserisci la quantità' }]}
@@ -255,76 +248,78 @@ export const QuickOrderPage = () => {
                               <InputNumber min={1} style={{ width: '100%' }} />
                             </Form.Item>
                           </Col>
-                          <Col xs={12} md={6}>
+                          <Col span={12}>
                             <Form.Item
-                              {...field}
                               name={[field.name, 'unitPrice']}
-                              label="Prezzo unitario (€)"
-                              rules={[{ required: true, message: 'Inserisci il prezzo unitario' }]}
+                              label="Prezzo unitario"
+                              rules={[{ required: true, message: 'Inserisci il prezzo' }]}
                             >
-                              <InputNumber min={0} step={10} style={{ width: '100%' }} />
+                              <InputNumber min={0} step={5} prefix="€" style={{ width: '100%' }} />
                             </Form.Item>
                           </Col>
                         </Row>
                       </Card>
                     ))}
-
-                    <Button type="dashed" icon={<PlusOutlined />} onClick={() => operations.add({})} style={{ width: '100%' }}>
-                      Aggiungi riga ordine
+                    <Button type="dashed" block icon={<PlusOutlined />} onClick={() => add()}>
+                      Aggiungi prodotto
                     </Button>
                   </Space>
                 )}
               </Form.List>
 
-              <Divider />
+              <Divider orientation="left">Note</Divider>
+              <Form.Item name="notes">
+                <Input.TextArea rows={3} placeholder="Note interne" />
+              </Form.Item>
 
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <Typography.Text type="secondary">Totale ordine</Typography.Text>
-                <Typography.Title level={4} style={{ margin: 0 }}>
-                  €{totalValue.toLocaleString('it-IT', { maximumFractionDigits: 0 })}
-                </Typography.Title>
+              <Divider orientation="left">Totale</Divider>
+              <Statistic value={totalValue} prefix="€" precision={0} title="Valore stimato" />
+
+              <Space style={{ marginTop: 16 }}>
+                <Button type="primary" htmlType="submit" loading={createOrder.isPending}>
+                  Salva ordine
+                </Button>
               </Space>
-
-              <Button
-                type="primary"
-                htmlType="submit"
-                block
-                size="large"
-                loading={createOrder.isPending}
-                style={{ marginTop: 24 }}
-              >
-                Invia ordine
-              </Button>
             </Form>
           </Card>
         </Col>
 
         <Col xs={24} lg={10}>
-          <Card title="Storico del cliente" loading={ordersQuery.isLoading}>
-            {selectedContactId ? (
-              <Space direction="vertical" size="large" style={{ width: '100%' }}>
-                <Statistic title="Ordini registrati" value={previousOrders.length} />
-                <List
-                  dataSource={previousOrders}
-                  locale={{ emptyText: 'Nessun ordine precedente' }}
-                  renderItem={(order: Order) => (
-                    <List.Item>
-                      <Space direction="vertical" size={2} style={{ width: '100%' }}>
-                        <Typography.Text strong>
-                          {new Date(order.orderDate).toLocaleDateString('it-IT')} · €
+          <Card title="Storico">
+            <List
+              dataSource={previousOrders}
+              locale={{ emptyText: 'Nessun ordine precedente' }}
+              renderItem={(order) => {
+                const currentStep = Math.max(QUICK_ORDER_STAGES.indexOf(order.status), 0);
+                const isStale =
+                  order.status === 'DRAFT' &&
+                  new Date().getTime() - new Date(order.orderDate).getTime() > 3 * 24 * 60 * 60 * 1000;
+                return (
+                  <List.Item key={order.id}>
+                    <Space direction="vertical" style={{ width: '100%' }}>
+                      <Space>
+                        <Tag color={order.status === 'SUBMITTED' ? 'green' : order.status === 'CONFIRM' ? 'blue' : 'orange'}>
+                          {order.status}
+                        </Tag>
+                        <Typography.Text type="secondary">
+                          {new Date(order.orderDate).toLocaleDateString('it-IT')} • €
                           {order.totalValue.toLocaleString('it-IT', { maximumFractionDigits: 0 })}
                         </Typography.Text>
-                        <Typography.Text type="secondary">Stato: {order.status}</Typography.Text>
                       </Space>
-                    </List.Item>
-                  )}
-                />
-              </Space>
-            ) : (
-              <Typography.Text type="secondary">
-                Seleziona un cliente per vedere gli ordini precedenti.
-              </Typography.Text>
-            )}
+                      <Steps size="small" current={currentStep} items={quickOrderSteps} />
+                      {isStale ? (
+                        <Alert
+                          type="warning"
+                          showIcon
+                          message="Promemoria"
+                          description="Questo ordine è in bozza da oltre 3 giorni: contatta il cliente."
+                        />
+                      ) : null}
+                    </Space>
+                  </List.Item>
+                );
+              }}
+            />
           </Card>
         </Col>
       </Row>

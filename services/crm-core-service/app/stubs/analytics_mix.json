@@ -1,0 +1,8 @@
+[
+  {"category": "Liquidi", "territory": "FRANCESCO", "share": 0.42},
+  {"category": "Dispositivi", "territory": "FRANCESCO", "share": 0.33},
+  {"category": "Accessori", "territory": "FRANCESCO", "share": 0.25},
+  {"category": "Liquidi", "territory": "JOHN", "share": 0.48},
+  {"category": "Dispositivi", "territory": "JOHN", "share": 0.31},
+  {"category": "Accessori", "territory": "JOHN", "share": 0.21}
+]

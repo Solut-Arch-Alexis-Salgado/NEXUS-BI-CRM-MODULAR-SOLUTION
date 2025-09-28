@@ -8,14 +8,14 @@ interface KanbanColumnProps {
   column: PipelineColumn;
   loading?: boolean;
   activeLeadId?: string | null;
+  onLeadClick?: (leadId: string) => void;
 }
 
 const statusColor: Record<string, string> = {
-  NEW: 'geekblue',
-  CONTACTED: 'blue',
-  QUALIFIED: 'gold',
-  PROPOSAL_SENT: 'orange',
+  QUALIFY: 'geekblue',
+  DISCOVERY: 'blue',
   NEGOTIATION: 'purple',
+  CONFIRM: 'orange',
   WON: 'green',
   LOST: 'red',
 };
@@ -52,10 +52,12 @@ const DraggableLead = ({
   lead,
   fallbackProbability,
   isActive,
+  onClick,
 }: {
   lead: Lead;
   fallbackProbability: number;
   isActive: boolean;
+  onClick?: (leadId: string) => void;
 }) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: lead.id,
@@ -82,13 +84,18 @@ const DraggableLead = ({
         padding: '12px 16px',
         boxShadow: isActive ? '0 0 0 2px rgba(124, 58, 237, 0.2)' : 'none',
       }}
+      onClick={() => {
+        if (!isDragging) {
+          onClick?.(lead.id);
+        }
+      }}
     >
       <LeadCard lead={lead} fallbackProbability={fallbackProbability} />
     </div>
   );
 };
 
-export const KanbanColumn = ({ column, loading, activeLeadId }: KanbanColumnProps) => {
+export const KanbanColumn = ({ column, loading, activeLeadId, onLeadClick }: KanbanColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.stage.status });
 
   return (
@@ -132,6 +139,7 @@ export const KanbanColumn = ({ column, loading, activeLeadId }: KanbanColumnProp
               lead={lead}
               fallbackProbability={column.stage.probability}
               isActive={activeLeadId === lead.id}
+              onClick={onLeadClick}
             />
           ))
         )}

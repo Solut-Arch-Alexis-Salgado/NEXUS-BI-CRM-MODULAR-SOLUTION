@@ -1,0 +1,14 @@
+{
+  "conversionRates": {
+    "NEW→QUALIFY": 0.62,
+    "QUALIFY→NEGOTIATE": 0.55,
+    "NEGOTIATE→CONFIRM": 0.48,
+    "CONFIRM→WON": 0.7
+  },
+  "avgTimeInStageDays": {
+    "NEW": 2.1,
+    "QUALIFY": 3.2,
+    "NEGOTIATE": 5.8,
+    "CONFIRM": 1.7
+  }
+}

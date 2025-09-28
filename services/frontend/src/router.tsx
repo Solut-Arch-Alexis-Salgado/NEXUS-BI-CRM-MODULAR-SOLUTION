@@ -5,6 +5,7 @@ import {
   CustomerDetailPage,
   DashboardPage,
   DealsBoardPage,
+  ReportsPage,
   LoginPage,
   QuickOrderPage,
 } from './pages';
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
           { path: 'contacts', element: <ContactsPage /> },
           { path: 'customers/:contactId', element: <CustomerDetailPage /> },
           { path: 'deals', element: <DealsBoardPage /> },
+          { path: 'reports', element: <ReportsPage /> },
           { path: 'quick-order', element: <QuickOrderPage /> },
         ],
       },
