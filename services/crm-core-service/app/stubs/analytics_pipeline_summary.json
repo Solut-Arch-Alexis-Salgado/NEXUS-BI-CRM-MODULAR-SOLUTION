@@ -1,0 +1,10 @@
+{
+  "stageCounts": {
+    "NEW": 3,
+    "QUALIFY": 4,
+    "NEGOTIATE": 2,
+    "CONFIRM": 2,
+    "WON": 6,
+    "LOST": 3
+  }
+}

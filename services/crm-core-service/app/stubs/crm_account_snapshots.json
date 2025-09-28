@@ -1,0 +1,12 @@
+[
+  {
+    "accountId": "acc_001",
+    "contactId": "ct_002",
+    "company": "Smoke Hub Napoli",
+    "territory": "FRANCESCO",
+    "lastOrderAt": "2025-09-23T10:00:00Z",
+    "revenue90d": 18700.2,
+    "orders90d": 12,
+    "rfm": {"recencyDays": 5, "frequency": 8, "monetary": 8200.5, "segment": "A"}
+  }
+]

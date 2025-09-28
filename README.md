@@ -70,6 +70,34 @@ L'API legge `DATABASE_URL` e fornisce autenticazione JWT + CRUD contatti/lead/or
 - Esporta `STUB_MODE=true` per attivare i router stub basati sulle fixture JSON in `app/stubs/`.
 - In modalità standard (`STUB_MODE` non impostata o `false`) vengono utilizzati i servizi e il database reali.
 
+### Run in STUB_MODE (backend stub + frontend mock)
+
+1. **Backend FastAPI**
+   ```bash
+   cd services/crm-core-service
+   export STUB_MODE=true
+   uvicorn main:app --reload --host 0.0.0.0 --port 8000
+   ```
+   Gli endpoint `/crm/*` e `/analytics/*` restituiscono i dataset JSON dalle fixture.
+2. **Frontend React**
+   ```bash
+   cd services/frontend
+   npm config set ignore-scripts true
+   npm install --package-lock-only --no-audit --fund=false
+   npm ci
+   export VITE_USE_MOCK=true
+   npm run dev -- --host 0.0.0.0 --port 5173
+   ```
+   Con `VITE_USE_MOCK=true` il client utilizza gli adapter mock locali, coerenti con le fixture del backend stub.
+
+### Manual verification checklist
+
+- Avvia il backend con `STUB_MODE=true` e verifica che `/crm/contacts` e `/analytics/kpis` rispondano 200 con i dataset stub.
+- Con il frontend in `VITE_USE_MOCK=false`, usa la rubrica contatti per provare ricerca, filtri territoriali e facet (tag/RFM/cluster).
+- Crea un lead da un contatto esistente, aggiorna note/timeline e porta lo stage su `CONFIRM` verificando la board pipeline.
+- Visita la pagina Reports e cambia intervallo/territorio controllando trend, top clienti/prodotti e mix categorie.
+- Apri Quick Order e verifica l'avanzamento DRAFT → CONFIRM → SUBMITTED con l'alert sui draft datati.
+
 ### 4. Frontend React/Vite
 1. Configura l'ambiente:
    ```bash

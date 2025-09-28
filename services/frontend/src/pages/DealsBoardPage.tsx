@@ -1,189 +1,95 @@
-import { useMemo } from 'react';
-import { App, Card, Col, Row, Space, Statistic, Table, Typography } from 'antd';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Contact, Lead, LeadStatus, PipelineColumn } from '../types';
-import { PipelineBoard } from '../components';
-import { useContacts, usePipelineBoard } from '../hooks';
-import { Api } from '../lib';
+import { LoginOutlined } from '@ant-design/icons';
+import { App, Button, Card, Form, Select, Space, Typography } from 'antd';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import type { UserRole } from '../types';
 
-const statusLabel: Record<LeadStatus, string> = {
-  QUALIFY: 'Qualifica',
-  DISCOVERY: 'Discovery',
-  NEGOTIATION: 'Negoziazione',
-  CONFIRM: 'Conferma',
-  WON: 'Vinti',
-  LOST: 'Persi',
+interface LoginFormValues {
+  userId: string;
+}
+
+interface LocationState {
+  from?: string;
+}
+
+const roleLabels: Record<UserRole, string> = {
+  CEO: 'CEO / Owner',
+  BACKOFFICE: 'Backoffice',
+  SALES_MANAGER: 'Sales Manager',
+  SALES_REP: 'Sales Rep',
 };
 
-interface LeadMovePayload {
-  leadId: string;
-  status: LeadStatus;
-}
+const roleLabel = (role: string) => roleLabels[role as UserRole] ?? role;
 
-interface StageMetric {
-  stage: LeadStatus;
-  stageLabel: string;
-  leadCount: number;
-  totalValue: number;
-  conversionRate: number;
-}
-
-export const DealsBoardPage = () => {
-  const { columns, isLoading } = usePipelineBoard();
-  const { contacts } = useContacts();
-  const { user, activeTerritory, hasTerritoryAccess } = useAuth();
-  const queryClient = useQueryClient();
+export const LoginPage = () => {
+  const { availableUsers, login, isAuthenticated } = useAuth();
+  const location = useLocation();
   const { message } = App.useApp();
+  const state = (location.state as LocationState | undefined) ?? {};
+  const redirectPath = state.from ?? '/dashboard';
 
-  const contactsById = useMemo(() => {
-    return new Map<string, Contact>(
-      contacts.map((contact: Contact) => [contact.id, contact] as const)
-    );
-  }, [contacts]);
-
-  const filteredColumns = useMemo<PipelineColumn[]>(() => {
-    return columns.map((column: PipelineColumn) => {
-      const filteredLeads: Lead[] = column.leads.filter((lead: Lead) => {
-        const contact = contactsById.get(lead.contactId);
-        if (!contact) {
-          return false;
-        }
-        if (!hasTerritoryAccess(contact.territory)) {
-          return false;
-        }
-        if (activeTerritory !== 'ALL' && contact.territory !== activeTerritory) {
-          return false;
-        }
-        if (user?.role === 'SALES_REP' && lead.ownerId !== user.id) {
-          return false;
-        }
-        return true;
-      });
-      const totalValue = filteredLeads.reduce((sum: number, lead: Lead) => sum + (lead.value ?? 0), 0);
-      return {
-        ...column,
-        leads: filteredLeads,
-        totalValue,
-      } satisfies PipelineColumn;
-    });
-  }, [columns, contactsById, hasTerritoryAccess, activeTerritory, user]);
-
-  const boardMetrics = useMemo(() => {
-    const totalLeads = filteredColumns.reduce(
-      (sum: number, column: PipelineColumn) => sum + column.leads.length,
-      0
-    );
-    const weightedPipeline = filteredColumns.reduce(
-      (sum: number, column: PipelineColumn) =>
-        sum +
-        column.leads.reduce(
-          (leadSum: number, lead: Lead) =>
-            leadSum + (lead.value ?? 0) * (lead.probability ?? column.stage.probability),
-          0
-        ),
-      0
-    );
-    const forecast = filteredColumns.reduce(
-      (sum: number, column: PipelineColumn) =>
-        sum + column.leads.reduce((leadSum: number, lead: Lead) => leadSum + (lead.value ?? 0), 0),
-      0
-    );
-    return { totalLeads, weightedPipeline, forecast };
-  }, [filteredColumns]);
-
-  const stageMetrics = useMemo<StageMetric[]>(
-    () =>
-      filteredColumns.map((column: PipelineColumn) => ({
-        stage: column.stage.status,
-        stageLabel: statusLabel[column.stage.status],
-        leadCount: column.leads.length,
-        totalValue: column.leads.reduce(
-          (sum: number, lead: Lead) => sum + (lead.value ?? 0),
-          0
-        ),
-        conversionRate: column.stage.probability,
-      })),
-    [filteredColumns]
-  );
-
-  const updateStatus = useMutation({
-    mutationFn: ({ leadId, status }: LeadMovePayload) => Api.updateLeadStatus(leadId, status),
-    onSuccess: (updatedLead: Lead) => {
-      queryClient.setQueryData<Lead[] | undefined>(['leads', undefined], (current: Lead[] | undefined) => {
-        if (!current) {
-          return current;
-        }
-        return current.map((lead: Lead) =>
-          lead.id === updatedLead.id ? { ...lead, ...updatedLead } : lead
-        );
-      });
-      message.success(`Lead aggiornato in ${statusLabel[updatedLead.status]}`);
-    },
-    onError: () => {
-      message.error('Impossibile aggiornare lo stato del lead');
-    },
-  });
-
-  const handleLeadMove = (leadId: string, status: LeadStatus) => {
-    if (updateStatus.isPending) {
-      return;
+  const handleFinish = (values: LoginFormValues) => {
+    try {
+      login(values.userId);
+      message.success('Accesso effettuato');
+    } catch (error) {
+      console.error(error);
+      message.error('Credenziali non valide');
     }
-    updateStatus.mutate({ leadId, status });
   };
 
+  if (isAuthenticated) {
+    return <Navigate to={redirectPath} replace />;
+  }
+
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Typography.Title level={3}>Pipeline commerciale</Typography.Title>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} md={8}>
-          <Card>
-            <Statistic title="Lead attivi" value={boardMetrics.totalLeads} suffix="lead" />
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card>
-            <Statistic
-              title="Pipeline ponderata"
-              value={boardMetrics.weightedPipeline}
-              precision={0}
-              prefix="€"
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+        background: 'radial-gradient(circle at top, #ede9fe 0%, #fff 55%)',
+      }}
+    >
+      <Card
+        style={{ width: 420, maxWidth: '100%' }}
+        title={
+          <Space direction="vertical" size={4}>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              Nexus CRM
+            </Typography.Title>
+            <Typography.Text type="secondary">Accedi per continuare</Typography.Text>
+          </Space>
+        }
+      >
+        <Form<LoginFormValues>
+          layout="vertical"
+          initialValues={{ userId: availableUsers[0]?.id }}
+          onFinish={handleFinish}
+        >
+          <Form.Item
+            name="userId"
+            label="Profilo"
+            rules={[{ required: true, message: 'Seleziona un utente' }]}
+          >
+            <Select
+              placeholder="Seleziona utente"
+              options={availableUsers.map((user) => ({
+                value: user.id,
+                label: `${user.firstName} ${user.lastName} · ${roleLabel(user.role)}`,
+              }))}
             />
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card>
-            <Statistic title="Forecast" value={boardMetrics.forecast} precision={0} prefix="€" />
-          </Card>
-        </Col>
-      </Row>
+          </Form.Item>
 
-      <PipelineBoard columns={filteredColumns} loading={isLoading} onLeadMove={handleLeadMove} />
-
-      <Card title="Metriche per fase">
-        <Table
-          dataSource={stageMetrics}
-          pagination={false}
-          columns={[
-            { title: 'Fase', dataIndex: 'stageLabel', key: 'stageLabel' },
-            { title: 'Lead', dataIndex: 'leadCount', key: 'leadCount' },
-            {
-              title: 'Valore',
-              dataIndex: 'totalValue',
-              key: 'totalValue',
-              render: (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`,
-            },
-            {
-              title: 'Probabilità',
-              dataIndex: 'conversionRate',
-              key: 'conversionRate',
-              render: (value: number) => `${Math.round(value * 100)}%`,
-            },
-          ]}
-          rowKey={(record: StageMetric) => record.stage}
-        />
+          <Form.Item>
+            <Button type="primary" htmlType="submit" icon={<LoginOutlined />} block size="large">
+              Entra
+            </Button>
+          </Form.Item>
+        </Form>
       </Card>
-    </Space>
+    </div>
   );
 };

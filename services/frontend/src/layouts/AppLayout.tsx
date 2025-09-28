@@ -28,15 +28,22 @@ export const AppLayout = ({ children }: PropsWithChildren) => {
   const navigate = useNavigate();
   const { user, logout, activeTerritory, setActiveTerritory, allowedTerritories } = useAuth();
 
-  const menuItems = useMemo<MenuProps['items']>(
-    () => [
+  const menuItems = useMemo<MenuProps['items']>(() => {
+    const items: MenuProps['items'] = [
       { key: '/dashboard', icon: <DashboardOutlined />, label: <Link to="/dashboard">Dashboard</Link> },
       { key: '/deals', icon: <ProjectOutlined />, label: <Link to="/deals">Pipeline</Link> },
       { key: '/contacts', icon: <TeamOutlined />, label: <Link to="/contacts">Contatti</Link> },
       { key: '/quick-order', icon: <ThunderboltOutlined />, label: <Link to="/quick-order">Ordine rapido</Link> },
-    ],
-    []
-  );
+    ];
+    if (user?.role === 'CEO' || user?.role === 'BACKOFFICE') {
+      items.splice(2, 0, {
+        key: '/reports',
+        icon: <ProjectOutlined />,
+        label: <Link to="/reports">Report</Link>,
+      });
+    }
+    return items;
+  }, [user?.role]);
 
   const selectedKey = useMemo(() => {
     if (location.pathname.startsWith('/customers')) {

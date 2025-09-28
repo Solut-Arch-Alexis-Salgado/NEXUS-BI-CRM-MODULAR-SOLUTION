@@ -1,0 +1,147 @@
+[
+  {
+    "id": "ld_001",
+    "contactId": "ct_001",
+    "ownerId": "user-john",
+    "territory": "JOHN",
+    "title": "Tabaccheria Rossi - Bundle Premium",
+    "stage": "NEGOTIATE",
+    "value": {"amount": 7200.0, "currency": "EUR"},
+    "probability": 0.55,
+    "notes": "Richiesta condizioni di pagamento rateali",
+    "createdAt": "2025-08-20T09:15:00Z",
+    "updatedAt": "2025-09-22T10:30:00Z",
+    "timeline": [
+      {
+        "id": "ev_101",
+        "at": "2025-09-05T14:00:00Z",
+        "channel": "CALL",
+        "summary": "Follow-up iniziale",
+        "meta": {"durationMin": 12}
+      },
+      {
+        "id": "ev_102",
+        "at": "2025-09-18T09:30:00Z",
+        "channel": "VISIT",
+        "summary": "Demo prodotto in store"
+      }
+    ],
+    "reminder": {"nextAt": "2025-09-28T08:00:00Z", "snoozedUntil": null}
+  },
+  {
+    "id": "ld_002",
+    "contactId": "ct_002",
+    "ownerId": "user-francesco",
+    "territory": "FRANCESCO",
+    "title": "Smoke Hub Napoli - Refill trimestrale",
+    "stage": "CONFIRM",
+    "value": {"amount": 9800.0, "currency": "EUR"},
+    "probability": 0.75,
+    "notes": "In attesa di firma digitale",
+    "createdAt": "2025-08-28T11:45:00Z",
+    "updatedAt": "2025-09-24T07:50:00Z",
+    "timeline": [
+      {
+        "id": "ev_201",
+        "at": "2025-09-10T10:00:00Z",
+        "channel": "EMAIL",
+        "summary": "Inviata proposta aggiornata"
+      },
+      {
+        "id": "ev_202",
+        "at": "2025-09-20T15:00:00Z",
+        "channel": "CALL",
+        "summary": "Verifica finale"
+      }
+    ],
+    "reminder": {"nextAt": "2025-09-25T09:00:00Z", "snoozedUntil": null}
+  },
+  {
+    "id": "ld_003",
+    "contactId": "ct_003",
+    "ownerId": "user-ivan",
+    "territory": "IVAN_CEO",
+    "title": "Roma Vape - Linea Corporate",
+    "stage": "QUALIFY",
+    "value": {"amount": 12500.0, "currency": "EUR"},
+    "probability": 0.2,
+    "notes": "Lead creato durante la fiera settoriale",
+    "createdAt": "2025-09-12T08:20:00Z",
+    "updatedAt": "2025-09-18T18:10:00Z",
+    "timeline": [
+      {
+        "id": "ev_301",
+        "at": "2025-09-12T10:00:00Z",
+        "channel": "VISIT",
+        "summary": "Incontro fiera",
+        "meta": {"durationMin": 30}
+      }
+    ],
+    "reminder": {"nextAt": "2025-09-27T10:00:00Z", "snoozedUntil": null}
+  },
+  {
+    "id": "ld_004",
+    "contactId": "ct_004",
+    "ownerId": "user-ivan",
+    "territory": "IVAN_CEO",
+    "title": "Premium Vape Milano - Upsell accessori",
+    "stage": "WON",
+    "value": {"amount": 15400.0, "currency": "EUR"},
+    "probability": 1.0,
+    "notes": "Ordine confermato",
+    "createdAt": "2025-07-20T09:00:00Z",
+    "updatedAt": "2025-08-02T09:30:00Z",
+    "timeline": [
+      {
+        "id": "ev_401",
+        "at": "2025-07-25T13:30:00Z",
+        "channel": "EMAIL",
+        "summary": "Inviata fattura"
+      }
+    ],
+    "reminder": {"nextAt": null, "snoozedUntil": null}
+  },
+  {
+    "id": "ld_005",
+    "contactId": "ct_005",
+    "ownerId": "user-john",
+    "territory": "JOHN",
+    "title": "Padova Smoke - Starter pack",
+    "stage": "NEW",
+    "value": {"amount": 3200.0, "currency": "EUR"},
+    "probability": 0.05,
+    "notes": "Richiede conferma disponibilità magazzino",
+    "createdAt": "2025-09-21T09:00:00Z",
+    "updatedAt": "2025-09-21T09:00:00Z",
+    "timeline": [],
+    "reminder": {"nextAt": "2025-09-26T09:00:00Z", "snoozedUntil": null}
+  },
+  {
+    "id": "ld_006",
+    "contactId": "ct_006",
+    "ownerId": "user-francesco",
+    "territory": "FRANCESCO",
+    "title": "Sicilia Vape - Contratto distributivo",
+    "stage": "LOST",
+    "value": {"amount": 980.0, "currency": "EUR"},
+    "probability": 0.0,
+    "notes": "Budget ridotto nel Q4",
+    "createdAt": "2025-06-10T12:30:00Z",
+    "updatedAt": "2025-08-01T10:00:00Z",
+    "timeline": [
+      {
+        "id": "ev_601",
+        "at": "2025-07-15T11:00:00Z",
+        "channel": "EMAIL",
+        "summary": "Inviata proposta"
+      },
+      {
+        "id": "ev_602",
+        "at": "2025-07-29T17:00:00Z",
+        "channel": "CALL",
+        "summary": "Cliente rimanda al Q1 2026"
+      }
+    ],
+    "reminder": {"nextAt": null, "snoozedUntil": null}
+  }
+]

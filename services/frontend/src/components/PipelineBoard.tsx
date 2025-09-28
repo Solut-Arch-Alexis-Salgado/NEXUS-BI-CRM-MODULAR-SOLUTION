@@ -9,9 +9,10 @@ interface PipelineBoardProps {
   columns: PipelineColumn[];
   loading?: boolean;
   onLeadMove?: (leadId: string, newStatus: LeadStatus) => void;
+  onLeadClick?: (leadId: string) => void;
 }
 
-export const PipelineBoard = ({ columns, loading, onLeadMove }: PipelineBoardProps) => {
+export const PipelineBoard = ({ columns, loading, onLeadMove, onLeadClick }: PipelineBoardProps) => {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const [activeLeadId, setActiveLeadId] = useState<string | null>(null);
 
@@ -48,7 +49,12 @@ export const PipelineBoard = ({ columns, loading, onLeadMove }: PipelineBoardPro
             {loading ? (
               <Skeleton active paragraph={{ rows: 6 }} />
             ) : (
-              <KanbanColumn column={column} loading={loading} activeLeadId={activeLeadId} />
+              <KanbanColumn
+                column={column}
+                loading={loading}
+                activeLeadId={activeLeadId}
+                onLeadClick={onLeadClick}
+              />
             )}
           </Col>
         ))}

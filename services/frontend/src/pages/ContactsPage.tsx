@@ -1,11 +1,12 @@
-import { MailOutlined, PhoneOutlined, PlusOutlined } from '@ant-design/icons';
-import { App, Button, Card, Form, Input, List, Modal, Select, Space, Tag, Typography } from 'antd';
-import { useMemo, useState } from 'react';
+import { MailOutlined, PhoneOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { App, Button, Card, Col, Form, Input, List, Modal, Row, Select, Space, Tag, Typography } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useContacts } from '../hooks';
 import type { Contact, Territory } from '../types';
 import { Api } from '../lib';
+import type { ContactFilters } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { useAuth } from '../context/AuthContext';
 
@@ -21,13 +22,38 @@ interface CreateContactForm {
 }
 
 export const ContactsPage = () => {
-  const { contacts, isLoading } = useContacts();
+  const { contacts, isLoading, filters, setFilters, data } = useContacts();
   const { user, hasTerritoryAccess, activeTerritory, allowedTerritories } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [form] = Form.useForm<CreateContactForm>();
+  const [filtersForm] = Form.useForm<ContactFilters>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { message } = App.useApp();
+
+  useEffect(() => {
+    const territoryFilter = activeTerritory === 'ALL' ? undefined : activeTerritory;
+    if (filters.territory === territoryFilter) {
+      return;
+    }
+    setFilters((previous) => ({
+      ...previous,
+      territory: territoryFilter,
+    }));
+  }, [activeTerritory, filters.territory, setFilters]);
+
+  useEffect(() => {
+    filtersForm.setFieldsValue({
+      q: filters.q,
+      region: filters.region,
+      province: filters.province,
+      tags: filters.tags,
+      segment: filters.segment,
+      clusterClienti: filters.clusterClienti,
+      clusterProdotti: filters.clusterProdotti,
+      ownerId: filters.ownerId,
+    });
+  }, [filters, filtersForm]);
 
   const createContact = useMutation({
     mutationFn: (payload: Partial<Contact>) => Api.createContact(payload),
@@ -76,6 +102,56 @@ export const ContactsPage = () => {
     return unique.map((territory) => ({ value: territory, label: territory }));
   }, [allowedTerritories]);
 
+  const rawContacts = data?.items ?? [];
+
+  const regions = useMemo(() => Array.from(new Set(rawContacts.map((item) => item.region).filter(Boolean))) as string[], [rawContacts]);
+  const provinces = useMemo(
+    () => Array.from(new Set(rawContacts.map((item) => item.province).filter(Boolean))) as string[],
+    [rawContacts],
+  );
+  const tagOptions = useMemo(() => Array.from(new Set(rawContacts.flatMap((item) => item.tags ?? []))), [rawContacts]);
+  const segments = useMemo(
+    () => Array.from(new Set(rawContacts.map((item) => item.rfm?.segment).filter(Boolean))) as string[],
+    [rawContacts],
+  );
+  const clusterClienti = useMemo(
+    () => Array.from(new Set(rawContacts.map((item) => item.clusters?.clienti).filter(Boolean))) as string[],
+    [rawContacts],
+  );
+  const clusterProdotti = useMemo(
+    () => Array.from(new Set(rawContacts.map((item) => item.clusters?.prodotti).filter(Boolean))) as string[],
+    [rawContacts],
+  );
+  const ownerOptions = useMemo(
+    () => Array.from(new Set(rawContacts.map((item) => item.ownerId))).map((value) => ({ value, label: value })),
+    [rawContacts],
+  );
+
+  const handleFiltersChange = (_: unknown, allValues: ContactFilters) => {
+    setFilters((previous) => ({
+      ...previous,
+      ...allValues,
+    }));
+  };
+
+  const resetFilters = () => {
+    const base: ContactFilters = {
+      tags: [],
+      q: undefined,
+      region: undefined,
+      province: undefined,
+      segment: undefined,
+      clusterClienti: undefined,
+      clusterProdotti: undefined,
+      ownerId: undefined,
+    };
+    filtersForm.resetFields();
+    setFilters((previous) => ({
+      ...previous,
+      ...base,
+    }));
+  };
+
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
@@ -93,6 +169,88 @@ export const ContactsPage = () => {
           Nuovo contatto
         </Button>
       </Space>
+
+      <Card>
+        <Form<ContactFilters>
+          form={filtersForm}
+          layout="vertical"
+          onValuesChange={handleFiltersChange}
+          initialValues={filters}
+        >
+          <Row gutter={[16, 16]}>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="q" label="Ricerca testo">
+                <Input.Search allowClear placeholder="Nome, email o azienda" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="region" label="Regione">
+                <Select
+                  allowClear
+                  placeholder="Tutte le regioni"
+                  options={regions.map((value) => ({ value, label: value }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="province" label="Provincia">
+                <Select
+                  allowClear
+                  placeholder="Tutte le province"
+                  options={provinces.map((value) => ({ value, label: value }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="tags" label="Tag">
+                <Select
+                  mode="multiple"
+                  allowClear
+                  placeholder="Seleziona tag"
+                  options={tagOptions.map((value) => ({ value, label: value }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="segment" label="Segmento RFM">
+                <Select
+                  allowClear
+                  placeholder="Tutti i segmenti"
+                  options={segments.map((value) => ({ value, label: value }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="clusterClienti" label="Cluster Clienti">
+                <Select
+                  allowClear
+                  placeholder="Tutti i cluster clienti"
+                  options={clusterClienti.map((value) => ({ value, label: value }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="clusterProdotti" label="Cluster Prodotti">
+                <Select
+                  allowClear
+                  placeholder="Tutti i cluster prodotti"
+                  options={clusterProdotti.map((value) => ({ value, label: value }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12} lg={8}>
+              <Form.Item name="ownerId" label="Owner">
+                <Select allowClear placeholder="Tutti" options={ownerOptions} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Space>
+            <Button type="default" icon={<ReloadOutlined />} onClick={resetFilters}>
+              Reset filtri
+            </Button>
+          </Space>
+        </Form>
+      </Card>
 
       <List
         loading={isLoading}
@@ -130,6 +288,13 @@ export const ContactsPage = () => {
                       {contact.tags?.length ? null : <Tag color="default">Nessun tag</Tag>}
                     </Space>
                   </Space>
+
+                  {contact.rfm ? (
+                    <Space direction="vertical" size={4}>
+                      <Typography.Text type="secondary">Segmento RFM</Typography.Text>
+                      <Tag color="blue">{contact.rfm.segment}</Tag>
+                    </Space>
+                  ) : null}
 
                   <Space direction="vertical" size={4}>
                     <Typography.Text type="secondary">Qualità dati</Typography.Text>
@@ -187,7 +352,7 @@ export const ContactsPage = () => {
           <Form.Item name="companyName" label="Ragione sociale">
             <Input />
           </Form.Item>
-          <Form.Item name="email" label="Email" rules={[{ type: 'email', message: 'Email non valida' }]}> 
+          <Form.Item name="email" label="Email" rules={[{ type: 'email', message: 'Email non valida' }]}>
             <Input />
           </Form.Item>
           <Form.Item name="phone" label="Telefono">

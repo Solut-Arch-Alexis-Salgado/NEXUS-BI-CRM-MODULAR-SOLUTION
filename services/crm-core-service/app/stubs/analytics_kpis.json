@@ -1,0 +1,5 @@
+[
+  {"code": "revenue_90d", "label": "Fatturato 90d", "value": 91200.3, "unit": "EUR", "deltaPct": 0.08},
+  {"code": "orders_30d", "label": "Ordini 30d", "value": 142, "unit": "COUNT", "deltaPct": 0.12},
+  {"code": "avg_ticket", "label": "Ticket medio", "value": 415.4, "unit": "EUR", "deltaPct": -0.03}
+]

@@ -2,9 +2,9 @@ export type Territory = 'FRANCESCO' | 'JOHN' | 'IVAN_CEO';
 
 export type UserRole = 'CEO' | 'BACKOFFICE' | 'SALES_MANAGER' | 'SALES_REP';
 
-export type LeadStatus = 'QUALIFY' | 'DISCOVERY' | 'NEGOTIATION' | 'CONFIRM' | 'WON' | 'LOST';
+export type LeadStatus = 'NEW' | 'QUALIFY' | 'NEGOTIATE' | 'CONFIRM' | 'WON' | 'LOST';
 
-export type OrderStatus = 'DRAFT' | 'REVIEW' | 'CONFIRM' | 'ORDERED';
+export type OrderStatus = 'DRAFT' | 'CONFIRM' | 'SUBMITTED';
 
 export type ProposalStatus = 'DRAFT' | 'SENT' | 'SIGNED' | 'REJECTED';
 
@@ -21,19 +21,35 @@ export interface User {
   territories?: Territory[];
 }
 
+export interface RfmScore {
+  recencyDays: number;
+  frequency: number;
+  monetary: number;
+  segment: string;
+}
+
+export interface CustomerClusters {
+  clienti: string;
+  prodotti: string;
+}
+
 export interface Contact {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
   ownerId: string;
+  company?: string;
   companyName?: string;
   phone?: string;
   territory: Territory;
   region?: string;
+  province?: string;
   lifetimeValue?: number;
   lastOrderDate?: string;
   tags?: string[];
+  rfm?: RfmScore;
+  clusters?: CustomerClusters;
 }
 
 export interface LeadValueSummary {
@@ -153,19 +169,19 @@ export interface SalesStageDefinition {
 
 export const PIPELINE_STAGES: SalesStageDefinition[] = [
   {
+    status: 'NEW',
+    label: 'Nuovi',
+    probability: 0.05,
+    description: 'Lead appena creati in attesa di qualifica.'
+  },
+  {
     status: 'QUALIFY',
     label: 'Qualifica',
     probability: 0.2,
     description: 'Lead valutati rapidamente per capire se proseguire.'
   },
   {
-    status: 'DISCOVERY',
-    label: 'Discovery',
-    probability: 0.35,
-    description: 'Analisi del bisogno e raccolta dei requisiti del cliente.'
-  },
-  {
-    status: 'NEGOTIATION',
+    status: 'NEGOTIATE',
     label: 'Negoziazione',
     probability: 0.55,
     description: 'Trattativa commerciale attiva con proposte e controfferte.'

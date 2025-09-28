@@ -1,0 +1,5 @@
+[
+  {"customerId": "ct_002", "customerName": "Smoke Hub Napoli", "territory": "FRANCESCO", "revenue": 24500.5},
+  {"customerId": "ct_004", "customerName": "Premium Vape Milano", "territory": "IVAN_CEO", "revenue": 19800.0},
+  {"customerId": "ct_001", "customerName": "Tabaccheria Rossi", "territory": "JOHN", "revenue": 12400.0}
+]
