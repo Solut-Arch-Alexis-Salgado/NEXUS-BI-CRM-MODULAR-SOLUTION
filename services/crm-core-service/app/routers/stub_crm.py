@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel, EmailStr, Field
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "stubs"
@@ -32,9 +32,21 @@ class RfmScore(BaseModel):
     segment: str
 
 
+class RfmScoreUpdate(BaseModel):
+    recencyDays: Optional[int] = None
+    frequency: Optional[int] = None
+    monetary: Optional[float] = None
+    segment: Optional[str] = None
+
+
 class ClusterTags(BaseModel):
     clienti: str
     prodotti: str
+
+
+class ClusterTagsUpdate(BaseModel):
+    clienti: Optional[str] = None
+    prodotti: Optional[str] = None
 
 
 class ContactBase(BaseModel):
@@ -56,11 +68,27 @@ class Contact(ContactBase):
     territory: Territory
     lifetimeValue: Optional[float] = None
     lastOrderDate: Optional[str] = None
+    updatedAt: Optional[str] = None
 
 
 class ContactCreate(ContactBase):
     ownerId: str
     territory: Territory
+
+
+class ContactUpdate(BaseModel):
+    firstName: Optional[str] = None
+    lastName: Optional[str] = None
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None
+    company: Optional[str] = None
+    region: Optional[str] = None
+    province: Optional[str] = None
+    tags: Optional[list[str]] = None
+    rfm: Optional[RfmScoreUpdate | None] = None
+    clusters: Optional[ClusterTagsUpdate | None] = None
+    lifetimeValue: Optional[float] = None
+    lastOrderDate: Optional[str] = None
 
 
 class ContactListResponse(BaseModel):
@@ -181,6 +209,7 @@ class AccountSnapshot(BaseModel):
 router = APIRouter(prefix="/crm", tags=["Stub CRM"])
 
 _contacts: list[Contact] = [Contact(**item) for item in _load_fixture("crm_contacts")]
+_archived_contacts: list[dict] = []
 _leads: list[Lead] = [Lead(**item) for item in _load_fixture("crm_leads")]
 _orders: list[Order] = [Order(**item) for item in _load_fixture("crm_orders")]
 _accounts: list[AccountSnapshot] = [
@@ -296,9 +325,72 @@ def list_contacts(
 @router.post("/contacts", response_model=Contact, status_code=201)
 def create_contact(payload: ContactCreate):
     new_id = f"ct_{uuid4().hex[:6]}"
-    contact = Contact(id=new_id, **payload.model_dump())
+    now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+    contact = Contact(id=new_id, updatedAt=now, **payload.model_dump())
     _contacts.append(contact)
     return contact
+
+
+def _get_contact_index(contact_id: str) -> int:
+    for index, contact in enumerate(_contacts):
+        if contact.id == contact_id:
+            return index
+    raise HTTPException(status_code=404, detail="Contatto non trovato")
+
+
+@router.get("/contacts/{contact_id}", response_model=Contact)
+def get_contact(contact_id: str):
+    index = _get_contact_index(contact_id)
+    return _contacts[index]
+
+
+@router.patch("/contacts/{contact_id}", response_model=Contact)
+def update_contact(contact_id: str, payload: ContactUpdate):
+    index = _get_contact_index(contact_id)
+    current = _contacts[index]
+    updated_data = current.model_dump()
+    patch = payload.model_dump(exclude_unset=True)
+
+    if "tags" in patch and patch["tags"] is None:
+        updated_data["tags"] = []
+        patch.pop("tags")
+
+    if "rfm" in patch:
+        rfm_payload = patch["rfm"]
+        if rfm_payload is None:
+            updated_data["rfm"] = None
+        else:
+            base = updated_data.get("rfm") or {}
+            base.update(rfm_payload)
+            updated_data["rfm"] = RfmScore(**base)
+        patch.pop("rfm")
+
+    if "clusters" in patch:
+        clusters_payload = patch["clusters"]
+        if clusters_payload is None:
+            updated_data["clusters"] = None
+        else:
+            base = updated_data.get("clusters") or {}
+            base.update(clusters_payload)
+            updated_data["clusters"] = ClusterTags(**base)
+        patch.pop("clusters")
+
+    updated_data.update(patch)
+    updated_data["updatedAt"] = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+
+    updated_contact = Contact(**updated_data)
+    _contacts[index] = updated_contact
+    return updated_contact
+
+
+@router.delete("/contacts/{contact_id}", status_code=204)
+def delete_contact(contact_id: str):
+    index = _get_contact_index(contact_id)
+    contact = _contacts.pop(index)
+    archived = contact.model_dump()
+    archived["deletedAt"] = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+    _archived_contacts.append(archived)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/leads", response_model=list[Lead])
