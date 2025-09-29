@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Api } from '../lib';
 import type { GetKpisParams } from '../lib';
-import type { KpiValue, MetricKey } from '../types';
+import type { KpiValue } from '../types';
 
-type KpiLookup = Partial<Record<MetricKey, KpiValue>>;
+type KpiLookup = Record<string, KpiValue>;
 
 export const useDashboardKpis = (params?: GetKpisParams) => {
   const query = useQuery({
@@ -27,7 +27,7 @@ export const useDashboardKpis = (params?: GetKpisParams) => {
     return filteredData.reduce<KpiLookup>((acc, item) => {
       acc[item.key] = item;
       return acc;
-    }, {});
+    }, {} as KpiLookup);
   }, [filteredData]);
 
   return {

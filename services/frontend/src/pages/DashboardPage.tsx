@@ -15,10 +15,17 @@ import { useDashboardKpis, useLeads, usePivotData, useTerritoryPerformance } fro
 import { useAuth } from '../context/AuthContext';
 
 const kpiFallback: KpiValue[] = [
-  { key: 'ricavi', label: 'Ricavi', value: 0, unit: 'currency', scope: 'analitico_full' },
-  { key: 'ordini', label: 'Numero ordini', value: 0, unit: 'count', scope: 'analitico_full' },
-  { key: 'quantita_venduta', label: 'Quantità venduta', value: 0, unit: 'quantity', scope: 'analitico_full' },
-  { key: 'aov', label: 'Average Order Value', value: 0, unit: 'currency', scope: 'analitico_full' },
+  { key: 'ricavi', code: 'ricavi', label: 'Ricavi', value: 0, unit: 'currency', scope: 'analitico_full' },
+  { key: 'ordini', code: 'ordini', label: 'Numero ordini', value: 0, unit: 'count', scope: 'analitico_full' },
+  {
+    key: 'quantita_venduta',
+    code: 'quantita_venduta',
+    label: 'Quantità venduta',
+    value: 0,
+    unit: 'quantity',
+    scope: 'analitico_full',
+  },
+  { key: 'aov', code: 'aov', label: 'Average Order Value', value: 0, unit: 'currency', scope: 'analitico_full' },
 ];
 
 const scopeOptions = [
@@ -41,7 +48,7 @@ const groupDimensionOptions = [
   { label: 'Classe prodotto', value: 'classe_prodotto' },
 ];
 
-export const DashboardPage = () => {
+const DashboardPage = () => {
   const { hasTerritoryAccess, activeTerritory } = useAuth();
   const [scope, setScope] = useState<ScopeKey>('analitico_full');
   const [segment, setSegment] = useState<'all' | SegmentKey>('all');
@@ -246,3 +253,5 @@ export const DashboardPage = () => {
     </Space>
   );
 };
+
+export default DashboardPage;

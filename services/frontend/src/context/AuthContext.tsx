@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import type { Territory, User, UserRole } from '../types';
+import type { Territory, TerritoryFilter, User, UserRole } from '../types';
 
 const isSuperUser = (role: UserRole) => role === 'BACKOFFICE' || role === 'CEO';
 
@@ -10,8 +10,6 @@ export type AuthenticatedUser = User & {
   firstName: string;
   lastName: string;
 };
-
-type TerritoryFilter = Territory | 'ALL';
 
 interface AuthContextValue {
   user: AuthenticatedUser | null;

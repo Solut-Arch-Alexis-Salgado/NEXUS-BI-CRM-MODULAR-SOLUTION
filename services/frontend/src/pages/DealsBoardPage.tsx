@@ -6,16 +6,21 @@ const DealsBoardPage = () => {
   const {
     columns,
     summary,
-    onDragEnd,
+    onLeadMove,
     isLoading,
     error,
+    summaryQuery,
+    metricsQuery,
+    moveMutation,
   } = usePipelineBoard();
 
-  if (error) {
+  const combinedError = error ?? summaryQuery.error ?? metricsQuery.error ?? moveMutation.error;
+
+  if (combinedError) {
     return (
       <Card>
         <Typography.Text type="danger">
-          Errore nel caricamento pipeline: {String(error)}
+          Errore nel caricamento pipeline: {String(combinedError)}
         </Typography.Text>
       </Card>
     );
@@ -29,7 +34,7 @@ const DealsBoardPage = () => {
       <PipelineBoard
         columns={columns}
         summary={summary}
-        onDragEnd={onDragEnd}
+        onLeadMove={onLeadMove}
         loading={isLoading}
       />
     </div>

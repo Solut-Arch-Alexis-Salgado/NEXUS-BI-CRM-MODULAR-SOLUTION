@@ -1,4 +1,27 @@
-import type { Contact, LeadStatus, OrderStatus, Territory } from '../types';
+import type { Contact, LeadStatus, OrderStatus, PivotQuery, Territory, TerritoryFilter } from '../types';
+
+export type QueryParamValue = string | number | boolean | undefined;
+export type QueryParamInput = QueryParamValue | QueryParamValue[];
+
+export interface AnalyticsFilterParams {
+  territory?: TerritoryFilter;
+  scope?: string;
+  segment?: string;
+  range?: string;
+  ownerId?: string;
+  [key: string]: QueryParamInput;
+}
+
+export type GetAccountSnapshotsParams = AnalyticsFilterParams;
+
+export interface GetKpisParams extends AnalyticsFilterParams {
+  metricKeys?: string[];
+}
+
+export interface GetPivotParams {
+  query: PivotQuery;
+  filters?: AnalyticsFilterParams;
+}
 
 export interface ContactFilters {
   q?: string;
@@ -9,7 +32,7 @@ export interface ContactFilters {
   clusterClienti?: string;
   clusterProdotti?: string;
   ownerId?: string;
-  territory?: Territory | 'ALL';
+  territory?: TerritoryFilter;
   page?: number;
   pageSize?: number;
   sort?: string;

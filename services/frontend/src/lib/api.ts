@@ -9,19 +9,23 @@ import type {
   LeadStatus,
   Order,
   PipelineSummary,
+  PivotQuery,
+  PivotResult,
   Territory,
-} from '../types';
-import type {
-  KpiValue,
-  PipelineMetricSnapshot,
   TerritoryPerformance,
+  PipelineMetricSnapshot,
+  KpiValue,
 } from '../types';
 import type {
+  AnalyticsFilterParams,
   ContactFilters,
-  PaginatedContacts,
   CreateLeadPayload,
+  GetAccountSnapshotsParams,
+  GetKpisParams,
+  GetPivotParams,
   LeadPatchPayload,
   OrderCreatePayload,
+  PaginatedContacts,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -35,10 +39,14 @@ const httpClient: AxiosInstance = axios.create({
 
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
+type QueryRecord = Record<string, string | number | boolean | undefined>;
+
+type WithMetricKeys = QueryRecord & { metricKeys?: string };
+
 interface RequestConfig<TBody = unknown> {
   method: HttpMethod;
   url: string;
-  params?: Record<string, unknown>;
+  params?: QueryRecord | WithMetricKeys;
   data?: TBody;
 }
 
@@ -55,21 +63,58 @@ const call = async <T>(mockFn: () => Promise<T> | T, httpFn: () => Promise<T>): 
   return await httpFn();
 };
 
-const serializeContactFilters = (filters: ContactFilters) => {
-  const params: Record<string, unknown> = {};
+const normalizeTerritory = (territory?: string) => (territory === 'ALL' ? undefined : territory);
+
+const serializeContactFilters = (filters: ContactFilters): QueryRecord => {
+  const params: QueryRecord = {};
   if (filters.q) params.q = filters.q;
   if (filters.region) params.region = filters.region;
   if (filters.province) params.province = filters.province;
-  if (filters.tags?.length) params.tags = filters.tags;
+  if (filters.tags?.length) params.tags = filters.tags.join(',');
   if (filters.segment) params['rfm.segment'] = filters.segment;
   if (filters.clusterClienti) params['clusters.clienti'] = filters.clusterClienti;
   if (filters.clusterProdotti) params['clusters.prodotti'] = filters.clusterProdotti;
   if (filters.ownerId) params.ownerId = filters.ownerId;
   if (filters.territory && filters.territory !== 'ALL') params.territory = filters.territory;
-  if (filters.page) params.page = filters.page;
-  if (filters.pageSize) params.pageSize = filters.pageSize;
+  if (typeof filters.page === 'number') params.page = filters.page;
+  if (typeof filters.pageSize === 'number') params.pageSize = filters.pageSize;
   if (filters.sort) params.sort = filters.sort;
   return params;
+};
+
+const serializeAnalyticsParams = (params?: AnalyticsFilterParams): QueryRecord => {
+  if (!params) {
+    return {};
+  }
+  const result: QueryRecord = {};
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null) {
+      return;
+    }
+    if (key === 'metricKeys') {
+      return;
+    }
+    if (key === 'territory' && value === 'ALL') {
+      return;
+    }
+    if (Array.isArray(value)) {
+      if (value.length) {
+        result[key] = value.join(',');
+      }
+      return;
+    }
+    result[key] = value as string | number | boolean;
+  });
+  return result;
+};
+
+const serializeKpiParams = (params?: GetKpisParams): WithMetricKeys => {
+  const base = serializeAnalyticsParams(params);
+  const serialized: WithMetricKeys = { ...base };
+  if (params?.metricKeys?.length) {
+    serialized.metricKeys = params.metricKeys.join(',');
+  }
+  return serialized;
 };
 
 export interface GetLeadsParams {
@@ -91,14 +136,35 @@ export const Api = {
         }),
     ),
   createContact: (payload: Partial<Contact>) =>
-    call<Contact>(() => mockApi.createContact(payload), () => request<Contact, Partial<Contact>>({ method: 'post', url: '/crm/contacts', data: payload })),
+    call<Contact>(
+      () => mockApi.createContact(payload),
+      () =>
+        request<Contact, Partial<Contact>>({
+          method: 'post',
+          url: '/crm/contacts',
+          data: payload,
+        }),
+    ),
   getLeads: (params?: GetLeadsParams) =>
     call<Lead[]>(
       () => mockApi.getLeads(params ?? {}),
-      () => request<Lead[]>({ method: 'get', url: '/crm/leads', params }),
+      () =>
+        request<Lead[]>({
+          method: 'get',
+          url: '/crm/leads',
+          params: params
+            ? {
+                ...params,
+                territory: params.territory ? normalizeTerritory(params.territory) : undefined,
+              }
+            : undefined,
+        }),
     ),
   getLead: (leadId: string) =>
-    call<Lead>(() => mockApi.getLead(leadId), () => request<Lead>({ method: 'get', url: `/crm/leads/${leadId}` })),
+    call<Lead>(
+      () => mockApi.getLead(leadId),
+      () => request<Lead>({ method: 'get', url: `/crm/leads/${leadId}` }),
+    ),
   createLead: (payload: CreateLeadPayload) =>
     call<Lead>(
       () => mockApi.createLead(payload),
@@ -129,43 +195,146 @@ export const Api = {
           data: { stage },
         }),
     ),
-  getOrders: () => call<Order[]>(() => mockApi.getOrders(), () => request<Order[]>({ method: 'get', url: '/crm/orders' })),
+  getOrders: () =>
+    call<Order[]>(
+      () => mockApi.getOrders(),
+      () => request<Order[]>({ method: 'get', url: '/crm/orders' }),
+    ),
   createOrder: (payload: OrderCreatePayload) =>
     call<Order>(
       () => mockApi.createOrder(payload),
       () => request<Order, OrderCreatePayload>({ method: 'post', url: '/crm/orders', data: payload }),
     ),
   getInteractions: () => request<Interaction[]>({ method: 'get', url: '/crm/interactions' }),
-  getAccountSnapshots: () =>
+  getAccountSnapshots: (params: GetAccountSnapshotsParams = {}) =>
     call<AccountSnapshot[]>(
-      () => mockApi.getAccountSnapshots(),
-      () => request<AccountSnapshot[]>({ method: 'get', url: '/crm/accounts/snapshots' }),
+      () => mockApi.getAccountSnapshots(params),
+      () =>
+        request<AccountSnapshot[]>({
+          method: 'get',
+          url: '/crm/accounts/snapshots',
+          params: serializeAnalyticsParams(params),
+        }),
     ),
-  getKpis: () => call<KpiValue[]>(() => mockApi.getKpis(), () => request<KpiValue[]>({ method: 'get', url: '/analytics/kpis' })),
-  getPipelineMetrics: () =>
+  getKpis: (params?: GetKpisParams) =>
+    call<KpiValue[]>(
+      () => mockApi.getKpis(params ?? {}),
+      () =>
+        request<KpiValue[]>({
+          method: 'get',
+          url: '/analytics/kpis',
+          params: serializeKpiParams(params),
+        }),
+    ),
+  getPipelineMetrics: (params?: AnalyticsFilterParams) =>
     call<PipelineMetricSnapshot[]>(
-      () => mockApi.getPipelineMetrics(),
-      () => request<PipelineMetricSnapshot[]>({ method: 'get', url: '/analytics/pipeline-metrics' }),
+      () => mockApi.getPipelineMetrics(params ?? {}),
+      () =>
+        request<PipelineMetricSnapshot[]>({
+          method: 'get',
+          url: '/analytics/pipeline-metrics',
+          params: serializeAnalyticsParams(params),
+        }),
     ),
-  getPipelineSummary: () =>
+  getPipelineSummary: (params?: AnalyticsFilterParams) =>
     call<PipelineSummary>(
-      () => mockApi.getPipelineSummary(),
-      () => request<PipelineSummary>({ method: 'get', url: '/analytics/pipeline-summary' }),
+      () => mockApi.getPipelineSummary(params ?? {}),
+      () =>
+        request<PipelineSummary>({
+          method: 'get',
+          url: '/analytics/pipeline-summary',
+          params: serializeAnalyticsParams(params),
+        }),
     ),
-  getTerritoryPerformance: () =>
+  getTerritoryPerformance: (params?: AnalyticsFilterParams) =>
     call<TerritoryPerformance[]>(
-      () => mockApi.getTerritoryPerformance(),
-      () => request<TerritoryPerformance[]>({ method: 'get', url: '/analytics/territory-performance' }),
+      () => mockApi.getTerritoryPerformance(params ?? {}),
+      () =>
+        request<TerritoryPerformance[]>({
+          method: 'get',
+          url: '/analytics/territory-performance',
+          params: serializeAnalyticsParams(params),
+        }),
     ),
-  getTopCustomers: () =>
-    call(() => mockApi.getTopCustomers(), () => request({ method: 'get', url: '/analytics/top-customers' })),
-  getTopProducts: () =>
-    call(() => mockApi.getTopProducts(), () => request({ method: 'get', url: '/analytics/top-products' })),
-  getMix: () => call(() => mockApi.getMix(), () => request({ method: 'get', url: '/analytics/mix' })),
-  getTrend: () => call(() => mockApi.getTrend(), () => request({ method: 'get', url: '/analytics/trend' })),
-  getSeasonality: () =>
-    call(() => mockApi.getSeasonality(), () => request({ method: 'get', url: '/analytics/seasonality' })),
-  getCohort: () => call(() => mockApi.getCohort(), () => request({ method: 'get', url: '/analytics/cohort' })),
+  getTopCustomers: (params?: AnalyticsFilterParams) =>
+    call(
+      () => mockApi.getTopCustomers(params ?? {}),
+      () =>
+        request({
+          method: 'get',
+          url: '/analytics/top-customers',
+          params: serializeAnalyticsParams(params),
+        }),
+    ),
+  getTopProducts: (params?: AnalyticsFilterParams) =>
+    call(
+      () => mockApi.getTopProducts(params ?? {}),
+      () =>
+        request({
+          method: 'get',
+          url: '/analytics/top-products',
+          params: serializeAnalyticsParams(params),
+        }),
+    ),
+  getMix: (params?: AnalyticsFilterParams) =>
+    call(
+      () => mockApi.getMix(params ?? {}),
+      () =>
+        request({
+          method: 'get',
+          url: '/analytics/mix',
+          params: serializeAnalyticsParams(params),
+        }),
+    ),
+  getTrend: (params?: AnalyticsFilterParams) =>
+    call(
+      () => mockApi.getTrend(params ?? {}),
+      () =>
+        request({
+          method: 'get',
+          url: '/analytics/trend',
+          params: serializeAnalyticsParams(params),
+        }),
+    ),
+  getSeasonality: (params?: AnalyticsFilterParams) =>
+    call(
+      () => mockApi.getSeasonality(params ?? {}),
+      () =>
+        request({
+          method: 'get',
+          url: '/analytics/seasonality',
+          params: serializeAnalyticsParams(params),
+        }),
+    ),
+  getCohort: (params?: AnalyticsFilterParams) =>
+    call(
+      () => mockApi.getCohort(params ?? {}),
+      () =>
+        request({
+          method: 'get',
+          url: '/analytics/cohort',
+          params: serializeAnalyticsParams(params),
+        }),
+    ),
+  getPivot: (params: GetPivotParams) =>
+    call<PivotResult>(
+      () => mockApi.getPivot(params),
+      () =>
+        request<PivotResult, { query: PivotQuery; filters?: QueryRecord }>({
+          method: 'post',
+          url: '/analytics/pivot',
+          data: {
+            query: params.query,
+            filters: params.filters ? serializeAnalyticsParams(params.filters) : undefined,
+          },
+        }),
+    ),
 };
 
-export type { ContactFilters, PaginatedContacts, CreateLeadPayload, LeadPatchPayload, OrderCreatePayload } from './api-types';
+export type {
+  ContactFilters,
+  PaginatedContacts,
+  CreateLeadPayload,
+  LeadPatchPayload,
+  OrderCreatePayload,
+};

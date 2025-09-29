@@ -1,11 +1,15 @@
 import type {
   AccountSnapshot,
   Contact,
+  KpiValue,
   Lead,
   LeadReminder,
   LeadTimelineEvent,
   Order,
+  PipelineMetricSnapshot,
+  PipelineSummary,
   TerritoryPerformance,
+  PivotResult,
 } from '../../types';
 
 export const mockContacts: Contact[] = [
@@ -268,45 +272,76 @@ export const mockOrders: Order[] = [
 
 export const mockSnapshots: AccountSnapshot[] = [
   {
-    accountId: 'acc_001',
     contact: mockContacts[1],
-    contactId: 'ct_002',
-    company: 'Smoke Hub Napoli',
-    territory: 'FRANCESCO',
     lastOrder: mockOrders[0],
     openLeads: mockLeads.filter((lead) => lead.contactId === 'ct_002'),
+    recentInteractions: [],
+  },
+  {
+    contact: mockContacts[3],
+    lastOrder: mockOrders[1],
+    openLeads: mockLeads.filter((lead) => lead.contactId === 'ct_004'),
     recentInteractions: [],
   },
 ];
 
 export const mockTerritoryPerformance: TerritoryPerformance[] = [
-  { territory: 'FRANCESCO', revenue: 45210, orders: 81 },
-  { territory: 'JOHN', revenue: 38900.5, orders: 69 },
-  { territory: 'IVAN_CEO', revenue: 91200.3, orders: 120 },
+  { territory: 'FRANCESCO', ricavi: 45210, ordini: 81, quantita_venduta: 1580, topSegmentShare: 0.42 },
+  { territory: 'JOHN', ricavi: 38900.5, ordini: 69, quantita_venduta: 1210, topSegmentShare: 0.36 },
+  { territory: 'IVAN_CEO', ricavi: 91200.3, ordini: 120, quantita_venduta: 2025, topSegmentShare: 0.48 },
 ];
 
-export const mockKpis = [
-  { code: 'revenue_90d', label: 'Fatturato 90d', value: 91200.3, unit: 'EUR', deltaPct: 0.08 },
-  { code: 'orders_30d', label: 'Ordini 30d', value: 142, unit: 'COUNT', deltaPct: 0.12 },
-  { code: 'avg_ticket', label: 'Ticket medio', value: 415.4, unit: 'EUR', deltaPct: -0.03 },
+export const mockKpis: KpiValue[] = [
+  {
+    key: 'revenue_90d',
+    code: 'revenue_90d',
+    label: 'Fatturato 90d',
+    value: 91200.3,
+    unit: 'currency',
+    deltaPct: 0.08,
+    scope: 'analitico_full',
+  },
+  {
+    key: 'orders_30d',
+    code: 'orders_30d',
+    label: 'Ordini 30d',
+    value: 142,
+    unit: 'count',
+    deltaPct: 0.12,
+    scope: 'analitico_full',
+  },
+  {
+    key: 'avg_ticket',
+    code: 'avg_ticket',
+    label: 'Ticket medio',
+    value: 415.4,
+    unit: 'currency',
+    deltaPct: -0.03,
+    scope: 'analitico_full',
+  },
+  {
+    key: 'ricavi_originali',
+    code: 'ricavi_originali',
+    label: 'Ricavi originali',
+    value: 81200.3,
+    unit: 'currency',
+    deltaPct: 0.05,
+    scope: 'contabile',
+  },
 ];
 
-export const mockPipelineMetrics = {
-  conversionRates: {
-    'NEW→QUALIFY': 0.62,
-    'QUALIFY→NEGOTIATE': 0.55,
-    'NEGOTIATE→CONFIRM': 0.48,
-    'CONFIRM→WON': 0.7,
-  },
-  avgTimeInStageDays: {
-    NEW: 2.1,
-    QUALIFY: 3.2,
-    NEGOTIATE: 5.8,
-    CONFIRM: 1.7,
-  },
-};
+export const mockPipelineMetrics: PipelineMetricSnapshot[] = [
+  { stage: 'NEW', leadCount: 3, totalValue: 12400, conversionRate: 0.62 },
+  { stage: 'QUALIFY', leadCount: 4, totalValue: 17800, conversionRate: 0.55 },
+  { stage: 'NEGOTIATE', leadCount: 2, totalValue: 9800, conversionRate: 0.48 },
+  { stage: 'CONFIRM', leadCount: 2, totalValue: 19600, conversionRate: 0.7 },
+  { stage: 'WON', leadCount: 6, totalValue: 40210.5, conversionRate: 1 },
+];
 
-export const mockPipelineSummary = {
+export const mockPipelineSummary: PipelineSummary = {
+  totalLeads: mockLeads.length,
+  weightedPipeline: 48600,
+  forecastNext90Days: 61200,
   stageCounts: {
     NEW: 3,
     QUALIFY: 4,
@@ -315,4 +350,20 @@ export const mockPipelineSummary = {
     WON: 6,
     LOST: 3,
   },
+};
+
+export const mockPivotResult: PivotResult = {
+  query: {
+    dimensions: ['mese', 'categoria'],
+    measures: ['ricavi', 'ordini', 'aov'],
+    limit: 50,
+  },
+  rows: [
+    { mese: '2025-07', categoria: 'Liquidi', ricavi: 18210, ordini: 68, aov: 268 },
+    { mese: '2025-07', categoria: 'Dispositivi', ricavi: 15420, ordini: 32, aov: 482 },
+    { mese: '2025-08', categoria: 'Liquidi', ricavi: 19500, ordini: 72, aov: 271 },
+    { mese: '2025-08', categoria: 'Accessori', ricavi: 8200, ordini: 41, aov: 200 },
+    { mese: '2025-09', categoria: 'Liquidi', ricavi: 21050, ordini: 78, aov: 270 },
+    { mese: '2025-09', categoria: 'Dispositivi', ricavi: 18600, ordini: 36, aov: 517 },
+  ],
 };

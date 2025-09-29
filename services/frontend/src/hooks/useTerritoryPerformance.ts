@@ -5,5 +5,5 @@ import type { TerritoryPerformance } from '../types';
 export const useTerritoryPerformance = () =>
   useQuery<TerritoryPerformance[]>({
     queryKey: ['territory-performance'],
-    queryFn: Api.getTerritoryPerformance,
+    queryFn: () => Api.getTerritoryPerformance(),
   });

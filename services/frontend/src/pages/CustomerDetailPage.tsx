@@ -7,7 +7,7 @@ import type { AccountSnapshot, Interaction, Lead, Order } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 
-export const CustomerDetailPage = () => {
+const CustomerDetailPage = () => {
   const { contactId } = useParams<{ contactId: string }>();
   const snapshots = useAccountSnapshots();
   const leadsQuery = useLeads();
@@ -204,3 +204,5 @@ export const CustomerDetailPage = () => {
     </Space>
   );
 };
+
+export default CustomerDetailPage;
