@@ -21,7 +21,7 @@ const roleLabels: Record<UserRole, string> = {
 
 const roleLabel = (role: string) => roleLabels[role as UserRole] ?? role;
 
-export const LoginPage = () => {
+const LoginPage = () => {
   const { availableUsers, login, isAuthenticated } = useAuth();
   const location = useLocation();
   const { message } = App.useApp();
@@ -93,3 +93,5 @@ export const LoginPage = () => {
     </div>
   );
 };
+
+export default LoginPage;

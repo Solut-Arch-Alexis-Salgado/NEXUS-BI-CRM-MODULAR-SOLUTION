@@ -1,4 +1,14 @@
-import { mockContacts, mockKpis, mockLeads, mockOrders, mockPipelineMetrics, mockPipelineSummary, mockSnapshots, mockTerritoryPerformance } from './data';
+import {
+  mockContacts,
+  mockKpis,
+  mockLeads,
+  mockOrders,
+  mockPipelineMetrics,
+  mockPipelineSummary,
+  mockPivotResult,
+  mockSnapshots,
+  mockTerritoryPerformance,
+} from './data';
 import type {
   AccountSnapshot,
   Contact,
@@ -7,12 +17,16 @@ import type {
   Order,
 } from '../../types';
 import type {
+  AnalyticsFilterParams,
   ContactFilters,
   CreateLeadPayload,
+  GetPivotParams,
+  GetKpisParams,
   LeadPatchPayload,
   OrderCreatePayload,
   PaginatedContacts,
 } from '../api-types';
+import type { PivotResult } from '../../types';
 
 const contactsStore: Contact[] = [...mockContacts];
 const leadsStore: Lead[] = [...mockLeads];
@@ -44,7 +58,7 @@ const matchesFilters = (contact: Contact, filters: ContactFilters): boolean => {
   if (province && contact.province !== province) {
     return false;
   }
-  if (territory && contact.territory !== territory) {
+  if (territory && territory !== 'ALL' && contact.territory !== territory) {
     return false;
   }
   if (ownerId && contact.ownerId !== ownerId) {
@@ -203,37 +217,63 @@ export const mockApi = {
     ordersStore.unshift(order);
     return order;
   },
-  async getAccountSnapshots(): Promise<AccountSnapshot[]> {
-    return [...snapshotsStore];
+  async getAccountSnapshots(params: AnalyticsFilterParams = {}): Promise<AccountSnapshot[]> {
+    const { territory, ownerId } = params;
+    return snapshotsStore.filter((snapshot) => {
+      if (territory && territory !== 'ALL' && snapshot.contact.territory !== territory) {
+        return false;
+      }
+      if (ownerId && snapshot.contact.ownerId !== ownerId) {
+        return false;
+      }
+      return true;
+    });
   },
-  async getKpis() {
-    return mockKpis;
+  async getKpis(params: GetKpisParams = {}) {
+    let items = [...mockKpis];
+    if (params.scope) {
+      items = items.filter((item) => item.scope === params.scope);
+    }
+    if (params.metricKeys?.length) {
+      const keys = new Set(params.metricKeys);
+      items = items.filter((item) => keys.has(item.key) || keys.has(item.code));
+    }
+    return items;
   },
-  async getPipelineMetrics() {
+  async getPipelineMetrics(_params: AnalyticsFilterParams = {}) {
     return mockPipelineMetrics;
   },
-  async getPipelineSummary() {
+  async getPipelineSummary(_params: AnalyticsFilterParams = {}) {
     return mockPipelineSummary;
   },
-  async getTerritoryPerformance() {
-    return mockTerritoryPerformance;
+  async getTerritoryPerformance(params: AnalyticsFilterParams = {}) {
+    const { territory } = params;
+    if (!territory || territory === 'ALL') {
+      return mockTerritoryPerformance;
+    }
+    return mockTerritoryPerformance.filter((row) => row.territory === territory);
   },
-  async getTopCustomers() {
-    return [
+  async getTopCustomers(params: AnalyticsFilterParams = {}) {
+    const rows = [
       { customerId: 'ct_002', customerName: 'Smoke Hub Napoli', territory: 'FRANCESCO', revenue: 24500.5 },
       { customerId: 'ct_004', customerName: 'Premium Vape Milano', territory: 'IVAN_CEO', revenue: 19800 },
       { customerId: 'ct_001', customerName: 'Tabaccheria Rossi', territory: 'JOHN', revenue: 12400 },
     ];
+    if (!params.territory || params.territory === 'ALL') {
+      return rows;
+    }
+    return rows.filter((row) => row.territory === params.territory);
   },
-  async getTopProducts() {
-    return [
+  async getTopProducts(_params: AnalyticsFilterParams = {}) {
+    const rows = [
       { sku: 'VG120-250-RTM', name: 'VG 120 (250) RTM', revenue: 18210, orders: 54 },
       { sku: 'KIT-PRO-01', name: 'Kit Pro', revenue: 15400, orders: 38 },
       { sku: 'LQD-CLASSIC-12', name: 'Liquido Classic 12mg', revenue: 9600, orders: 61 },
     ];
+    return rows;
   },
-  async getMix() {
-    return [
+  async getMix(params: AnalyticsFilterParams = {}) {
+    const rows = [
       { category: 'Liquidi', territory: 'FRANCESCO', share: 0.42 },
       { category: 'Dispositivi', territory: 'FRANCESCO', share: 0.33 },
       { category: 'Accessori', territory: 'FRANCESCO', share: 0.25 },
@@ -241,8 +281,12 @@ export const mockApi = {
       { category: 'Dispositivi', territory: 'JOHN', share: 0.31 },
       { category: 'Accessori', territory: 'JOHN', share: 0.21 },
     ];
+    if (!params.territory || params.territory === 'ALL') {
+      return rows;
+    }
+    return rows.filter((row) => row.territory === params.territory);
   },
-  async getTrend() {
+  async getTrend(_params: AnalyticsFilterParams = {}) {
     return [
       { date: '2025-05-01', revenue: 28000 },
       { date: '2025-06-01', revenue: 32000 },
@@ -251,7 +295,7 @@ export const mockApi = {
       { date: '2025-09-01', revenue: 40210.5 },
     ];
   },
-  async getSeasonality() {
+  async getSeasonality(_params: AnalyticsFilterParams = {}) {
     return [
       { month: '2025-01', current: 21000, previous: 19000 },
       { month: '2025-02', current: 19800, previous: 20000 },
@@ -261,11 +305,17 @@ export const mockApi = {
       { month: '2025-06', current: 32000, previous: 24000 },
     ];
   },
-  async getCohort() {
+  async getCohort(_params: AnalyticsFilterParams = {}) {
     return [
       { cohort: '2025-W20', weeks: [0.6, 0.48, 0.41, 0.33] },
       { cohort: '2025-W21', weeks: [0.58, 0.46, 0.39, 0.32] },
       { cohort: '2025-W22', weeks: [0.62, 0.5, 0.43, 0.35] },
     ];
+  },
+  async getPivot(params: GetPivotParams): Promise<PivotResult> {
+    return {
+      ...mockPivotResult,
+      query: params.query,
+    };
   },
 };

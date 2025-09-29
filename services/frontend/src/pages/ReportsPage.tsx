@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Card,
@@ -15,7 +15,7 @@ import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
 import { Api } from '../lib';
 import { useAuth } from '../context/AuthContext';
-import type { Territory } from '../types';
+import type { TerritoryFilter } from '../types';
 
 interface TrendRow {
   date: string;
@@ -53,17 +53,41 @@ interface CohortRow {
   weeks: number[];
 }
 
-export const ReportsPage = () => {
+const ReportsPage = () => {
   const { allowedTerritories } = useAuth();
-  const [territory, setTerritory] = useState<Territory | 'ALL'>('ALL');
+  const [territory, setTerritory] = useState<TerritoryFilter>('ALL');
   const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
 
-  const trendQuery = useQuery(['analytics', 'trend'], () => Api.getTrend());
-  const topCustomersQuery = useQuery(['analytics', 'top-customers', territory], () => Api.getTopCustomers());
-  const topProductsQuery = useQuery(['analytics', 'top-products'], () => Api.getTopProducts());
-  const mixQuery = useQuery(['analytics', 'mix'], () => Api.getMix());
-  const seasonalityQuery = useQuery(['analytics', 'seasonality'], () => Api.getSeasonality());
-  const cohortQuery = useQuery(['analytics', 'cohort'], () => Api.getCohort());
+  const analyticsParams = useMemo(() => {
+    const normalizedTerritory = territory === 'ALL' ? undefined : territory;
+    const normalizedRange = range ? `${range[0].format('YYYY-MM-DD')}:${range[1].format('YYYY-MM-DD')}` : undefined;
+    return { territory: normalizedTerritory, range: normalizedRange };
+  }, [range, territory]);
+
+  const trendQuery = useQuery({
+    queryKey: ['analytics', 'trend', analyticsParams],
+    queryFn: () => Api.getTrend(analyticsParams),
+  });
+  const topCustomersQuery = useQuery({
+    queryKey: ['analytics', 'top-customers', analyticsParams],
+    queryFn: () => Api.getTopCustomers(analyticsParams),
+  });
+  const topProductsQuery = useQuery({
+    queryKey: ['analytics', 'top-products', analyticsParams],
+    queryFn: () => Api.getTopProducts(analyticsParams),
+  });
+  const mixQuery = useQuery({
+    queryKey: ['analytics', 'mix', analyticsParams],
+    queryFn: () => Api.getMix(analyticsParams),
+  });
+  const seasonalityQuery = useQuery({
+    queryKey: ['analytics', 'seasonality', analyticsParams],
+    queryFn: () => Api.getSeasonality(analyticsParams),
+  });
+  const cohortQuery = useQuery({
+    queryKey: ['analytics', 'cohort', analyticsParams],
+    queryFn: () => Api.getCohort(analyticsParams),
+  });
 
   const territoryOptions = [{ value: 'ALL', label: 'Tutti i territori' }].concat(
     allowedTerritories.map((value) => ({ value, label: value })),
@@ -157,7 +181,7 @@ export const ReportsPage = () => {
           <Select
             value={territory}
             options={territoryOptions}
-            onChange={(value) => setTerritory(value as Territory | 'ALL')}
+            onChange={(value) => setTerritory(value as TerritoryFilter)}
             style={{ minWidth: 200 }}
           />
           <DatePicker.RangePicker
@@ -238,3 +262,5 @@ export const ReportsPage = () => {
     </Space>
   );
 };
+
+export default ReportsPage;

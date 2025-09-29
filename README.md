@@ -114,6 +114,11 @@ L'API legge `DATABASE_URL` e fornisce autenticazione JWT + CRUD contatti/lead/or
    ```bash
    npm run dev -- --host 0.0.0.0 --port 5173
    ```
+
+   💡 Setup rapido in modalità mock (usa il fallback API mock locale):
+   ```bash
+   npm config set ignore-scripts true && npm ci && echo "VITE_USE_MOCK=true" > .env.local && npm run dev
+   ```
 Script utili: `npm run build` per bundle production + type-check, `npm run lint` per ESLint.
 
 #### Modalità mock del frontend
@@ -159,10 +164,12 @@ Script utili: `npm run build` per bundle production + type-check, `npm run lint`
 ## 🐳 Docker & Deploy
 1. **Avvio stack completo**
    ```bash
-   docker compose up --build -d
-   docker compose logs -f crm-core-service
+   docker compose build --no-cache
+   docker compose up -d
+   docker compose ps
    ```
-   Il compose include database, API core e worker ETL con volumi montati per `data_sources`, `data_exports` e `docs`.
+   Il compose include database, API core, frontend Vite (porta `5173`) e worker ETL. Una volta in esecuzione apri
+   [http://localhost:5173/login](http://localhost:5173/login) per autenticarti con gli utenti mock.
 
 2. **Migrazioni & comandi dentro i container**
    ```bash

@@ -21,7 +21,7 @@ interface CreateContactForm {
   tags?: string[];
 }
 
-export const ContactsPage = () => {
+const ContactsPage = () => {
   const { contacts, isLoading, filters, setFilters, data } = useContacts();
   const { user, hasTerritoryAccess, activeTerritory, allowedTerritories } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
@@ -376,3 +376,5 @@ export const ContactsPage = () => {
     </Space>
   );
 };
+
+export default ContactsPage;

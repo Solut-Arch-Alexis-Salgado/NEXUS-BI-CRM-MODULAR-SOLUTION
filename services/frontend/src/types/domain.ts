@@ -1,4 +1,5 @@
 export type Territory = 'FRANCESCO' | 'JOHN' | 'IVAN_CEO';
+export type TerritoryFilter = Territory | 'ALL';
 
 export type UserRole = 'CEO' | 'BACKOFFICE' | 'SALES_MANAGER' | 'SALES_REP';
 
@@ -216,4 +217,5 @@ export interface PipelineSummary {
   totalLeads: number;
   weightedPipeline: number;
   forecastNext90Days: number;
+  stageCounts: Record<LeadStatus, number>;
 }

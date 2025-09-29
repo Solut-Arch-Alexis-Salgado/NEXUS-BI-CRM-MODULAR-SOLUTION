@@ -23,7 +23,7 @@ import type { DefaultOptionType } from 'antd/es/select';
 import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Contact, Order } from '../types';
+import type { Contact, Order, Territory } from '../types';
 import { useContacts, useOrders } from '../hooks';
 import { useAuth } from '../context/AuthContext';
 import { Api } from '../lib';
@@ -50,7 +50,7 @@ const formatContactLabel = (contact: Contact) =>
 
 const QUICK_ORDER_STAGES: Order['status'][] = ['DRAFT', 'CONFIRM', 'SUBMITTED'];
 
-export const QuickOrderPage = () => {
+const QuickOrderPage = () => {
   const [form] = Form.useForm<QuickOrderForm>();
   const { contacts } = useContacts();
   const ordersQuery = useOrders();
@@ -158,10 +158,18 @@ export const QuickOrderPage = () => {
       }));
 
     const contact = contacts.find((item) => item.id === values.contactId);
+    const fallbackTerritory: Territory | undefined =
+      contact?.territory ?? (activeTerritory === 'ALL' ? user.territories[0] : activeTerritory);
+
+    if (!fallbackTerritory) {
+      message.error('Territorio non disponibile per questo ordine');
+      return;
+    }
+
     const payload: OrderCreatePayload = {
       contactId: values.contactId,
       ownerId: user.id,
-      territory: contact?.territory ?? activeTerritory,
+      territory: fallbackTerritory,
       orderDate: values.orderDate || today,
       status: 'DRAFT',
       lines: normalizedLines,
@@ -326,3 +334,5 @@ export const QuickOrderPage = () => {
     </Space>
   );
 };
+
+export default QuickOrderPage;

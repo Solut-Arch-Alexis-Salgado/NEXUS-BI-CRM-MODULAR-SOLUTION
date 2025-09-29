@@ -27,7 +27,7 @@ export type SegmentKey = 'top_clienti_90d';
 export type UnitOfMeasure = 'currency' | 'count' | 'ratio' | 'quantity';
 
 export interface KpiDefinition {
-  key: MetricKey;
+  code: string;
   label: string;
   unit: UnitOfMeasure;
   decimals?: number;
@@ -36,8 +36,9 @@ export interface KpiDefinition {
 }
 
 export interface KpiValue extends KpiDefinition {
+  key: string;
   value: number;
-  delta?: number;
+  deltaPct?: number;
   trend?: number;
   comparisonLabel?: string;
   segment?: SegmentKey;
