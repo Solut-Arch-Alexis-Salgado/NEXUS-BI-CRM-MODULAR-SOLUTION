@@ -2,7 +2,7 @@ import { useDroppable, useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
 import { Card, Empty, Progress, Space, Tag, Typography } from 'antd';
-import type { Lead, PipelineColumn } from '../types';
+import type { Lead, LeadStatus, PipelineColumn } from '../types';
 
 interface KanbanColumnProps {
   column: PipelineColumn;
@@ -11,10 +11,10 @@ interface KanbanColumnProps {
   onLeadClick?: (leadId: string) => void;
 }
 
-const statusColor: Record<string, string> = {
+const statusColor: Record<LeadStatus, string> = {
+  NEW: 'cyan',
   QUALIFY: 'geekblue',
-  DISCOVERY: 'blue',
-  NEGOTIATION: 'purple',
+  NEGOTIATE: 'purple',
   CONFIRM: 'orange',
   WON: 'green',
   LOST: 'red',
