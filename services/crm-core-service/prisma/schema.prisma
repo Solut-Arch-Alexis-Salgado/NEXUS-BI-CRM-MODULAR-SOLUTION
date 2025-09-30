@@ -23,6 +23,7 @@ model User {
   visits       Visit[]
   proposals    Proposal[]
   interactions Interaction[]
+  pullPipeline PipelinePull[]
 
   deletedAt    DateTime?
 }
@@ -42,7 +43,9 @@ model Contact {
   orders               Order[]
   visits               Visit[]
   interactions         Interaction[]
+  pullPipeline         PipelinePull[]
   
+  isActive             Boolean       @default(false)
   newsletterSubscribed Boolean       @default(false)
   whatsappOptIn        Boolean       @default(false)
 
@@ -72,7 +75,7 @@ model Product {
 model Lead {
   id           String        @id @default(cuid())
   title        String
-  status       LeadStatus    @default(NEW)
+  status       LeadStatus    @default(NUOVI)
   value        Float?
   source       String?
   
@@ -163,6 +166,21 @@ model Visit {
   deletedAt          DateTime?
 }
 
+model PipelinePull {
+  id            String             @id @default(cuid())
+  contactId     String
+  contact       Contact            @relation(fields: [contactId], references: [id])
+  ownerId       String
+  owner         User               @relation(fields: [ownerId], references: [id])
+  territory     String
+  status        PullPipelineStatus @default(NUOVO_ORDINE)
+  expectedValue Float?
+  lastOrderDate DateTime?
+  notes         String?            @db.Text
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
 model Interaction {
   id          String        @id @default(cuid())
   type        InteractionType
@@ -186,14 +204,13 @@ model Interaction {
 // --- ENUMS ---
 
 enum LeadStatus {
-  NEW
-  CONTACTED
-  QUALIFIED
-  PROPOSAL_SENT
-  NEGOTIATING
-  FOLLOW_UP
-  WON
-  LOST
+  NUOVI
+  QUALIFICATI
+  PROPOSTA
+  NEGOZIAZIONE
+  CONFERMA
+  ATTIVO
+  PERSO
 }
 
 enum ProposalStatus {
@@ -232,4 +249,11 @@ enum InteractionType {
   NOTE_ADDED
   ORDER_PLACED
   ECOMMERCE_SESSION
+}
+
+enum PullPipelineStatus {
+  NUOVO_ORDINE
+  IN_LAVORAZIONE
+  EVASO
+  NON_EVASO
 }

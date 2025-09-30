@@ -1,4 +1,13 @@
-import type { Contact, LeadStatus, OrderStatus, PivotQuery, Territory, TerritoryFilter } from '../types';
+import type {
+  Contact,
+  LeadStatus,
+  OrderStatus,
+  PipelineType,
+  PivotQuery,
+  PullPipelineStatus,
+  Territory,
+  TerritoryFilter,
+} from '../types';
 
 export type QueryParamValue = string | number | boolean | undefined;
 export type QueryParamInput = QueryParamValue | QueryParamValue[];
@@ -92,4 +101,24 @@ export interface OrderCreatePayload {
   status: OrderStatus;
   orderDate?: string;
   lines: OrderLinePayload[];
+}
+
+export interface CreatePipelineEntryPayload {
+  pipeline: PipelineType;
+  contactId: string;
+  ownerId: string;
+  title?: string;
+  amount?: number;
+  territory?: Territory;
+  expectedValue?: number;
+}
+
+export interface UpdatePullPipelineStagePayload {
+  itemId: string;
+  status: PullPipelineStatus;
+}
+
+export interface PromoteLeadPayload {
+  leadId: string;
+  targetStatus?: PullPipelineStatus;
 }

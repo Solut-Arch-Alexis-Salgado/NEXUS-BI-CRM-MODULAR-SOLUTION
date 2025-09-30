@@ -1,7 +1,8 @@
 import { useDroppable, useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
-import { Card, Empty, Progress, Space, Tag, Typography } from 'antd';
+import type { ReactNode } from 'react';
+import { Button, Card, Empty, Progress, Space, Tag, Typography } from 'antd';
 import type { Lead, LeadStatus, PipelineColumn } from '../types';
 
 interface KanbanColumnProps {
@@ -12,12 +13,13 @@ interface KanbanColumnProps {
 }
 
 const statusColor: Record<LeadStatus, string> = {
-  NEW: 'cyan',
-  QUALIFY: 'geekblue',
-  NEGOTIATE: 'purple',
-  CONFIRM: 'orange',
-  WON: 'green',
-  LOST: 'red',
+  NUOVI: 'cyan',
+  QUALIFICATI: 'geekblue',
+  PROPOSTA: 'blue',
+  NEGOZIAZIONE: 'purple',
+  CONFERMA: 'orange',
+  ATTIVO: 'green',
+  PERSO: 'red',
 };
 
 const dateFormatter = new Intl.DateTimeFormat('it-IT', {
@@ -25,7 +27,15 @@ const dateFormatter = new Intl.DateTimeFormat('it-IT', {
   month: 'short',
 });
 
-const LeadCard = ({ lead, fallbackProbability }: { lead: Lead; fallbackProbability: number }) => (
+const LeadCard = ({
+  lead,
+  fallbackProbability,
+  actions,
+}: {
+  lead: Lead;
+  fallbackProbability: number;
+  actions?: ReactNode;
+}) => (
   <Space direction="vertical" size={6} style={{ width: '100%' }}>
     <Typography.Text strong>{lead.title}</Typography.Text>
     <Space size="small">
@@ -45,6 +55,7 @@ const LeadCard = ({ lead, fallbackProbability }: { lead: Lead; fallbackProbabili
       size="small"
       showInfo={false}
     />
+    {actions}
   </Space>
 );
 
@@ -53,11 +64,13 @@ const DraggableLead = ({
   fallbackProbability,
   isActive,
   onClick,
+  actions,
 }: {
   lead: Lead;
   fallbackProbability: number;
   isActive: boolean;
   onClick?: (leadId: string) => void;
+  actions?: ReactNode;
 }) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: lead.id,
@@ -90,12 +103,22 @@ const DraggableLead = ({
         }
       }}
     >
-      <LeadCard lead={lead} fallbackProbability={fallbackProbability} />
+      <LeadCard lead={lead} fallbackProbability={fallbackProbability} actions={actions} />
     </div>
   );
 };
 
-export const KanbanColumn = ({ column, loading, activeLeadId, onLeadClick }: KanbanColumnProps) => {
+export const KanbanColumn = ({
+  column,
+  loading,
+  activeLeadId,
+  onLeadClick,
+  onPromoteLead,
+  promotingLeadId,
+}: KanbanColumnProps & {
+  onPromoteLead?: (leadId: string) => void;
+  promotingLeadId?: string | null;
+}) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.stage.status });
 
   return (
@@ -104,7 +127,7 @@ export const KanbanColumn = ({ column, loading, activeLeadId, onLeadClick }: Kan
         <Space direction="vertical" size={4} style={{ width: '100%' }}>
           <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
             <Typography.Text strong>{column.stage.label}</Typography.Text>
-            <Tag color={statusColor[column.stage.status] ?? 'blue'}>{column.stage.status}</Tag>
+            <Tag color={statusColor[column.stage.status] ?? 'blue'}>{column.stage.label}</Tag>
           </Space>
           <Typography.Text type="secondary">
             {column.leads.length} lead · Weighted €
@@ -133,15 +156,32 @@ export const KanbanColumn = ({ column, loading, activeLeadId, onLeadClick }: Kan
         {column.leads.length === 0 ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Trascina qui un lead" />
         ) : (
-          column.leads.map((lead) => (
-            <DraggableLead
-              key={lead.id}
-              lead={lead}
-              fallbackProbability={column.stage.probability}
-              isActive={activeLeadId === lead.id}
-              onClick={onLeadClick}
-            />
-          ))
+          column.leads.map((lead) => {
+            const showPromote = column.stage.status === 'CONFERMA' && onPromoteLead;
+            const actions = showPromote ? (
+              <Button
+                size="small"
+                type="primary"
+                loading={promotingLeadId === lead.id}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onPromoteLead?.(lead.id);
+                }}
+              >
+                Promuovi a Cliente Attivo
+              </Button>
+            ) : undefined;
+            return (
+              <DraggableLead
+                key={lead.id}
+                lead={lead}
+                fallbackProbability={column.stage.probability}
+                isActive={activeLeadId === lead.id}
+                onClick={onLeadClick}
+                actions={actions}
+              />
+            );
+          })
         )}
       </div>
     </Card>
