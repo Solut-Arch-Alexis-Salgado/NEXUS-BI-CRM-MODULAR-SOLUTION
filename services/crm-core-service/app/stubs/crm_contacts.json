@@ -10,11 +10,22 @@
     "company": "Tabaccheria Rossi",
     "region": "Lombardia",
     "province": "MI",
-    "tags": ["PROSPECT"],
-    "rfm": {"recencyDays": 15, "frequency": 4, "monetary": 6100.0, "segment": "A"},
-    "clusters": {"clienti": "C1", "prodotti": "P2"},
+    "tags": [
+      "PROSPECT"
+    ],
+    "rfm": {
+      "recencyDays": 15,
+      "frequency": 4,
+      "monetary": 6100.0,
+      "segment": "A"
+    },
+    "clusters": {
+      "clienti": "C1",
+      "prodotti": "P2"
+    },
     "lifetimeValue": 6100.0,
-    "lastOrderDate": "2025-09-10"
+    "lastOrderDate": "2025-09-10",
+    "isActive": false
   },
   {
     "id": "ct_002",
@@ -27,11 +38,22 @@
     "company": "Smoke Hub Napoli",
     "region": "Campania",
     "province": "NA",
-    "tags": ["CLIENTE"],
-    "rfm": {"recencyDays": 5, "frequency": 8, "monetary": 8200.5, "segment": "A"},
-    "clusters": {"clienti": "C3", "prodotti": "P1"},
+    "tags": [
+      "CLIENTE"
+    ],
+    "rfm": {
+      "recencyDays": 5,
+      "frequency": 8,
+      "monetary": 8200.5,
+      "segment": "A"
+    },
+    "clusters": {
+      "clienti": "C3",
+      "prodotti": "P1"
+    },
     "lifetimeValue": 18700.2,
-    "lastOrderDate": "2025-09-23"
+    "lastOrderDate": "2025-09-23",
+    "isActive": true
   },
   {
     "id": "ct_003",
@@ -44,11 +66,23 @@
     "company": "Roma Vape",
     "region": "Lazio",
     "province": "RM",
-    "tags": ["PROSPECT", "VIP"],
-    "rfm": {"recencyDays": 32, "frequency": 3, "monetary": 4200.0, "segment": "B"},
-    "clusters": {"clienti": "C2", "prodotti": "P4"},
+    "tags": [
+      "PROSPECT",
+      "VIP"
+    ],
+    "rfm": {
+      "recencyDays": 32,
+      "frequency": 3,
+      "monetary": 4200.0,
+      "segment": "B"
+    },
+    "clusters": {
+      "clienti": "C2",
+      "prodotti": "P4"
+    },
     "lifetimeValue": 9200.0,
-    "lastOrderDate": "2025-08-28"
+    "lastOrderDate": "2025-08-28",
+    "isActive": false
   },
   {
     "id": "ct_004",
@@ -61,11 +95,23 @@
     "company": "Premium Vape Milano",
     "region": "Lombardia",
     "province": "MI",
-    "tags": ["CLIENTE", "LOYAL"],
-    "rfm": {"recencyDays": 2, "frequency": 12, "monetary": 15400.0, "segment": "A"},
-    "clusters": {"clienti": "C1", "prodotti": "P3"},
+    "tags": [
+      "CLIENTE",
+      "LOYAL"
+    ],
+    "rfm": {
+      "recencyDays": 2,
+      "frequency": 12,
+      "monetary": 15400.0,
+      "segment": "A"
+    },
+    "clusters": {
+      "clienti": "C1",
+      "prodotti": "P3"
+    },
     "lifetimeValue": 40210.5,
-    "lastOrderDate": "2025-09-24"
+    "lastOrderDate": "2025-09-24",
+    "isActive": true
   },
   {
     "id": "ct_005",
@@ -78,11 +124,22 @@
     "company": "Padova Smoke",
     "region": "Veneto",
     "province": "PD",
-    "tags": ["CLIENTE"],
-    "rfm": {"recencyDays": 45, "frequency": 2, "monetary": 3200.0, "segment": "B"},
-    "clusters": {"clienti": "C4", "prodotti": "P2"},
+    "tags": [
+      "CLIENTE"
+    ],
+    "rfm": {
+      "recencyDays": 45,
+      "frequency": 2,
+      "monetary": 3200.0,
+      "segment": "B"
+    },
+    "clusters": {
+      "clienti": "C4",
+      "prodotti": "P2"
+    },
     "lifetimeValue": 5300.0,
-    "lastOrderDate": "2025-08-18"
+    "lastOrderDate": "2025-08-18",
+    "isActive": true
   },
   {
     "id": "ct_006",
@@ -95,10 +152,21 @@
     "company": "Sicilia Vape",
     "region": "Sicilia",
     "province": "PA",
-    "tags": ["PROSPECT"],
-    "rfm": {"recencyDays": 80, "frequency": 1, "monetary": 980.0, "segment": "C"},
-    "clusters": {"clienti": "C5", "prodotti": "P5"},
+    "tags": [
+      "PROSPECT"
+    ],
+    "rfm": {
+      "recencyDays": 80,
+      "frequency": 1,
+      "monetary": 980.0,
+      "segment": "C"
+    },
+    "clusters": {
+      "clienti": "C5",
+      "prodotti": "P5"
+    },
     "lifetimeValue": 980.0,
-    "lastOrderDate": "2025-07-05"
+    "lastOrderDate": "2025-07-05",
+    "isActive": false
   }
 ]

@@ -3,7 +3,18 @@ export type TerritoryFilter = Territory | 'ALL';
 
 export type UserRole = 'CEO' | 'BACKOFFICE' | 'SALES_MANAGER' | 'SALES_REP';
 
-export type LeadStatus = 'NEW' | 'QUALIFY' | 'NEGOTIATE' | 'CONFIRM' | 'WON' | 'LOST';
+export type LeadStatus =
+  | 'NUOVI'
+  | 'QUALIFICATI'
+  | 'PROPOSTA'
+  | 'NEGOZIAZIONE'
+  | 'CONFERMA'
+  | 'ATTIVO'
+  | 'PERSO';
+
+export type PullPipelineStatus = 'NUOVO_ORDINE' | 'IN_LAVORAZIONE' | 'EVASO' | 'NON_EVASO';
+
+export type PipelineType = 'PUSH' | 'PULL';
 
 export type OrderStatus = 'DRAFT' | 'CONFIRM' | 'SUBMITTED';
 
@@ -48,6 +59,7 @@ export interface Contact {
   province?: string;
   lifetimeValue?: number;
   lastOrderDate?: string;
+  isActive?: boolean;
   tags?: string[];
   rfm?: RfmScore;
   clusters?: CustomerClusters;
@@ -168,43 +180,49 @@ export interface SalesStageDefinition {
   description: string;
 }
 
-export const PIPELINE_STAGES: SalesStageDefinition[] = [
+export const PIPELINE_PUSH_STAGES: SalesStageDefinition[] = [
   {
-    status: 'NEW',
+    status: 'NUOVI',
     label: 'Nuovi',
     probability: 0.05,
-    description: 'Lead appena creati in attesa di qualifica.'
+    description: 'Lead appena creati in attesa di qualifica.',
   },
   {
-    status: 'QUALIFY',
-    label: 'Qualifica',
+    status: 'QUALIFICATI',
+    label: 'Qualificati',
     probability: 0.2,
-    description: 'Lead valutati rapidamente per capire se proseguire.'
+    description: 'Lead validati e pronti per ricevere una proposta commerciale.',
   },
   {
-    status: 'NEGOTIATE',
+    status: 'PROPOSTA',
+    label: 'Proposta',
+    probability: 0.45,
+    description: 'Offerta inviata al prospect in attesa di riscontro.',
+  },
+  {
+    status: 'NEGOZIAZIONE',
     label: 'Negoziazione',
-    probability: 0.55,
-    description: 'Trattativa commerciale attiva con proposte e controfferte.'
+    probability: 0.65,
+    description: 'Trattativa commerciale attiva con controfferte e revisione ordini.',
   },
   {
-    status: 'CONFIRM',
+    status: 'CONFERMA',
     label: 'Conferma',
-    probability: 0.75,
-    description: 'Conferma finale in attesa di ordine o firma.'
+    probability: 0.85,
+    description: 'Lead in chiusura: conferma finale e onboarding operativo.',
   },
   {
-    status: 'WON',
-    label: 'Vinti',
+    status: 'ATTIVO',
+    label: 'Attivo',
     probability: 1,
-    description: 'Lead convertito in ordine con successo.'
+    description: 'Cliente attivo con relazione commerciale avviata.',
   },
   {
-    status: 'LOST',
-    label: 'Persi',
+    status: 'PERSO',
+    label: 'Perso',
     probability: 0,
-    description: 'Lead archiviati per mancata conversione.'
-  }
+    description: 'Lead archiviato per mancata conversione.',
+  },
 ];
 
 export interface PipelineColumn {
@@ -219,3 +237,65 @@ export interface PipelineSummary {
   forecastNext90Days: number;
   stageCounts: Record<LeadStatus, number>;
 }
+
+export interface PullPipelineItem {
+  id: string;
+  contactId: string;
+  contactName?: string;
+  ownerId: string;
+  ownerName?: string;
+  territory?: Territory;
+  status: PullPipelineStatus;
+  expectedValue?: number;
+  lastOrderDate?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PullPipelineColumn {
+  status: PullPipelineStatus;
+  label: string;
+  description: string;
+  items: PullPipelineItem[];
+}
+
+export interface PullPipelineSummary {
+  totalClients: number;
+  fulfilledRatio: number;
+  openOrders: number;
+  stageCounts: Record<PullPipelineStatus, number>;
+}
+
+export interface PullPipelineMetricsSnapshot {
+  status: PullPipelineStatus;
+  clientCount: number;
+  totalValue: number;
+}
+
+export const PIPELINE_PULL_COLUMNS: PullPipelineColumn[] = [
+  {
+    status: 'NUOVO_ORDINE',
+    label: 'Nuovo ordine',
+    description: 'Richieste clienti attivi appena inserite.',
+    items: [],
+  },
+  {
+    status: 'IN_LAVORAZIONE',
+    label: 'In lavorazione',
+    description: 'Ordini in gestione operativa dal backoffice.',
+    items: [],
+  },
+  {
+    status: 'EVASO',
+    label: 'Evaso',
+    description: 'Ordini evasi e pronti alla consegna.',
+    items: [],
+  },
+  {
+    status: 'NON_EVASO',
+    label: 'Non evaso',
+    description: 'Ordini critici da recuperare.',
+    items: [],
+  },
+];

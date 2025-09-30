@@ -11,7 +11,9 @@ from pydantic import BaseModel, EmailStr, Field
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "stubs"
 
-LeadStage = Literal["NEW", "QUALIFY", "NEGOTIATE", "CONFIRM", "WON", "LOST"]
+LeadStage = Literal["NUOVI", "QUALIFICATI", "PROPOSTA", "NEGOZIAZIONE", "CONFERMA", "ATTIVO", "PERSO"]
+PullPipelineStatus = Literal["NUOVO_ORDINE", "IN_LAVORAZIONE", "EVASO", "NON_EVASO"]
+PipelineType = Literal["PUSH", "PULL"]
 OrderStatus = Literal["DRAFT", "CONFIRM", "SUBMITTED"]
 InteractionChannel = Literal["CALL", "MESSAGE", "VISIT", "EMAIL"]
 Territory = Literal["FRANCESCO", "JOHN", "IVAN_CEO"]
@@ -69,11 +71,13 @@ class Contact(ContactBase):
     lifetimeValue: Optional[float] = None
     lastOrderDate: Optional[str] = None
     updatedAt: Optional[str] = None
+    isActive: bool = False
 
 
 class ContactCreate(ContactBase):
     ownerId: str
     territory: Territory
+    isActive: Optional[bool] = None
 
 
 class ContactUpdate(BaseModel):
@@ -89,6 +93,7 @@ class ContactUpdate(BaseModel):
     clusters: Optional[ClusterTagsUpdate | None] = None
     lifetimeValue: Optional[float] = None
     lastOrderDate: Optional[str] = None
+    isActive: Optional[bool] = None
 
 
 class ContactListResponse(BaseModel):
@@ -123,6 +128,7 @@ class Lead(BaseModel):
     territory: Territory
     title: str
     stage: LeadStage
+    status: LeadStage
     value: LeadValue
     probability: float
     notes: Optional[str] = None
@@ -148,8 +154,48 @@ class LeadUpdate(BaseModel):
     probability: Optional[float] = None
     reminder: Optional[LeadReminder] = None
     stage: Optional[LeadStage] = None
+    status: Optional[LeadStage] = None
     value: Optional[LeadValue] = None
     timeline: Optional[list[LeadTimelineEvent]] = None
+
+
+class LeadStageUpdate(BaseModel):
+    stage: LeadStage
+
+
+class PullPipelineItem(BaseModel):
+    id: str
+    contactId: str
+    contactName: Optional[str] = None
+    ownerId: str
+    ownerName: Optional[str] = None
+    territory: Optional[Territory] = None
+    status: PullPipelineStatus
+    expectedValue: Optional[float] = None
+    lastOrderDate: Optional[str] = None
+    notes: Optional[str] = None
+    createdAt: str
+    updatedAt: str
+
+
+class PullPipelineStageUpdate(BaseModel):
+    itemId: Optional[str] = None
+    status: PullPipelineStatus
+
+
+class PipelineEntryCreate(BaseModel):
+    pipeline: PipelineType
+    contactId: str
+    ownerId: str
+    territory: Territory
+    amount: Optional[float] = None
+    expectedValue: Optional[float] = None
+    title: Optional[str] = None
+
+
+class PromoteLeadPayload(BaseModel):
+    leadId: str
+    targetStatus: Optional[PullPipelineStatus] = None
 
 
 class OrderItem(BaseModel):
@@ -210,11 +256,129 @@ router = APIRouter(prefix="/crm", tags=["Stub CRM"])
 
 _contacts: list[Contact] = [Contact(**item) for item in _load_fixture("crm_contacts")]
 _archived_contacts: list[dict] = []
-_leads: list[Lead] = [Lead(**item) for item in _load_fixture("crm_leads")]
+_leads: list[Lead] = [Lead(**({**item, "status": item.get("status") or item.get("stage")})) for item in _load_fixture("crm_leads")]
 _orders: list[Order] = [Order(**item) for item in _load_fixture("crm_orders")]
+_pull_pipeline: list[PullPipelineItem] = [
+    PullPipelineItem(**item) for item in _load_fixture("crm_pipeline_pull")
+]
 _accounts: list[AccountSnapshot] = [
     AccountSnapshot(**item) for item in _load_fixture("crm_account_snapshots")
 ]
+
+_PUSH_STAGE_ORDER: list[LeadStage] = [
+    "NUOVI",
+    "QUALIFICATI",
+    "PROPOSTA",
+    "NEGOZIAZIONE",
+    "CONFERMA",
+    "ATTIVO",
+    "PERSO",
+]
+
+_PUSH_STAGE_PROBABILITY: dict[LeadStage, float] = {
+    "NUOVI": 0.05,
+    "QUALIFICATI": 0.2,
+    "PROPOSTA": 0.45,
+    "NEGOZIAZIONE": 0.65,
+    "CONFERMA": 0.85,
+    "ATTIVO": 1.0,
+    "PERSO": 0.0,
+}
+
+
+def _format_user_name(user_id: str) -> str:
+    mapping = {
+        "user-francesco": "Francesco Butera",
+        "user-john": "John Sforza",
+        "user-ivan": "Ivan Cernetti",
+        "user-alex": "Alexis Salgado",
+    }
+    return mapping.get(user_id, user_id)
+
+
+def _compute_push_summary() -> dict:
+    stage_counts = {stage: 0 for stage in _PUSH_STAGE_ORDER}
+    weighted = 0.0
+    forecast = 0.0
+    for lead in _leads:
+        current_status = lead.status
+        stage_counts[current_status] = stage_counts.get(current_status, 0) + 1
+        value = lead.value.amount
+        probability = _PUSH_STAGE_PROBABILITY.get(current_status, 0)
+        weighted += value * probability
+        if current_status in {"CONFERMA", "ATTIVO"}:
+            forecast += value
+    return {
+        "totalLeads": len(_leads),
+        "weightedPipeline": round(weighted, 2),
+        "forecastNext90Days": round(forecast, 2),
+        "stageCounts": stage_counts,
+    }
+
+
+def _compute_push_metrics() -> list[dict]:
+    metrics = []
+    for stage in _PUSH_STAGE_ORDER:
+        leads = [lead for lead in _leads if lead.status == stage]
+        total_value = sum(lead.value.amount for lead in leads)
+        metrics.append(
+            {
+                "stage": stage,
+                "leadCount": len(leads),
+                "totalValue": total_value,
+                "conversionRate": _PUSH_STAGE_PROBABILITY.get(stage, 0),
+            }
+        )
+    return metrics
+
+
+def _compute_pull_summary() -> dict:
+    stage_counts = {
+        "NUOVO_ORDINE": 0,
+        "IN_LAVORAZIONE": 0,
+        "EVASO": 0,
+        "NON_EVASO": 0,
+    }
+    for item in _pull_pipeline:
+        stage_counts[item.status] = stage_counts.get(item.status, 0) + 1
+    total = len(_pull_pipeline)
+    fulfilled = stage_counts["EVASO"]
+    return {
+        "totalClients": total,
+        "fulfilledRatio": 0 if total == 0 else fulfilled / total,
+        "openOrders": total - fulfilled,
+        "stageCounts": stage_counts,
+    }
+
+
+def _compute_pull_metrics() -> list[dict]:
+    aggregates: dict[PullPipelineStatus, dict[str, float]] = {
+        "NUOVO_ORDINE": {"count": 0, "value": 0.0},
+        "IN_LAVORAZIONE": {"count": 0, "value": 0.0},
+        "EVASO": {"count": 0, "value": 0.0},
+        "NON_EVASO": {"count": 0, "value": 0.0},
+    }
+    for item in _pull_pipeline:
+        bucket = aggregates[item.status]
+        bucket["count"] += 1
+        bucket["value"] += item.expectedValue or 0
+    return [
+        {
+            "status": status,
+            "clientCount": int(data["count"]),
+            "totalValue": round(data["value"], 2),
+        }
+        for status, data in aggregates.items()
+    ]
+
+
+def _set_contact_active(contact_id: str, is_active: bool) -> None:
+    for index, contact in enumerate(_contacts):
+        if contact.id == contact_id:
+            payload = contact.model_dump()
+            payload["isActive"] = is_active
+            _contacts[index] = Contact(**payload)
+            return
 
 
 def _matches_filter(contact: Contact, **filters: object) -> bool:
@@ -326,7 +490,10 @@ def list_contacts(
 def create_contact(payload: ContactCreate):
     new_id = f"ct_{uuid4().hex[:6]}"
     now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
-    contact = Contact(id=new_id, updatedAt=now, **payload.model_dump())
+    data = payload.model_dump()
+    if "isActive" not in data or data["isActive"] is None:
+        data["isActive"] = False
+    contact = Contact(id=new_id, updatedAt=now, **data)
     _contacts.append(contact)
     return contact
 
@@ -432,7 +599,8 @@ def create_lead(payload: LeadCreate):
         ownerId=payload.ownerId,
         territory=payload.territory,
         title=payload.title,
-        stage="NEW",
+        stage="NUOVI",
+        status="NUOVI",
         value=LeadValue(amount=payload.amount, currency=payload.currency),
         probability=0.05,
         notes=payload.notes,
@@ -455,19 +623,110 @@ def update_lead(lead_id: str, payload: LeadUpdate):
                 patch["value"] = LeadValue(**patch["value"])
             if "timeline" in patch and patch["timeline"] is not None:
                 patch["timeline"] = [LeadTimelineEvent(**event) for event in patch["timeline"]]
+            if "stage" in patch and patch["stage"] is not None and "status" not in patch:
+                patch["status"] = patch["stage"]
+            if "status" in patch and patch["status"] is not None and "stage" not in patch:
+                patch["stage"] = patch["status"]
             updated_data.update(patch)
             updated_data["updatedAt"] = os.getenv(
                 "STUB_FIXED_NOW", "2025-09-24T10:00:00Z"
             )
             updated_lead = Lead(**updated_data)
             _leads[index] = updated_lead
+            if updated_lead.stage == "ATTIVO":
+                _set_contact_active(updated_lead.contactId, True)
+            elif updated_lead.stage == "PERSO":
+                _set_contact_active(updated_lead.contactId, False)
             return updated_lead
     raise HTTPException(status_code=404, detail="Lead non trovato")
 
 
 @router.patch("/leads/{lead_id}/stage", response_model=Lead)
-def update_lead_stage(lead_id: str, stage: LeadStage):
-    return update_lead(lead_id, LeadUpdate(stage=stage))
+def update_lead_stage(lead_id: str, payload: LeadStageUpdate | None = None, stage: LeadStage | None = None):
+    new_stage = stage or (payload.stage if payload else None)
+    if new_stage is None:
+        raise HTTPException(status_code=400, detail="Stage non fornito")
+    return update_lead(lead_id, LeadUpdate(stage=new_stage, status=new_stage))
+
+
+@router.get("/pipeline/pull", response_model=list[PullPipelineItem])
+def list_pull_pipeline():
+    return _pull_pipeline
+
+
+@router.patch("/pipeline/pull/{item_id}", response_model=PullPipelineItem)
+def update_pull_pipeline(item_id: str, payload: PullPipelineStageUpdate):
+    if payload.itemId and payload.itemId != item_id:
+        raise HTTPException(status_code=400, detail="Identificativo pipeline non coerente")
+    status = payload.status
+    for index, item in enumerate(_pull_pipeline):
+        if item.id == item_id:
+            data = item.model_dump()
+            data["status"] = status
+            data["updatedAt"] = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+            updated = PullPipelineItem(**data)
+            _pull_pipeline[index] = updated
+            return updated
+    raise HTTPException(status_code=404, detail="Elemento pipeline non trovato")
+
+
+@router.post("/pipeline", response_model=dict)
+def create_pipeline_entry(payload: PipelineEntryCreate):
+    contact = next((item for item in _contacts if item.id == payload.contactId), None)
+    if not contact:
+        raise HTTPException(status_code=404, detail="Contatto non trovato")
+    if payload.pipeline == "PULL":
+        now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+        item = PullPipelineItem(
+            id=f"pl_{uuid4().hex[:6]}",
+            contactId=contact.id,
+            contactName=f"{contact.firstName} {contact.lastName}",
+            ownerId=payload.ownerId,
+            ownerName=_format_user_name(payload.ownerId),
+            territory=payload.territory,
+            status="NUOVO_ORDINE",
+            expectedValue=payload.expectedValue or contact.lifetimeValue or 0,
+            lastOrderDate=contact.lastOrderDate,
+            notes="Creato manualmente dalla rubrica",
+            createdAt=now,
+            updatedAt=now,
+        )
+        _pull_pipeline.insert(0, item)
+        _set_contact_active(contact.id, True)
+        return {"pipeline": "PULL", "item": item}
+
+    lead_payload = LeadCreate(
+        contactId=contact.id,
+        ownerId=payload.ownerId,
+        territory=payload.territory,
+        title=payload.title or f"{contact.company or contact.firstName} - Opportunità",
+        amount=payload.amount or contact.lifetimeValue or 0,
+    )
+    lead = create_lead(lead_payload)
+    return {"pipeline": "PUSH", "lead": lead}
+
+
+@router.post("/pipeline/promote", response_model=dict)
+def promote_lead(payload: PromoteLeadPayload):
+    result = update_lead_stage(payload.leadId, "ATTIVO")
+    contact = next((item for item in _contacts if item.id == result.contactId), None)
+    now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+    pull_item = PullPipelineItem(
+        id=f"pl_{uuid4().hex[:6]}",
+        contactId=result.contactId,
+        contactName=f"{contact.firstName} {contact.lastName}" if contact else None,
+        ownerId=result.ownerId,
+        ownerName=_format_user_name(result.ownerId),
+        territory=result.territory,
+        status=payload.targetStatus or "NUOVO_ORDINE",
+        expectedValue=result.value.amount,
+        lastOrderDate=contact.lastOrderDate if contact else None,
+        notes="Promosso automaticamente dalla pipeline PUSH",
+        createdAt=now,
+        updatedAt=now,
+    )
+    _pull_pipeline.insert(0, pull_item)
+    return {"lead": result, "item": pull_item}
 
 
 @router.get("/orders", response_model=list[Order])

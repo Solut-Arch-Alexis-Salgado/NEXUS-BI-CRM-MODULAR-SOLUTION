@@ -5,6 +5,13 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Query
+from .stub_crm import (
+    PipelineType,
+    _compute_pull_metrics,
+    _compute_pull_summary,
+    _compute_push_metrics,
+    _compute_push_summary,
+)
 from pydantic import BaseModel
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "stubs"
@@ -31,12 +38,30 @@ class TerritoryPerformance(BaseModel):
 
 
 class PipelineSummary(BaseModel):
+    totalLeads: int
+    weightedPipeline: float
+    forecastNext90Days: float
     stageCounts: dict[str, int]
 
 
-class PipelineMetrics(BaseModel):
-    conversionRates: dict[str, float]
-    avgTimeInStageDays: dict[str, float]
+class PipelineMetricSnapshot(BaseModel):
+    stage: str
+    leadCount: int
+    totalValue: float
+    conversionRate: float
+
+
+class PullPipelineSummaryResponse(BaseModel):
+    totalClients: int
+    fulfilledRatio: float
+    openOrders: int
+    stageCounts: dict[str, int]
+
+
+class PullPipelineMetric(BaseModel):
+    status: str
+    clientCount: int
+    totalValue: float
 
 
 class TopCustomer(BaseModel):
@@ -95,14 +120,18 @@ def get_territory_performance():
     return [TerritoryPerformance(**item) for item in _load_fixture("analytics_territory_performance")]
 
 
-@router.get("/pipeline-summary", response_model=PipelineSummary)
-def get_pipeline_summary():
-    return PipelineSummary(**_load_fixture("analytics_pipeline_summary"))
+@router.get("/pipeline-summary", response_model=PipelineSummary | PullPipelineSummaryResponse)
+def get_pipeline_summary(pipeline: PipelineType = Query(default="PUSH")):
+    if pipeline == "PULL":
+        return PullPipelineSummaryResponse(**_compute_pull_summary())
+    return PipelineSummary(**_compute_push_summary())
 
 
-@router.get("/pipeline-metrics", response_model=PipelineMetrics)
-def get_pipeline_metrics():
-    return PipelineMetrics(**_load_fixture("analytics_pipeline_metrics"))
+@router.get("/pipeline-metrics", response_model=list[PipelineMetricSnapshot] | list[PullPipelineMetric])
+def get_pipeline_metrics(pipeline: PipelineType = Query(default="PUSH")):
+    if pipeline == "PULL":
+        return [PullPipelineMetric(**row) for row in _compute_pull_metrics()]
+    return [PipelineMetricSnapshot(**row) for row in _compute_push_metrics()]
 
 
 @router.get("/top-customers", response_model=list[TopCustomer])

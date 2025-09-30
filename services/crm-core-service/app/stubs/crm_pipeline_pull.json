@@ -1,0 +1,58 @@
+[
+  {
+    "id": "pl_001",
+    "contactId": "ct_002",
+    "contactName": "Giulia Bianchi",
+    "ownerId": "user-francesco",
+    "ownerName": "Francesco Butera",
+    "territory": "FRANCESCO",
+    "status": "IN_LAVORAZIONE",
+    "expectedValue": 8200.5,
+    "lastOrderDate": "2025-09-23",
+    "notes": "Rifornimento trimestrale in preparazione.",
+    "createdAt": "2025-09-01T09:00:00Z",
+    "updatedAt": "2025-09-24T08:00:00Z"
+  },
+  {
+    "id": "pl_002",
+    "contactId": "ct_004",
+    "contactName": "Sara Neri",
+    "ownerId": "user-ivan",
+    "ownerName": "Ivan Cernetti",
+    "territory": "IVAN_CEO",
+    "status": "EVASO",
+    "expectedValue": 15400.0,
+    "lastOrderDate": "2025-09-24",
+    "notes": "Consegna completata, fattura inviata.",
+    "createdAt": "2025-08-10T10:30:00Z",
+    "updatedAt": "2025-09-24T10:30:00Z"
+  },
+  {
+    "id": "pl_003",
+    "contactId": "ct_005",
+    "contactName": "Chiara Rinaldi",
+    "ownerId": "user-john",
+    "ownerName": "John Sforza",
+    "territory": "JOHN",
+    "status": "NUOVO_ORDINE",
+    "expectedValue": 3200.0,
+    "lastOrderDate": "2025-08-18",
+    "notes": "Richiesta riassortimento starter pack.",
+    "createdAt": "2025-09-22T11:15:00Z",
+    "updatedAt": "2025-09-22T11:15:00Z"
+  },
+  {
+    "id": "pl_004",
+    "contactId": "ct_001",
+    "contactName": "Mario Rossi",
+    "ownerId": "user-john",
+    "ownerName": "John Sforza",
+    "territory": "JOHN",
+    "status": "NON_EVASO",
+    "expectedValue": 4800.0,
+    "lastOrderDate": "2025-09-10",
+    "notes": "Problema disponibilità magazzino, serve follow-up.",
+    "createdAt": "2025-09-05T08:45:00Z",
+    "updatedAt": "2025-09-21T09:30:00Z"
+  }
+]
