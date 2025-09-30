@@ -6,10 +6,10 @@
 - `Territory`: `'FRANCESCO' | 'JOHN' | 'IVAN_CEO'`.
 
 ## Utenti demo (aggiornati)
-- **Alex Mechis** — `user-alex` — `BACKOFFICE` — territories: `['FRANCESCO','JOHN','IVAN_CEO']`
-- **Ivan Cernetti** — `user-ivan` — `CEO` — territories: `['FRANCESCO','JOHN','IVAN_CEO']`
-- **Francesco Rinaldi** — `user-francesco` — `SALES_MANAGER` — `['FRANCESCO']`
-- **John Bianchi** — `user-john` — `SALES_REP` — `['JOHN']`
+- **Alexis Salgado** — `user-alex` — `BACKOFFICE` — territori: `['FRANCESCO','JOHN','IVAN_CEO']`
+- **Ivan Cernetti** — `user-ivan` — `CEO` — territori: `['FRANCESCO','JOHN','IVAN_CEO']`
+- **Francesco Butera** — `user-francesco` — `SALES_MANAGER` — territori: `['FRANCESCO']`
+- **John Sforza** — `user-john` — `SALES_REP` — territori: `['JOHN']`
 
 > Permessi: `role in {'BACKOFFICE','CEO'}` ⇒ accesso globale; altri ⇒ solo territori assegnati.
 
@@ -31,12 +31,14 @@ Risposta lista: {"items":[...],"page":1,"pageSize":25,"total":123}.
 
 ## Leads (stage & shape)
 
-Stage: QUALIFY | DISCOVERY | NEGOTIATION | CONFIRM | WON | LOST
+Stage PUSH: NUOVI | QUALIFICATI | PROPOSTA | NEGOZIAZIONE | CONFERMA | ATTIVO | PERSO
+
+Stage PULL: NUOVO_ORDINE | IN_LAVORAZIONE | EVASO | NON_EVASO
 
 ```
 {
   "id":"ld_01J…","contactId":"ct_01J…","ownerId":"user-francesco","territory":"FRANCESCO",
-  "title":"Refill linea RTM","stage":"NEGOTIATION",
+  "title":"Refill linea RTM","stage":"NEGOZIAZIONE",
   "value":{"amount":800.0,"currency":"EUR"},"probability":0.6,
   "notes":"Richiesta sconto 5%","createdAt":"2025-09-20T09:12:00Z","updatedAt":"2025-09-25T15:20:00Z",
   "timeline":[{"id":"ev_01J…","at":"2025-09-22T10:00:00Z","channel":"CALL","summary":"Prima chiamata","meta":{"durationMin":8}}],
@@ -45,6 +47,20 @@ Stage: QUALIFY | DISCOVERY | NEGOTIATION | CONFIRM | WON | LOST
 ```
 
 Endpoint stub: GET /crm/leads (filtri ownerId,territory,stage,q,sort,paging), POST /crm/leads (da contactId), GET /crm/leads/{id}, PATCH /crm/leads/{id}/stage, PATCH /crm/leads/{id}.
+
+## Pipeline PULL
+
+Fixture: `crm_pipeline_pull.json` — shape
+
+```
+{
+  "id":"pl_01J…","contactId":"ct_001","ownerId":"user-john",
+  "status":"IN_LAVORAZIONE","expectedValue":8200.5,"lastOrderDate":"2025-09-23",
+  "notes":"Rifornimento trimestrale in preparazione.","createdAt":"2025-09-01T09:00:00Z","updatedAt":"2025-09-24T08:00:00Z"
+}
+```
+
+Endpoints stub: GET `/crm/pipeline/pull`, PATCH `/crm/pipeline/pull/{id}`, POST `/crm/pipeline` (payload `{ pipeline: 'PULL', ... }`).
 
 ## Quick-Order (status & shape)
 
@@ -74,16 +90,34 @@ Status: DRAFT | REVIEW | CONFIRM | ORDERED
 	•	/analytics/pipeline-summary
 
 ```
-{"stageCounts":{"QUALIFY":12,"DISCOVERY":9,"NEGOTIATION":7,"CONFIRM":3,"WON":22,"LOST":11}}
+{
+  "totalLeads": 40,
+  "weightedPipeline": 48600,
+  "forecastNext90Days": 61200,
+  "stageCounts": {
+    "NUOVI": 8,
+    "QUALIFICATI": 7,
+    "PROPOSTA": 6,
+    "NEGOZIAZIONE": 5,
+    "CONFERMA": 4,
+    "ATTIVO": 6,
+    "PERSO": 4
+  }
+}
 ```
 
 	•	/analytics/pipeline-metrics
 
 ```
-{
- "conversionRates":{"QUALIFY→DISCOVERY":0.62,"DISCOVERY→NEGOTIATION":0.55,"NEGOTIATION→CONFIRM":0.48,"CONFIRM→WON":0.7},
- "avgTimeInStageDays":{"QUALIFY":3.2,"DISCOVERY":4.1,"NEGOTIATION":6.5,"CONFIRM":2.0}
-}
+[
+  {"stage":"NUOVI","leadCount":8,"totalValue":12400,"conversionRate":0.62},
+  {"stage":"QUALIFICATI","leadCount":7,"totalValue":17800,"conversionRate":0.55},
+  {"stage":"PROPOSTA","leadCount":6,"totalValue":16200,"conversionRate":0.5},
+  {"stage":"NEGOZIAZIONE","leadCount":5,"totalValue":9800,"conversionRate":0.48},
+  {"stage":"CONFERMA","leadCount":4,"totalValue":19600,"conversionRate":0.7},
+  {"stage":"ATTIVO","leadCount":6,"totalValue":40210.5,"conversionRate":1},
+  {"stage":"PERSO","leadCount":4,"totalValue":5200,"conversionRate":0}
+]
 ```
 
 	•	/analytics/territory-performance
@@ -110,7 +144,7 @@ Status: DRAFT | REVIEW | CONFIRM | ORDERED
 
 ## Dataset minimi demo
 
-Contatti ≥120 (equidistribuiti), Leads ≥40 (tutti gli stage incl. CONFIRM), Ordini ≥60, Analytics coerenti (derivati dove possibile).
+Contatti ≥120 (equidistribuiti), Leads ≥40 (tutti gli stage incl. CONFERMA), Ordini ≥60, Analytics coerenti (derivati dove possibile).
 
 ## Validazione
 

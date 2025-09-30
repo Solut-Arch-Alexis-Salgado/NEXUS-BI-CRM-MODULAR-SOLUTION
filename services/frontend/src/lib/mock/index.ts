@@ -5,6 +5,7 @@ import {
   mockOrders,
   mockPipelineMetrics,
   mockPipelineSummary,
+  mockPullPipelineItems,
   mockPivotResult,
   mockSnapshots,
   mockTerritoryPerformance,
@@ -15,15 +16,24 @@ import type {
   Lead,
   LeadStatus,
   Order,
+  PullPipelineItem,
+  PullPipelineMetricsSnapshot,
+  PullPipelineStatus,
+  PullPipelineSummary,
+  PipelineSummary,
+  PipelineMetricSnapshot,
 } from '../../types';
 import type {
   AnalyticsFilterParams,
   ContactFilters,
   CreateLeadPayload,
+  CreatePipelineEntryPayload,
   GetPivotParams,
   GetKpisParams,
   LeadPatchPayload,
+  PromoteLeadPayload,
   OrderCreatePayload,
+  UpdatePullPipelineStagePayload,
   PaginatedContacts,
 } from '../api-types';
 import type { PivotResult } from '../../types';
@@ -32,6 +42,126 @@ const contactsStore: Contact[] = [...mockContacts];
 const leadsStore: Lead[] = [...mockLeads];
 const ordersStore: Order[] = [...mockOrders];
 const snapshotsStore: AccountSnapshot[] = [...mockSnapshots];
+const pullPipelineStore: PullPipelineItem[] = [...mockPullPipelineItems];
+
+const PUSH_STAGE_ORDER: LeadStatus[] = [
+  'NUOVI',
+  'QUALIFICATI',
+  'PROPOSTA',
+  'NEGOZIAZIONE',
+  'CONFERMA',
+  'ATTIVO',
+  'PERSO',
+];
+
+const PUSH_STAGE_PROBABILITY: Record<LeadStatus, number> = {
+  NUOVI: 0.05,
+  QUALIFICATI: 0.2,
+  PROPOSTA: 0.45,
+  NEGOZIAZIONE: 0.65,
+  CONFERMA: 0.85,
+  ATTIVO: 1,
+  PERSO: 0,
+};
+
+const computePushSummary = (): PipelineSummary => {
+  const stageCounts = PUSH_STAGE_ORDER.reduce<Record<LeadStatus, number>>((acc, status) => {
+    acc[status] = 0;
+    return acc;
+  }, {} as Record<LeadStatus, number>);
+  let weightedPipeline = 0;
+  let forecast = 0;
+
+  leadsStore.forEach((lead) => {
+    const status = lead.status;
+    stageCounts[status] = (stageCounts[status] ?? 0) + 1;
+    const value = lead.value ?? lead.valueSummary?.amount ?? 0;
+    const probability = PUSH_STAGE_PROBABILITY[status] ?? 0;
+    weightedPipeline += value * probability;
+    if (status === 'CONFERMA' || status === 'ATTIVO') {
+      forecast += value;
+    }
+  });
+
+  return {
+    totalLeads: leadsStore.length,
+    weightedPipeline: Math.round(weightedPipeline),
+    forecastNext90Days: Math.round(forecast),
+    stageCounts,
+  };
+};
+
+const computePushMetrics = (): PipelineMetricSnapshot[] => {
+  const conversionBaseline: Record<LeadStatus, number> = {
+    NUOVI: 0.62,
+    QUALIFICATI: 0.55,
+    PROPOSTA: 0.5,
+    NEGOZIAZIONE: 0.48,
+    CONFERMA: 0.7,
+    ATTIVO: 1,
+    PERSO: 0,
+  };
+
+  return PUSH_STAGE_ORDER.map((status) => {
+    const leads = leadsStore.filter((lead) => lead.status === status);
+    const totalValue = leads.reduce((sum, lead) => sum + (lead.value ?? lead.valueSummary?.amount ?? 0), 0);
+    return {
+      stage: status,
+      leadCount: leads.length,
+      totalValue,
+      conversionRate: conversionBaseline[status] ?? 0,
+    } satisfies PipelineMetricSnapshot;
+  });
+};
+
+const computePullSummary = (): PullPipelineSummary => {
+  const stageCounts = pullPipelineStore.reduce<Record<PullPipelineStatus, number>>(
+    (acc, item) => ({
+      ...acc,
+      [item.status]: (acc[item.status] ?? 0) + 1,
+    }),
+    {
+      NUOVO_ORDINE: 0,
+      IN_LAVORAZIONE: 0,
+      EVASO: 0,
+      NON_EVASO: 0,
+    },
+  );
+
+  const totalClients = pullPipelineStore.length;
+  const fulfilled = stageCounts.EVASO;
+  const openOrders = totalClients - fulfilled;
+
+  return {
+    totalClients,
+    fulfilledRatio: totalClients === 0 ? 0 : fulfilled / totalClients,
+    openOrders,
+    stageCounts,
+  };
+};
+
+const computePullMetrics = (): PullPipelineMetricsSnapshot[] => {
+  return Object.entries(
+    pullPipelineStore.reduce<Record<PullPipelineStatus, { count: number; value: number }>>(
+      (acc, item) => {
+        const value = item.expectedValue ?? 0;
+        const current = acc[item.status] ?? { count: 0, value: 0 };
+        acc[item.status] = { count: current.count + 1, value: current.value + value };
+        return acc;
+      },
+      {
+        NUOVO_ORDINE: { count: 0, value: 0 },
+        IN_LAVORAZIONE: { count: 0, value: 0 },
+        EVASO: { count: 0, value: 0 },
+        NON_EVASO: { count: 0, value: 0 },
+      },
+    ),
+  ).map(([status, aggregate]) => ({
+    status: status as PullPipelineStatus,
+    clientCount: aggregate.count,
+    totalValue: aggregate.value,
+  }));
+};
 
 const generateId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -40,6 +170,13 @@ const normalizeContact = (contact: Contact): Contact => ({
   company: contact.company ?? contact.companyName,
   companyName: contact.companyName ?? contact.company,
 });
+
+const USER_NAMES: Record<string, string> = {
+  'user-francesco': 'Francesco Butera',
+  'user-john': 'John Sforza',
+  'user-ivan': 'Ivan Cernetti',
+  'user-alex': 'Alexis Salgado',
+};
 
 const matchesFilters = (contact: Contact, filters: ContactFilters): boolean => {
   const { q, region, province, tags, segment, clusterClienti, clusterProdotti, ownerId, territory } = filters;
@@ -112,6 +249,7 @@ export const mockApi = {
       company: payload.company ?? payload.companyName,
       lifetimeValue: 0,
       lastOrderDate: undefined,
+      isActive: payload.isActive ?? false,
     });
     contactsStore.unshift(contact);
     return contact;
@@ -149,7 +287,8 @@ export const mockApi = {
     const lead: Lead = {
       id: generateId('ld'),
       title: payload.title,
-      status: 'NEW',
+      status: 'NUOVI',
+      stage: 'NUOVI',
       ownerId: payload.ownerId,
       contactId: payload.contactId,
       territory: contact.territory,
@@ -175,6 +314,7 @@ export const mockApi = {
       ...current,
       ...patch,
       status: patch.stage ?? patch.status ?? current.status,
+      stage: patch.stage ?? patch.status ?? current.stage ?? current.status,
       value: patch.value ?? patch.amount ?? current.value,
       probability: patch.probability ?? current.probability,
       notes: patch.notes ?? current.notes,
@@ -183,10 +323,108 @@ export const mockApi = {
       updatedAt: new Date().toISOString(),
     };
     leadsStore[index] = updated;
+    const contactIndex = contactsStore.findIndex((contact) => contact.id === updated.contactId);
+    if (contactIndex !== -1) {
+      if (updated.status === 'ATTIVO') {
+        contactsStore[contactIndex] = normalizeContact({
+          ...contactsStore[contactIndex],
+          isActive: true,
+        });
+      } else if (updated.status === 'PERSO') {
+        contactsStore[contactIndex] = normalizeContact({
+          ...contactsStore[contactIndex],
+          isActive: false,
+        });
+      }
+    }
     return updated;
   },
   async updateLeadStage(leadId: string, stage: LeadStatus): Promise<Lead> {
     return this.updateLead(leadId, { stage });
+  },
+  async getPullPipelineItems(): Promise<PullPipelineItem[]> {
+    return [...pullPipelineStore];
+  },
+  async updatePullPipelineStage({ itemId, status }: UpdatePullPipelineStagePayload): Promise<PullPipelineItem> {
+    const index = pullPipelineStore.findIndex((item) => item.id === itemId);
+    if (index === -1) {
+      throw new Error('Pipeline item non trovato');
+    }
+    const current = pullPipelineStore[index];
+    const updated: PullPipelineItem = {
+      ...current,
+      status,
+      updatedAt: new Date().toISOString(),
+    };
+    pullPipelineStore[index] = updated;
+    return updated;
+  },
+  async createPipelineEntry(payload: CreatePipelineEntryPayload) {
+    const contact = contactsStore.find((item) => item.id === payload.contactId);
+    if (!contact) {
+      throw new Error('Contatto non trovato');
+    }
+    if (payload.pipeline === 'PULL') {
+      const now = new Date().toISOString();
+      const item: PullPipelineItem = {
+        id: generateId('pl'),
+        contactId: contact.id,
+        contactName: `${contact.firstName} ${contact.lastName}`.trim(),
+        ownerId: payload.ownerId,
+        ownerName: USER_NAMES[payload.ownerId] ?? payload.ownerId,
+        territory: payload.territory ?? contact.territory,
+        status: 'NUOVO_ORDINE',
+        expectedValue: payload.expectedValue ?? contact.lifetimeValue ?? 0,
+        lastOrderDate: contact.lastOrderDate,
+        notes: 'Cliente promosso manualmente in pipeline PULL.',
+        createdAt: now,
+        updatedAt: now,
+      };
+      pullPipelineStore.unshift(item);
+      const contactIndex = contactsStore.findIndex((candidate) => candidate.id === contact.id);
+      if (contactIndex !== -1) {
+        contactsStore[contactIndex] = normalizeContact({ ...contactsStore[contactIndex], isActive: true });
+      }
+      return { pipeline: 'PULL' as const, item };
+    }
+
+    const title =
+      payload.title ?? `${contact.company ?? `${contact.firstName} ${contact.lastName}`}-Nuova opportunità`;
+    const amount = payload.amount ?? contact.lifetimeValue ?? 0;
+    const lead = await this.createLead({
+      contactId: contact.id,
+      ownerId: payload.ownerId,
+      territory: payload.territory ?? contact.territory,
+      title,
+      amount,
+      notes: 'Lead creato dalla rubrica contatti.',
+    });
+    return { pipeline: 'PUSH' as const, lead };
+  },
+  async promoteLead(payload: PromoteLeadPayload) {
+    const lead = await this.updateLeadStage(payload.leadId, 'ATTIVO');
+    const contact = contactsStore.find((item) => item.id === lead.contactId);
+    const now = new Date().toISOString();
+    const pullItem: PullPipelineItem = {
+      id: generateId('pl'),
+      contactId: lead.contactId,
+      contactName: contact ? `${contact.firstName} ${contact.lastName}`.trim() : undefined,
+      ownerId: lead.ownerId,
+      ownerName: USER_NAMES[lead.ownerId] ?? lead.ownerId,
+      territory: lead.territory,
+      status: payload.targetStatus ?? 'NUOVO_ORDINE',
+      expectedValue: lead.value ?? lead.valueSummary?.amount ?? 0,
+      lastOrderDate: contact?.lastOrderDate,
+      notes: 'Promosso dalla pipeline PUSH.',
+      createdAt: now,
+      updatedAt: now,
+    };
+    pullPipelineStore.unshift(pullItem);
+    if (contact) {
+      const index = contactsStore.findIndex((item) => item.id === contact.id);
+      contactsStore[index] = normalizeContact({ ...contact, isActive: true });
+    }
+    return { lead, item: pullItem };
   },
   async getOrders(): Promise<Order[]> {
     return [...ordersStore];
@@ -240,10 +478,24 @@ export const mockApi = {
     }
     return items;
   },
-  async getPipelineMetrics(_params: AnalyticsFilterParams = {}) {
+  async getPipelineMetrics(arg: 'PUSH' | 'PULL' | AnalyticsFilterParams = 'PUSH') {
+    if (typeof arg === 'string') {
+      return arg === 'PULL' ? computePullMetrics() : computePushMetrics();
+    }
+    if (arg && typeof arg === 'object' && 'pipeline' in arg) {
+      const pipeline = (arg as { pipeline?: 'PUSH' | 'PULL' }).pipeline === 'PULL' ? 'PULL' : 'PUSH';
+      return pipeline === 'PULL' ? computePullMetrics() : computePushMetrics();
+    }
     return mockPipelineMetrics;
   },
-  async getPipelineSummary(_params: AnalyticsFilterParams = {}) {
+  async getPipelineSummary(arg: 'PUSH' | 'PULL' | AnalyticsFilterParams = 'PUSH') {
+    if (typeof arg === 'string') {
+      return arg === 'PULL' ? computePullSummary() : computePushSummary();
+    }
+    if (arg && typeof arg === 'object' && 'pipeline' in arg) {
+      const pipeline = (arg as { pipeline?: 'PUSH' | 'PULL' }).pipeline === 'PULL' ? 'PULL' : 'PUSH';
+      return pipeline === 'PULL' ? computePullSummary() : computePushSummary();
+    }
     return mockPipelineSummary;
   },
   async getTerritoryPerformance(params: AnalyticsFilterParams = {}) {

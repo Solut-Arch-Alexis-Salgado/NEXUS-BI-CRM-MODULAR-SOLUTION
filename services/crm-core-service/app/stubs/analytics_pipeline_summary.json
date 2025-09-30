@@ -1,10 +1,10 @@
 {
   "stageCounts": {
-    "NEW": 3,
-    "QUALIFY": 4,
-    "NEGOTIATE": 2,
-    "CONFIRM": 2,
-    "WON": 6,
-    "LOST": 3
+    "NUOVI": 3,
+    "QUALIFICATI": 4,
+    "NEGOZIAZIONE": 2,
+    "CONFERMA": 2,
+    "ATTIVO": 6,
+    "PERSO": 3
   }
 }

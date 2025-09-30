@@ -11,10 +11,20 @@ interface PipelineBoardProps {
   loading?: boolean;
   onLeadMove?: (leadId: string, newStatus: LeadStatus) => void;
   onLeadClick?: (leadId: string) => void;
+  onPromoteLead?: (leadId: string) => void;
+  promotingLeadId?: string | null;
 }
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
-export const PipelineBoard = ({ columns, summary, loading, onLeadMove, onLeadClick }: PipelineBoardProps) => {
+export const PipelineBoard = ({
+  columns,
+  summary,
+  loading,
+  onLeadMove,
+  onLeadClick,
+  onPromoteLead,
+  promotingLeadId,
+}: PipelineBoardProps) => {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const [activeLeadId, setActiveLeadId] = useState<string | null>(null);
 
@@ -84,6 +94,8 @@ export const PipelineBoard = ({ columns, summary, loading, onLeadMove, onLeadCli
                 loading={loading}
                 activeLeadId={activeLeadId}
                 onLeadClick={onLeadClick}
+                onPromoteLead={onPromoteLead}
+                promotingLeadId={promotingLeadId ?? null}
               />
             )}
           </Col>

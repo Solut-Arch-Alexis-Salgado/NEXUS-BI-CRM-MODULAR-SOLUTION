@@ -14,18 +14,25 @@ import type {
   Territory,
   TerritoryPerformance,
   PipelineMetricSnapshot,
+  PullPipelineItem,
+  PullPipelineMetricsSnapshot,
+  PullPipelineSummary,
+  PipelineType,
   KpiValue,
 } from '../types';
 import type {
   AnalyticsFilterParams,
   ContactFilters,
   CreateLeadPayload,
+  CreatePipelineEntryPayload,
   GetAccountSnapshotsParams,
   GetKpisParams,
   GetPivotParams,
   LeadPatchPayload,
   OrderCreatePayload,
   PaginatedContacts,
+  PromoteLeadPayload,
+  UpdatePullPipelineStagePayload,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -195,6 +202,81 @@ export const Api = {
           data: { stage },
         }),
     ),
+  getPipelineSummary: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
+    call<PipelineSummary | PullPipelineSummary>(
+      () => mockApi.getPipelineSummary(arg as any),
+      () => {
+        if (typeof arg === 'string') {
+          return request<PipelineSummary | PullPipelineSummary>({
+            method: 'get',
+            url: '/analytics/pipeline-summary',
+            params: { pipeline: arg },
+          });
+        }
+        return request<PipelineSummary>({
+          method: 'get',
+          url: '/analytics/pipeline-summary',
+          params: serializeAnalyticsParams(arg),
+        });
+      },
+    ),
+  getPipelineMetrics: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
+    call<PipelineMetricSnapshot[] | PullPipelineMetricsSnapshot[]>(
+      () => mockApi.getPipelineMetrics(arg as any) as Promise<PipelineMetricSnapshot[] | PullPipelineMetricsSnapshot[]>,
+      () => {
+        if (typeof arg === 'string') {
+          return request<PipelineMetricSnapshot[] | PullPipelineMetricsSnapshot[]>({
+            method: 'get',
+            url: '/analytics/pipeline-metrics',
+            params: { pipeline: arg },
+          });
+        }
+        return request<PipelineMetricSnapshot[]>({
+          method: 'get',
+          url: '/analytics/pipeline-metrics',
+          params: serializeAnalyticsParams(arg),
+        });
+      },
+    ),
+  getPullPipelineItems: () =>
+    call<PullPipelineItem[]>(
+      () => mockApi.getPullPipelineItems(),
+      () =>
+        request<PullPipelineItem[]>({
+          method: 'get',
+          url: '/crm/pipeline/pull',
+        }),
+    ),
+  updatePullPipelineStage: (payload: UpdatePullPipelineStagePayload) =>
+    call<PullPipelineItem>(
+      () => mockApi.updatePullPipelineStage(payload),
+      () =>
+        request<PullPipelineItem, UpdatePullPipelineStagePayload>({
+          method: 'patch',
+          url: `/crm/pipeline/pull/${payload.itemId}`,
+          data: payload,
+        }),
+    ),
+  createPipelineEntry: (payload: CreatePipelineEntryPayload) =>
+    call<{ pipeline: PipelineType; lead?: Lead; item?: PullPipelineItem }>(
+      () => mockApi.createPipelineEntry(payload),
+      () =>
+        request<{ pipeline: PipelineType; lead?: Lead; item?: PullPipelineItem }, CreatePipelineEntryPayload>({
+          method: 'post',
+          url: '/crm/pipeline',
+          data: payload,
+        }),
+    ),
+  promoteLead: (payload: PromoteLeadPayload) =>
+    call<{ lead: Lead; item: PullPipelineItem }>(
+      () => mockApi.promoteLead(payload),
+      () =>
+        request<{ lead: Lead; item: PullPipelineItem }, PromoteLeadPayload>({
+          method: 'post',
+          url: '/crm/pipeline/promote',
+          data: payload,
+        }),
+    ),
   getOrders: () =>
     call<Order[]>(
       () => mockApi.getOrders(),
@@ -224,26 +306,6 @@ export const Api = {
           method: 'get',
           url: '/analytics/kpis',
           params: serializeKpiParams(params),
-        }),
-    ),
-  getPipelineMetrics: (params?: AnalyticsFilterParams) =>
-    call<PipelineMetricSnapshot[]>(
-      () => mockApi.getPipelineMetrics(params ?? {}),
-      () =>
-        request<PipelineMetricSnapshot[]>({
-          method: 'get',
-          url: '/analytics/pipeline-metrics',
-          params: serializeAnalyticsParams(params),
-        }),
-    ),
-  getPipelineSummary: (params?: AnalyticsFilterParams) =>
-    call<PipelineSummary>(
-      () => mockApi.getPipelineSummary(params ?? {}),
-      () =>
-        request<PipelineSummary>({
-          method: 'get',
-          url: '/analytics/pipeline-summary',
-          params: serializeAnalyticsParams(params),
         }),
     ),
   getTerritoryPerformance: (params?: AnalyticsFilterParams) =>

@@ -15,7 +15,12 @@ import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
 import { Api } from '../lib';
 import { useAuth } from '../context/AuthContext';
-import type { TerritoryFilter } from '../types';
+import type {
+  PipelineSummary,
+  PullPipelineMetricsSnapshot,
+  PullPipelineSummary,
+  TerritoryFilter,
+} from '../types';
 
 interface TrendRow {
   date: string;
@@ -53,6 +58,44 @@ interface CohortRow {
   weeks: number[];
 }
 
+const SimpleLineChart = ({ data }: { data: TrendRow[] }) => {
+  if (!data.length) {
+    return <Typography.Text type="secondary">Dati insufficienti per il grafico</Typography.Text>;
+  }
+  const max = Math.max(...data.map((point) => point.revenue));
+  const min = Math.min(...data.map((point) => point.revenue));
+  const range = Math.max(max - min, 1);
+  const points = data.map((point, index) => {
+    const x = (index / Math.max(data.length - 1, 1)) * 100;
+    const normalized = (point.revenue - min) / range;
+    const y = 90 - normalized * 70;
+    return `${x},${y}`;
+  });
+  const areaPoints = `0,100 ${points.join(' ')} 100,100`;
+  return (
+    <div style={{ width: '100%', height: 220 }}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
+        <polyline
+          points={areaPoints}
+          fill="rgba(124, 58, 237, 0.1)"
+          stroke="none"
+        />
+        <polyline
+          points={points.join(' ')}
+          fill="none"
+          stroke="#7c3aed"
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </svg>
+      <Space style={{ justifyContent: 'space-between', width: '100%', marginTop: 8 }}>
+        <Typography.Text type="secondary">{data[0]?.date}</Typography.Text>
+        <Typography.Text type="secondary">{data[data.length - 1]?.date}</Typography.Text>
+      </Space>
+    </div>
+  );
+};
+
 const ReportsPage = () => {
   const { allowedTerritories } = useAuth();
   const [territory, setTerritory] = useState<TerritoryFilter>('ALL');
@@ -88,20 +131,27 @@ const ReportsPage = () => {
     queryKey: ['analytics', 'cohort', analyticsParams],
     queryFn: () => Api.getCohort(analyticsParams),
   });
+  const pushSummaryQuery = useQuery({
+    queryKey: ['analytics', 'pipeline-summary', 'reports', 'PUSH'],
+    queryFn: async () => (await Api.getPipelineSummary('PUSH')) as PipelineSummary,
+  });
+  const pullSummaryQuery = useQuery({
+    queryKey: ['analytics', 'pipeline-summary', 'reports', 'PULL'],
+    queryFn: async () => (await Api.getPipelineSummary('PULL')) as PullPipelineSummary,
+  });
+  const pullMetricsQuery = useQuery({
+    queryKey: ['analytics', 'pipeline-metrics', 'reports', 'PULL'],
+    queryFn: async () => (await Api.getPipelineMetrics('PULL')) as PullPipelineMetricsSnapshot[],
+  });
 
   const territoryOptions = [{ value: 'ALL', label: 'Tutti i territori' }].concat(
     allowedTerritories.map((value) => ({ value, label: value })),
   );
 
-  const trendColumns: ColumnsType<TrendRow> = [
-    { title: 'Periodo', dataIndex: 'date', key: 'date' },
-    {
-      title: 'Fatturato',
-      dataIndex: 'revenue',
-      key: 'revenue',
-      render: (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`,
-    },
-  ];
+  const trendData = (trendQuery.data as TrendRow[] | undefined) ?? [];
+  const pullActiveValue = (pullMetricsQuery.data ?? []).reduce((sum, row) => sum + row.totalValue, 0);
+  const newClientsPush = pushSummaryQuery.data?.stageCounts['NUOVI'] ?? 0;
+  const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
   const customerColumns: ColumnsType<TopCustomerRow> = [
     { title: 'Cliente', dataIndex: 'customerName', key: 'customerName' },
@@ -192,17 +242,39 @@ const ReportsPage = () => {
       </Space>
 
       <Row gutter={[24, 24]}>
-        <Col xs={24} lg={12}>
+        <Col xs={24} lg={16}>
           <Card title="Trend fatturato" loading={trendQuery.isLoading}>
-            <Table
-              size="small"
-              pagination={false}
-              columns={trendColumns}
-              dataSource={(trendQuery.data as TrendRow[] | undefined) ?? []}
-              rowKey={(row) => row.date}
-            />
+            <SimpleLineChart data={trendData} />
           </Card>
         </Col>
+        <Col xs={24} lg={8}>
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <Card
+              title="Fatturato Clienti Attivi (PULL)"
+              loading={pullMetricsQuery.isLoading || pullSummaryQuery.isLoading}
+            >
+              <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                <Typography.Title level={3} style={{ margin: 0 }}>
+                  {formatCurrency(pullActiveValue)}
+                </Typography.Title>
+                <Typography.Text type="secondary">
+                  Clienti attivi monitorati: {pullSummaryQuery.data?.totalClients ?? 0}
+                </Typography.Text>
+              </Space>
+            </Card>
+            <Card title="Clienti Nuovi (PUSH)" loading={pushSummaryQuery.isLoading}>
+              <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                <Typography.Title level={3} style={{ margin: 0 }}>
+                  {newClientsPush.toLocaleString('it-IT')}
+                </Typography.Title>
+                <Typography.Text type="secondary">Lead nello stage Nuovi</Typography.Text>
+              </Space>
+            </Card>
+          </Space>
+        </Col>
+      </Row>
+
+      <Row gutter={[24, 24]}>
         <Col xs={24} lg={12}>
           <Card title="Mix categorie" loading={mixQuery.isLoading}>
             <Table

@@ -1,12 +1,28 @@
-import { MailOutlined, PhoneOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { App, Button, Card, Col, Form, Input, List, Modal, Row, Select, Space, Tag, Typography } from 'antd';
+import { PhoneOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+  App,
+  Button,
+  Card,
+  Col,
+  Form,
+  Input,
+  Modal,
+  Row,
+  Select,
+  Segmented,
+  Space,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useContacts } from '../hooks';
-import type { Contact, Territory } from '../types';
+import type { Contact, Lead, PipelineType, PullPipelineItem, Territory } from '../types';
 import { Api } from '../lib';
-import type { ContactFilters } from '../lib';
+import type { ContactFilters, PaginatedContacts } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { useAuth } from '../context/AuthContext';
 
@@ -25,8 +41,13 @@ const ContactsPage = () => {
   const { contacts, isLoading, filters, setFilters, data } = useContacts();
   const { user, hasTerritoryAccess, activeTerritory, allowedTerritories } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'cards' | 'list'>('cards');
+  const [pipelineModal, setPipelineModal] = useState<{ open: boolean; contact: Contact | null }>(
+    { open: false, contact: null },
+  );
   const [form] = Form.useForm<CreateContactForm>();
   const [filtersForm] = Form.useForm<ContactFilters>();
+  const [pipelineForm] = Form.useForm<{ pipeline: PipelineType }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { message } = App.useApp();
@@ -71,6 +92,57 @@ const ContactsPage = () => {
     },
   });
 
+  const createPipelineEntry = useMutation({
+    mutationFn: async ({ contact, pipeline }: { contact: Contact; pipeline: PipelineType }) => {
+      if (!user) {
+        throw new Error('Utente non autenticato');
+      }
+      return await Api.createPipelineEntry({
+        pipeline,
+        contactId: contact.id,
+        ownerId: user.id,
+        territory: contact.territory,
+        amount: contact.lifetimeValue ?? 0,
+        expectedValue: contact.lifetimeValue ?? 0,
+        title: `${contact.company ?? `${contact.firstName} ${contact.lastName}`}`.trim(),
+      });
+    },
+    onSuccess: (result, variables) => {
+      const lead = result.lead;
+      if (lead) {
+        queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
+          current ? [lead, ...current] : [lead],
+        );
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+      }
+      const pullItem = result.item;
+      if (pullItem) {
+        queryClient.setQueryData<PullPipelineItem[] | undefined>(['pipeline', 'items', 'PULL'], (current) =>
+          current ? [pullItem, ...current] : [pullItem],
+        );
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+      }
+      queryClient.setQueryData<PaginatedContacts | undefined>(['contacts'], (current) => {
+        if (!current) {
+          return current;
+        }
+        return {
+          ...current,
+          items: current.items.map((item) =>
+            item.id === variables.contact.id
+              ? { ...item, isActive: result.pipeline === 'PULL' ? true : item.isActive }
+              : item,
+          ),
+        };
+      });
+    },
+    onError: () => {
+      message.error('Impossibile aggiungere il contatto alla pipeline');
+    },
+  });
+
   const filteredContacts = useMemo<Contact[]>(() => {
     return contacts.filter((contact: Contact) => {
       if (!hasTerritoryAccess(contact.territory)) {
@@ -85,6 +157,30 @@ const ContactsPage = () => {
       return true;
     });
   }, [contacts, hasTerritoryAccess, activeTerritory, user]);
+
+  const openPipelineDialog = (contact: Contact) => {
+    setPipelineModal({ open: true, contact });
+    pipelineForm.setFieldsValue({ pipeline: contact.isActive ? 'PULL' : 'PUSH' });
+  };
+
+  const closePipelineDialog = () => {
+    setPipelineModal({ open: false, contact: null });
+    pipelineForm.resetFields();
+  };
+
+  const handlePipelineSubmit = async () => {
+    const values = await pipelineForm.validateFields();
+    if (!pipelineModal.contact) {
+      return;
+    }
+    await createPipelineEntry.mutateAsync({ contact: pipelineModal.contact, pipeline: values.pipeline });
+    message.success(
+      values.pipeline === 'PULL'
+        ? 'Contatto promosso nella pipeline clienti attivi'
+        : 'Lead creato nella pipeline prospect',
+    );
+    closePipelineDialog();
+  };
 
   const handleCreate = (values: CreateContactForm) => {
     if (!user) {
@@ -127,6 +223,64 @@ const ContactsPage = () => {
     [rawContacts],
   );
 
+  const columns = useMemo<ColumnsType<Contact>>(
+    () => [
+      {
+        title: 'Nome',
+        key: 'name',
+        render: (_, contact) => (
+          <Space direction="vertical" size={0}>
+            <Typography.Link onClick={() => navigate(`/customers/${contact.id}`)}>
+              {contact.firstName} {contact.lastName}
+            </Typography.Link>
+            <Typography.Text type="secondary">{contact.email ?? '—'}</Typography.Text>
+          </Space>
+        ),
+      },
+      {
+        title: 'Territorio',
+        dataIndex: 'territory',
+        key: 'territory',
+        render: (value: Territory) => <Tag color="purple">{value}</Tag>,
+      },
+      {
+        title: 'Tag',
+        key: 'tags',
+        render: (_, contact) => (
+          <Space wrap>
+            {(contact.tags ?? []).map((tag) => (
+              <Tag key={tag}>{tag}</Tag>
+            ))}
+            {contact.tags?.length ? null : <Tag color="default">Nessun tag</Tag>}
+          </Space>
+        ),
+      },
+      {
+        title: 'Stato',
+        key: 'status',
+        render: (_, contact) =>
+          contact.isActive ? <Tag color="green">Attivo</Tag> : <Tag color="blue">Prospect</Tag>,
+      },
+      {
+        title: 'Ultimo ordine',
+        dataIndex: 'lastOrderDate',
+        key: 'lastOrderDate',
+        render: (value: string | undefined) =>
+          value ? new Date(value).toLocaleDateString('it-IT') : '—',
+      },
+      {
+        title: 'Azioni',
+        key: 'actions',
+        render: (_, contact) => (
+          <Button type="link" onClick={() => openPipelineDialog(contact)}>
+            Aggiungi a Pipeline
+          </Button>
+        ),
+      },
+    ],
+    [navigate, openPipelineDialog],
+  );
+
   const handleFiltersChange = (_: unknown, allValues: ContactFilters) => {
     setFilters((previous) => ({
       ...previous,
@@ -165,9 +319,19 @@ const ContactsPage = () => {
               : `Filtro territorio: ${activeTerritory}`}
           </Typography.Text>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
-          Nuovo contatto
-        </Button>
+        <Space>
+          <Segmented
+            value={viewMode}
+            options={[
+              { value: 'cards', label: 'Vista card' },
+              { value: 'list', label: 'Vista lista' },
+            ]}
+            onChange={(value) => setViewMode(value as 'cards' | 'list')}
+          />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
+            Nuovo contatto
+          </Button>
+        </Space>
       </Space>
 
       <Card>
@@ -252,71 +416,114 @@ const ContactsPage = () => {
         </Form>
       </Card>
 
-      <List
-        loading={isLoading}
-        dataSource={filteredContacts}
-        grid={{ gutter: 16, xs: 1, md: 2, xl: 3 }}
-        locale={{ emptyText: 'Nessun contatto disponibile' }}
-        renderItem={(contact: Contact) => {
-          const qualityBadges = evaluateContactDataQuality(contact);
-          return (
-            <List.Item>
-              <Card
-                title={`${contact.firstName} ${contact.lastName}`}
-                hoverable
-                onClick={() => navigate(`/customers/${contact.id}`)}
-              >
-                <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-                  <Space size="large" wrap>
-                    <Space>
-                      <MailOutlined />
-                      <Typography.Text>{contact.email ?? '—'}</Typography.Text>
+      {viewMode === 'cards' ? (
+        <Row gutter={[16, 16]}>
+          {filteredContacts.map((contact) => {
+            const qualityBadges = evaluateContactDataQuality(contact);
+            return (
+              <Col key={contact.id} xs={24} md={12} xl={8}>
+                <Card
+                  hoverable
+                  onClick={() => navigate(`/customers/${contact.id}`)}
+                  style={{ minHeight: 180 }}
+                >
+                  <Space direction="vertical" size={12} style={{ width: '100%' }}>
+                    <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
+                      <div>
+                        <Typography.Text strong>
+                          {contact.firstName} {contact.lastName}
+                        </Typography.Text>
+                        <div>
+                          <Typography.Text type="secondary">{contact.email ?? '—'}</Typography.Text>
+                        </div>
+                      </div>
+                      <Space>
+                        {contact.isActive ? <Tag color="green">Cliente attivo</Tag> : <Tag color="blue">Prospect</Tag>}
+                        <Tag color="purple">{contact.territory}</Tag>
+                      </Space>
                     </Space>
-                    <Space>
+                    <Space size="small">
                       <PhoneOutlined />
                       <Typography.Text>{contact.phone ?? '—'}</Typography.Text>
                     </Space>
-                    <Tag color="purple">{contact.territory}</Tag>
-                  </Space>
-
-                  <Space direction="vertical" size={4}>
-                    <Typography.Text type="secondary">Tag cliente</Typography.Text>
-                    <Space wrap>
-                      {(contact.tags ?? []).map((tag: string) => (
-                        <Tag key={tag}>{tag}</Tag>
-                      ))}
-                      {contact.tags?.length ? null : <Tag color="default">Nessun tag</Tag>}
-                    </Space>
-                  </Space>
-
-                  {contact.rfm ? (
                     <Space direction="vertical" size={4}>
-                      <Typography.Text type="secondary">Segmento RFM</Typography.Text>
-                      <Tag color="blue">{contact.rfm.segment}</Tag>
+                      <Typography.Text type="secondary">Tag cliente</Typography.Text>
+                      <Space wrap>
+                        {(contact.tags ?? []).map((tag) => (
+                          <Tag key={tag}>{tag}</Tag>
+                        ))}
+                        {contact.tags?.length ? null : <Tag color="default">Nessun tag</Tag>}
+                      </Space>
                     </Space>
-                  ) : null}
-
-                  <Space direction="vertical" size={4}>
-                    <Typography.Text type="secondary">Qualità dati</Typography.Text>
                     <Space wrap>
-                      {qualityBadges.map((badge) => (
+                      {qualityBadges.slice(0, 2).map((badge) => (
                         <Tag key={badge.key} color={getDataQualityBadgeColor(badge.severity)}>
                           {badge.label}
                         </Tag>
                       ))}
-                      {qualityBadges.length === 0 ? <Tag color="green">Completo</Tag> : null}
+                    </Space>
+                    <Space style={{ justifyContent: 'space-between', width: '100%' }}>
+                      <Typography.Text type="secondary">
+                        Ultimo ordine:{' '}
+                        {contact.lastOrderDate
+                          ? new Date(contact.lastOrderDate).toLocaleDateString('it-IT')
+                          : '—'}
+                      </Typography.Text>
+                      <Button
+                        type="primary"
+                        size="small"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openPipelineDialog(contact);
+                        }}
+                      >
+                        Aggiungi a Pipeline
+                      </Button>
                     </Space>
                   </Space>
+                </Card>
+              </Col>
+            );
+          })}
+        </Row>
+      ) : (
+        <Table<Contact>
+          rowKey="id"
+          loading={isLoading}
+          columns={columns}
+          dataSource={filteredContacts}
+          pagination={false}
+          locale={{ emptyText: 'Nessun contatto disponibile' }}
+        />
+      )}
 
-                  <Typography.Text type="secondary">
-                    Ultimo ordine: {contact.lastOrderDate ? new Date(contact.lastOrderDate).toLocaleDateString('it-IT') : '—'}
-                  </Typography.Text>
-                </Space>
-              </Card>
-            </List.Item>
-          );
-        }}
-      />
+      <Modal
+        title={
+          pipelineModal.contact
+            ? `Aggiungi ${pipelineModal.contact.firstName} ${pipelineModal.contact.lastName} alla pipeline`
+            : 'Aggiungi a Pipeline'
+        }
+        open={pipelineModal.open}
+        onCancel={closePipelineDialog}
+        onOk={handlePipelineSubmit}
+        confirmLoading={createPipelineEntry.isPending}
+        destroyOnClose
+      >
+        <Form<{ pipeline: PipelineType }> form={pipelineForm} layout="vertical">
+          <Form.Item
+            name="pipeline"
+            label="Pipeline"
+            rules={[{ required: true, message: 'Seleziona una pipeline' }]}
+          >
+            <Select
+              options={[
+                { value: 'PUSH', label: 'Prospect PUSH' },
+                { value: 'PULL', label: 'Clienti attivi PULL' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Modal
         title="Nuovo contatto"

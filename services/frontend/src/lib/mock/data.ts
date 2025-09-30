@@ -8,6 +8,10 @@ import type {
   Order,
   PipelineMetricSnapshot,
   PipelineSummary,
+  PullPipelineItem,
+  PullPipelineMetricsSnapshot,
+  PullPipelineStatus,
+  PullPipelineSummary,
   TerritoryPerformance,
   PivotResult,
 } from '../../types';
@@ -29,6 +33,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C1', prodotti: 'P2' },
     lifetimeValue: 6100,
     lastOrderDate: '2025-09-10',
+    isActive: false,
   },
   {
     id: 'ct_002',
@@ -46,6 +51,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C3', prodotti: 'P1' },
     lifetimeValue: 18700.2,
     lastOrderDate: '2025-09-23',
+    isActive: true,
   },
   {
     id: 'ct_003',
@@ -63,6 +69,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C2', prodotti: 'P4' },
     lifetimeValue: 9200,
     lastOrderDate: '2025-08-28',
+    isActive: false,
   },
   {
     id: 'ct_004',
@@ -80,6 +87,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C1', prodotti: 'P3' },
     lifetimeValue: 40210.5,
     lastOrderDate: '2025-09-24',
+    isActive: true,
   },
   {
     id: 'ct_005',
@@ -97,6 +105,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C4', prodotti: 'P2' },
     lifetimeValue: 5300,
     lastOrderDate: '2025-08-18',
+    isActive: true,
   },
   {
     id: 'ct_006',
@@ -114,6 +123,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C5', prodotti: 'P5' },
     lifetimeValue: 980,
     lastOrderDate: '2025-07-05',
+    isActive: false,
   },
 ];
 
@@ -125,7 +135,8 @@ export const mockLeads: Lead[] = [
   {
     id: 'ld_001',
     title: 'Tabaccheria Rossi - Bundle Premium',
-    status: 'NEGOTIATE',
+    status: 'NEGOZIAZIONE',
+    stage: 'NEGOZIAZIONE',
     ownerId: 'user-john',
     contactId: 'ct_001',
     territory: 'JOHN',
@@ -144,7 +155,8 @@ export const mockLeads: Lead[] = [
   {
     id: 'ld_002',
     title: 'Smoke Hub Napoli - Refill trimestrale',
-    status: 'CONFIRM',
+    status: 'CONFERMA',
+    stage: 'CONFERMA',
     ownerId: 'user-francesco',
     contactId: 'ct_002',
     territory: 'FRANCESCO',
@@ -163,14 +175,15 @@ export const mockLeads: Lead[] = [
   {
     id: 'ld_003',
     title: 'Roma Vape - Linea Corporate',
-    status: 'QUALIFY',
+    status: 'PROPOSTA',
+    stage: 'PROPOSTA',
     ownerId: 'user-ivan',
     contactId: 'ct_003',
     territory: 'IVAN_CEO',
     value: 12500,
     valueSummary: { amount: 12500, currency: 'EUR' },
-    probability: 0.2,
-    notes: 'Lead creato durante la fiera settoriale',
+    probability: 0.45,
+    notes: 'Lead creato durante la fiera settoriale con proposta inviata',
     createdAt: '2025-09-12T08:20:00Z',
     updatedAt: '2025-09-18T18:10:00Z',
     timeline: buildTimeline([
@@ -181,7 +194,8 @@ export const mockLeads: Lead[] = [
   {
     id: 'ld_004',
     title: 'Premium Vape Milano - Upsell accessori',
-    status: 'WON',
+    status: 'ATTIVO',
+    stage: 'ATTIVO',
     ownerId: 'user-ivan',
     contactId: 'ct_004',
     territory: 'IVAN_CEO',
@@ -199,7 +213,8 @@ export const mockLeads: Lead[] = [
   {
     id: 'ld_005',
     title: 'Padova Smoke - Starter pack',
-    status: 'NEW',
+    status: 'NUOVI',
+    stage: 'NUOVI',
     ownerId: 'user-john',
     contactId: 'ct_005',
     territory: 'JOHN',
@@ -215,7 +230,8 @@ export const mockLeads: Lead[] = [
   {
     id: 'ld_006',
     title: 'Sicilia Vape - Contratto distributivo',
-    status: 'LOST',
+    status: 'PERSO',
+    stage: 'PERSO',
     ownerId: 'user-francesco',
     contactId: 'ct_006',
     territory: 'FRANCESCO',
@@ -331,11 +347,13 @@ export const mockKpis: KpiValue[] = [
 ];
 
 export const mockPipelineMetrics: PipelineMetricSnapshot[] = [
-  { stage: 'NEW', leadCount: 3, totalValue: 12400, conversionRate: 0.62 },
-  { stage: 'QUALIFY', leadCount: 4, totalValue: 17800, conversionRate: 0.55 },
-  { stage: 'NEGOTIATE', leadCount: 2, totalValue: 9800, conversionRate: 0.48 },
-  { stage: 'CONFIRM', leadCount: 2, totalValue: 19600, conversionRate: 0.7 },
-  { stage: 'WON', leadCount: 6, totalValue: 40210.5, conversionRate: 1 },
+  { stage: 'NUOVI', leadCount: 3, totalValue: 12400, conversionRate: 0.62 },
+  { stage: 'QUALIFICATI', leadCount: 4, totalValue: 17800, conversionRate: 0.55 },
+  { stage: 'PROPOSTA', leadCount: 3, totalValue: 16200, conversionRate: 0.5 },
+  { stage: 'NEGOZIAZIONE', leadCount: 2, totalValue: 9800, conversionRate: 0.48 },
+  { stage: 'CONFERMA', leadCount: 2, totalValue: 19600, conversionRate: 0.7 },
+  { stage: 'ATTIVO', leadCount: 6, totalValue: 40210.5, conversionRate: 1 },
+  { stage: 'PERSO', leadCount: 3, totalValue: 5200, conversionRate: 0 },
 ];
 
 export const mockPipelineSummary: PipelineSummary = {
@@ -343,14 +361,99 @@ export const mockPipelineSummary: PipelineSummary = {
   weightedPipeline: 48600,
   forecastNext90Days: 61200,
   stageCounts: {
-    NEW: 3,
-    QUALIFY: 4,
-    NEGOTIATE: 2,
-    CONFIRM: 2,
-    WON: 6,
-    LOST: 3,
+    NUOVI: 3,
+    QUALIFICATI: 4,
+    PROPOSTA: 3,
+    NEGOZIAZIONE: 2,
+    CONFERMA: 2,
+    ATTIVO: 6,
+    PERSO: 3,
   },
 };
+
+export const mockPullPipelineItems: PullPipelineItem[] = [
+  {
+    id: 'pl_001',
+    contactId: 'ct_002',
+    contactName: 'Giulia Bianchi',
+    ownerId: 'user-francesco',
+    ownerName: 'Francesco Butera',
+    territory: 'FRANCESCO',
+    status: 'IN_LAVORAZIONE',
+    expectedValue: 8200.5,
+    lastOrderDate: '2025-09-23',
+    notes: 'Rifornimento trimestrale in preparazione.',
+    createdAt: '2025-09-01T09:00:00Z',
+    updatedAt: '2025-09-24T08:00:00Z',
+  },
+  {
+    id: 'pl_002',
+    contactId: 'ct_004',
+    contactName: 'Sara Neri',
+    ownerId: 'user-ivan',
+    ownerName: 'Ivan Cernetti',
+    territory: 'IVAN_CEO',
+    status: 'EVASO',
+    expectedValue: 15400,
+    lastOrderDate: '2025-09-24',
+    notes: 'Consegna completata, fattura inviata.',
+    createdAt: '2025-08-10T10:30:00Z',
+    updatedAt: '2025-09-24T10:30:00Z',
+  },
+  {
+    id: 'pl_003',
+    contactId: 'ct_005',
+    contactName: 'Chiara Rinaldi',
+    ownerId: 'user-john',
+    ownerName: 'John Sforza',
+    territory: 'JOHN',
+    status: 'NUOVO_ORDINE',
+    expectedValue: 3200,
+    lastOrderDate: '2025-08-18',
+    notes: 'Richiesta riassortimento starter pack.',
+    createdAt: '2025-09-22T11:15:00Z',
+    updatedAt: '2025-09-22T11:15:00Z',
+  },
+  {
+    id: 'pl_004',
+    contactId: 'ct_001',
+    contactName: 'Mario Rossi',
+    ownerId: 'user-john',
+    ownerName: 'John Sforza',
+    territory: 'JOHN',
+    status: 'NON_EVASO',
+    expectedValue: 4800,
+    lastOrderDate: '2025-09-10',
+    notes: 'Problema disponibilità magazzino, serve follow-up.',
+    createdAt: '2025-09-05T08:45:00Z',
+    updatedAt: '2025-09-21T09:30:00Z',
+  },
+];
+
+export const mockPullPipelineSummary: PullPipelineSummary = {
+  totalClients: mockPullPipelineItems.length,
+  fulfilledRatio: 0.5,
+  openOrders: 3,
+  stageCounts: mockPullPipelineItems.reduce<Record<PullPipelineStatus, number>>(
+    (acc, item) => ({
+      ...acc,
+      [item.status]: (acc[item.status] ?? 0) + 1,
+    }),
+    {
+      NUOVO_ORDINE: 0,
+      IN_LAVORAZIONE: 0,
+      EVASO: 0,
+      NON_EVASO: 0,
+    },
+  ),
+};
+
+export const mockPullPipelineMetrics: PullPipelineMetricsSnapshot[] = [
+  { status: 'NUOVO_ORDINE', clientCount: 1, totalValue: 3200 },
+  { status: 'IN_LAVORAZIONE', clientCount: 1, totalValue: 8200.5 },
+  { status: 'EVASO', clientCount: 1, totalValue: 15400 },
+  { status: 'NON_EVASO', clientCount: 1, totalValue: 4800 },
+];
 
 export const mockPivotResult: PivotResult = {
   query: {
