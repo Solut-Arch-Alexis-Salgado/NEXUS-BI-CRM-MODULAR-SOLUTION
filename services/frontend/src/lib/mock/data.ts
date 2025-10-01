@@ -96,12 +96,12 @@ export const mockCategoryPerformance: CategoryPerformanceEntry[] = [
 ];
 
 export const mockRfmMix: RfmMixSegment[] = [
-  { name: 'A - Elite', value: 41200, deltaPct: 0.05 },
-  { name: 'B - Fedeli', value: 23800, deltaPct: 0.018 },
-  { name: 'C - At Risk', value: 9800, deltaPct: -0.027 },
-  { name: 'D - In Attivazione', value: 7200, deltaPct: 0.012 },
-  { name: 'E - Dormienti', value: 5600, deltaPct: -0.031 },
-  { name: 'F - Nuovi', value: 4100, deltaPct: 0.043 },
+  { code: 'A', label: 'Elite', pct: 0.449, deltaPct: 0.05 },
+  { code: 'B', label: 'Fedeli', pct: 0.259, deltaPct: 0.018 },
+  { code: 'C', label: 'At Risk', pct: 0.107, deltaPct: -0.027 },
+  { code: 'D', label: 'In Attivazione', pct: 0.079, deltaPct: 0.012 },
+  { code: 'E', label: 'Dormienti', pct: 0.061, deltaPct: -0.031 },
+  { code: 'F', label: 'Nuovi', pct: 0.045, deltaPct: 0.043 },
 ];
 export const mockCohortWeekly: CohortRetentionRow[] = [
   {
