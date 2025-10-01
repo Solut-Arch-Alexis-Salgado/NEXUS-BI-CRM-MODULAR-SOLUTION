@@ -4,12 +4,18 @@ import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { Button, Card, Empty, Progress, Space, Tag, Typography } from 'antd';
 import type { Lead, LeadStatus, PipelineColumn } from '../types';
+import '../styles/kanban.css';
 
 interface KanbanColumnProps {
   column: PipelineColumn;
   loading?: boolean;
   activeLeadId?: string | null;
   onLeadClick?: (leadId: string) => void;
+  onPromoteLead?: (lead: Lead) => void;
+  onArchiveLead?: (lead: Lead) => void;
+  promotingLeadId?: string | null;
+  archivingLeadId?: string | null;
+  canArchive?: boolean;
 }
 
 const statusColor: Record<LeadStatus, string> = {
@@ -129,12 +135,15 @@ export const KanbanColumn = ({
   activeLeadId,
   onLeadClick,
   onPromoteLead,
+  onArchiveLead,
   promotingLeadId,
-}: KanbanColumnProps & {
-  onPromoteLead?: (leadId: string) => void;
-  promotingLeadId?: string | null;
-}) => {
+  archivingLeadId,
+  canArchive,
+}: KanbanColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.stage.status });
+  const dropzoneClassName = ['kanban-dropzone', isOver ? 'kanban-dropzone--active' : null]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <Card
@@ -155,36 +164,51 @@ export const KanbanColumn = ({
       style={{ minHeight: 360 }}
       bodyStyle={{ padding: 16 }}
     >
-      <div
-        ref={setNodeRef}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-          minHeight: 120,
-          padding: '4px 0',
-          borderRadius: 8,
-          background: isOver ? 'rgba(124, 58, 237, 0.08)' : 'transparent',
-          transition: 'background 0.2s ease',
-        }}
-      >
+      <div ref={setNodeRef} className={dropzoneClassName} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {column.leads.length === 0 ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Trascina qui un lead" />
         ) : (
           column.leads.map((lead) => {
-            const showPromote = column.stage.status === 'CONFERMA' && onPromoteLead;
-            const actions = showPromote ? (
-              <Button
-                size="small"
-                type="primary"
-                loading={promotingLeadId === lead.id}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onPromoteLead?.(lead.id);
-                }}
-              >
-                Promuovi a Cliente Attivo
-              </Button>
+            const canPromote = column.stage.status === 'CONFERMA' && Boolean(onPromoteLead);
+            const canArchiveLead =
+              Boolean(canArchive && onArchiveLead) &&
+              (column.stage.status === 'ATTIVO' || column.stage.status === 'PERSO');
+
+            const actions: ReactNode | undefined = canPromote || canArchiveLead ? (
+              <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                {canPromote ? (
+                  <>
+                    <Button
+                      size="small"
+                      type="primary"
+                      loading={promotingLeadId === lead.id}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onPromoteLead?.(lead);
+                      }}
+                    >
+                      Promuovi alla Pipeline PULL
+                    </Button>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      Mentre aspettano il primo ordine ne fanno uno nuovo
+                    </Typography.Text>
+                  </>
+                ) : null}
+                {canArchiveLead ? (
+                  <Button
+                    size="small"
+                    danger
+                    ghost
+                    loading={archivingLeadId === lead.id}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onArchiveLead?.(lead);
+                    }}
+                  >
+                    Archivia
+                  </Button>
+                ) : null}
+              </Space>
             ) : undefined;
             return (
               <DraggableLead

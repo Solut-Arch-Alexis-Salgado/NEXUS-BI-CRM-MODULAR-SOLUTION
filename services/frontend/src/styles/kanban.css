@@ -1,0 +1,11 @@
+.kanban-dropzone {
+  border-radius: 8px;
+  min-height: 120px;
+  padding: 4px 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kanban-dropzone--active {
+  background-color: rgba(99, 102, 241, 0.08);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3), 0 8px 24px rgba(99, 102, 241, 0.18);
+}

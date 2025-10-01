@@ -1,18 +1,187 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
 import { App as AntApp, Card, Select, Space, Typography } from 'antd';
 import { PipelineBoard } from '../components/PipelineBoard';
 import { PullPipelineBoard } from '../components/PullPipelineBoard';
 import { LeadQuickModal, type QuickViewTarget } from '../components/LeadQuickModal';
+import { PromotionModal } from '../components/PromotionModal';
+import { ArchiveModal, type ArchiveTarget } from '../components/ArchiveModal';
 import { usePushPipelineBoard } from '../hooks/usePushPipelineBoard';
 import { usePullPipelineBoard } from '../hooks/usePullPipelineBoard';
-import type { PipelineType } from '../types';
+import type { Lead, PipelineType, PullPipelineItem } from '../types';
+import { Api } from '../lib';
+import type { ArchiveRequest, ArchiveResponse, PromotionRequest, PromotionResponse } from '../lib';
+import type { PaginatedContacts } from '../lib';
+import { useAuth } from '../context/AuthContext';
 
 const DealsBoardPage = () => {
   const [pipeline, setPipeline] = useState<PipelineType>('PUSH');
   const pushBoard = usePushPipelineBoard();
   const pullBoard = usePullPipelineBoard();
   const { message } = AntApp.useApp();
+  const queryClient = useQueryClient();
+  const { canArchive } = useAuth();
   const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
+  const [promotionLead, setPromotionLead] = useState<Lead | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
+
+  const parseErrorMessage = (error: unknown, fallback: string) => {
+    if ((error as AxiosError)?.isAxiosError) {
+      const axiosError = error as AxiosError<{ detail?: string }>;
+      const detail = axiosError.response?.data?.detail;
+      if (detail) {
+        return detail;
+      }
+    }
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return fallback;
+  };
+
+  const promotionMutation = useMutation<PromotionResponse, unknown, { lead: Lead; note?: string }>({
+    mutationFn: ({ lead, note }) =>
+      Api.promoteToPull({
+        contactId: lead.contactId,
+        fromPipeline: 'PUSH',
+        fromStage: lead.status,
+        toPipeline: 'PULL',
+        toStage: 'NUOVO_ORDINE',
+        note,
+      } satisfies PromotionRequest),
+    onSuccess: (response, variables) => {
+      message.success('Cliente promosso nella pipeline PULL');
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      queryClient.invalidateQueries({
+        predicate: ({ queryKey }) => Array.isArray(queryKey) && queryKey[0] === 'journal' && queryKey.includes(variables.lead.contactId),
+      });
+      queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
+        current
+          ? current.map((lead) =>
+              lead.id === variables.lead.id
+                ? { ...lead, status: 'ATTIVO', stage: 'ATTIVO', updatedAt: new Date().toISOString() }
+                : lead,
+            )
+          : current,
+      );
+      queryClient.setQueryData<PaginatedContacts | undefined>(['contacts'], (current) => {
+        if (!current) {
+          return current;
+        }
+        return {
+          ...current,
+          items: current.items.map((contact) =>
+            contact.id === variables.lead.contactId
+              ? {
+                  ...contact,
+                  isActive: true,
+                  tags: response.tags.length ? response.tags : contact.tags,
+                }
+              : contact,
+          ),
+        };
+      });
+      setPromotionLead(null);
+    },
+    onError: (error) => {
+      message.error(parseErrorMessage(error, 'Impossibile promuovere il lead'));
+    },
+  });
+
+  const archiveMutation = useMutation<ArchiveResponse, unknown, { target: ArchiveTarget; reason: string }>({
+    mutationFn: ({ target, reason }) => {
+      const payload: ArchiveRequest =
+        target.type === 'PUSH'
+          ? {
+              contactId: target.lead.contactId,
+              pipeline: 'PUSH',
+              stage: target.lead.status,
+              reason,
+            }
+          : {
+              contactId: target.item.contactId,
+              pipeline: 'PULL',
+              stage: target.item.status,
+              reason,
+            };
+      return Api.archiveLead(payload);
+    },
+    onSuccess: (response, variables) => {
+      if (response.requiresApproval) {
+        message.info('Archiviazione inviata: in attesa di approvazione');
+      } else {
+        message.success('Elemento archiviato correttamente');
+      }
+
+      const target = variables.target;
+
+      if (!response.requiresApproval) {
+        if (target.type === 'PUSH') {
+          queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
+            current ? current.filter((lead) => lead.id !== target.lead.id) : current,
+          );
+        } else {
+          queryClient.setQueryData<PullPipelineItem[] | undefined>(['pipeline', 'items', 'PULL'], (current) =>
+            current ? current.filter((item) => item.id !== target.item.id) : current,
+          );
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      queryClient.invalidateQueries({
+        predicate: ({ queryKey }) => Array.isArray(queryKey) && queryKey[0] === 'journal' && queryKey.includes(response.contactId),
+      });
+
+      if (response.membership?.isActive === false) {
+        const contactId = response.contactId;
+        queryClient.setQueryData<PaginatedContacts | undefined>(['contacts'], (current) => {
+          if (!current) {
+            return current;
+          }
+          return {
+            ...current,
+            items: current.items.map((contact) =>
+              contact.id === contactId
+                ? {
+                    ...contact,
+                    isActive: false,
+                    tags: (contact.tags ?? []).filter((tag) => tag !== 'CLIENTE_ATTIVO'),
+                  }
+                : contact,
+            ),
+          };
+        });
+      }
+
+      setArchiveTarget(null);
+    },
+    onError: (error) => {
+      const errorMessage = parseErrorMessage(error, 'Impossibile archiviare l\'elemento');
+      message.error(errorMessage);
+    },
+  });
+
+  const promotingLeadId = useMemo(() => (promotionMutation.isPending ? promotionLead?.id ?? null : null), [
+    promotionMutation.isPending,
+    promotionLead,
+  ]);
+
+  const archivingEntityId = useMemo(() => {
+    if (!archiveTarget || !archiveMutation.isPending) {
+      return null;
+    }
+    return archiveTarget.type === 'PUSH' ? archiveTarget.lead.id : archiveTarget.item.id;
+  }, [archiveMutation.isPending, archiveTarget]);
 
   const combinedError =
     pipeline === 'PUSH'
@@ -71,17 +240,13 @@ const DealsBoardPage = () => {
           onLeadMove={pushBoard.onLeadMove}
           loading={pushBoard.isLoading}
           onLeadClick={handleLeadClick}
-          onPromoteLead={(leadId) =>
-            pushBoard
-              .onPromoteLead(leadId)
-              .then(() => message.success('Cliente promosso nella pipeline attivi'))
-              .catch((error) => message.error(String(error)))
-          }
-          promotingLeadId={
-            pushBoard.promoteMutation.isPending
-              ? pushBoard.promoteMutation.variables?.leadId ?? null
-              : null
-          }
+          onPromoteLead={(lead) => {
+            setPromotionLead(lead);
+          }}
+          onArchiveLead={canArchive ? (lead) => setArchiveTarget({ type: 'PUSH', lead }) : undefined}
+          promotingLeadId={promotingLeadId}
+          archivingLeadId={archiveTarget?.type === 'PUSH' ? archivingEntityId : null}
+          canArchive={canArchive}
         />
       ) : (
         <PullPipelineBoard
@@ -91,10 +256,41 @@ const DealsBoardPage = () => {
           loading={pullBoard.isLoading}
           onStageChange={pullBoard.onStageChange}
           onItemClick={handlePullItemClick}
+          onArchiveItem={canArchive ? (item) => setArchiveTarget({ type: 'PULL', item }) : undefined}
+          archivingItemId={archiveTarget?.type === 'PULL' ? archivingEntityId : null}
+          canArchive={canArchive}
         />
       )}
 
       <LeadQuickModal open={!!quickView} target={quickView} onClose={() => openQuickView(null)} />
+      <PromotionModal
+        open={!!promotionLead}
+        lead={promotionLead}
+        confirmLoading={promotionMutation.isPending}
+        onCancel={() => {
+          setPromotionLead(null);
+          promotionMutation.reset();
+        }}
+        onConfirm={(values) => {
+          if (promotionLead) {
+            promotionMutation.mutate({ lead: promotionLead, note: values.note });
+          }
+        }}
+      />
+      <ArchiveModal
+        open={!!archiveTarget}
+        target={archiveTarget}
+        confirmLoading={archiveMutation.isPending}
+        onCancel={() => {
+          setArchiveTarget(null);
+          archiveMutation.reset();
+        }}
+        onConfirm={(reason) => {
+          if (archiveTarget) {
+            archiveMutation.mutate({ target: archiveTarget, reason });
+          }
+        }}
+      />
     </div>
   );
 };
