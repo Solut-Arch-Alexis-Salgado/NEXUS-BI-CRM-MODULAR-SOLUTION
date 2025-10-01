@@ -301,32 +301,18 @@ export const PIPELINE_PULL_COLUMNS: PullPipelineColumn[] = [
   },
 ];
 
-export type JournalEventType = 'PIPELINE_STAGE_CHANGE' | 'NOTE' | 'INTERACTION';
-
-export interface JournalActor {
-  id: string;
-  name: string;
-}
-
-export interface JournalStageChangePayload {
-  pipeline: PipelineType;
-  entityId: string;
-  entityType: 'LEAD' | 'PULL_ITEM';
-  stageFrom?: string;
-  stageTo: string;
-}
-
-export type JournalPayload = JournalStageChangePayload | Record<string, unknown>;
+export type JournalEventKind = 'STAGE_CHANGE' | 'NOTE' | 'ORDER';
 
 export interface JournalEntry {
   id: string;
-  accountId: string;
-  at: string;
-  actor: JournalActor;
-  eventType: JournalEventType;
+  contactId: string;
   pipeline?: PipelineType;
-  payload?: JournalPayload;
-  notes?: string;
+  kind: JournalEventKind;
+  performedAt: string;
+  actor: string;
+  fromStage?: string;
+  toStage?: string;
+  note?: string;
 }
 
 export type RecommendationType = 'PRODUCT' | 'ACTION' | 'INSIGHT';

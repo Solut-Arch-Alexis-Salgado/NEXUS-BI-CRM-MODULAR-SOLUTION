@@ -7,8 +7,7 @@ import type {
   PullPipelineStatus,
   Territory,
   TerritoryFilter,
-  JournalEventType,
-  JournalPayload,
+  JournalEventKind,
 } from '../types';
 
 export type CohortScope = 'weekly' | 'monthly';
@@ -127,18 +126,19 @@ export interface PromoteLeadPayload {
   targetStatus?: PullPipelineStatus;
 }
 
-export interface CreateJournalEntryPayload {
-  accountId: string;
-  eventType: JournalEventType;
+export interface PostJournalEventPayload {
+  contactId: string;
   pipeline?: PipelineType;
-  payload?: JournalPayload;
-  notes?: string;
+  kind: JournalEventKind;
+  performedAt: string;
+  actor: string;
+  fromStage?: string;
+  toStage?: string;
+  note?: string;
 }
 
-export type PostJournalPayload = CreateJournalEntryPayload;
-
 export interface GetJournalParams {
-  accountId?: string;
+  contactId?: string;
   pipeline?: PipelineType;
   limit?: number;
 }

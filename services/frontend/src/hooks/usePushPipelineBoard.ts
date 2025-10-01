@@ -12,6 +12,7 @@ import type {
   PullPipelineItem,
 } from '../types';
 import { useLeads } from './useLeads';
+import { useAuth } from '../context/AuthContext';
 
 type LeadsQueryResult = ReturnType<typeof useLeads>;
 
@@ -36,6 +37,8 @@ export type UsePipelineBoardResult = Omit<LeadsQueryResult, 'isLoading'> & {
 export const usePushPipelineBoard = (): UsePipelineBoardResult => {
   const leadsQuery = useLeads();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const actorName = user ? `${user.firstName} ${user.lastName}` : 'Operatore CRM';
   const summaryQuery = useQuery<PipelineSummary>({
     queryKey: ['pipeline', 'summary', 'PUSH'],
     queryFn: async () => (await Api.getPipelineSummary('PUSH')) as PipelineSummary,
@@ -58,17 +61,14 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
       );
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
-      void Api.postJournal({
-        accountId: updatedLead.contactId,
-        eventType: 'PIPELINE_STAGE_CHANGE',
+      void Api.postJournalEvent({
+        contactId: updatedLead.contactId,
         pipeline: 'PUSH',
-        payload: {
-          pipeline: 'PUSH',
-          entityId: updatedLead.id,
-          entityType: 'LEAD',
-          stageFrom: variables?.previousStage,
-          stageTo: variables?.stage ?? updatedLead.status,
-        },
+        kind: 'STAGE_CHANGE',
+        performedAt: new Date().toISOString(),
+        actor: actorName,
+        fromStage: variables?.previousStage,
+        toStage: variables?.stage ?? updatedLead.status,
       }).catch(() => undefined);
     },
   });

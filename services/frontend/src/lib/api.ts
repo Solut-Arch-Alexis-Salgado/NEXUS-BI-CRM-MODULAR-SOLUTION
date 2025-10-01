@@ -41,7 +41,7 @@ import type {
   PaginatedContacts,
   PromoteLeadPayload,
   UpdatePullPipelineStagePayload,
-  PostJournalPayload,
+  PostJournalEventPayload,
   GetJournalParams,
   GetRecommendationsParams,
 } from './api-types';
@@ -128,8 +128,8 @@ const serializeAnalyticsParams = (params?: AnalyticsFilterParams): QueryRecord =
 
 const serializeJournalParams = (params: GetJournalParams): QueryRecord => {
   const query: QueryRecord = {};
-  if (params.accountId) {
-    query.accountId = params.accountId;
+  if (params.contactId) {
+    query.contactId = params.contactId;
   }
   if (params.pipeline) {
     query.pipeline = params.pipeline;
@@ -439,11 +439,11 @@ export const Api = {
           params: Object.keys(params).length ? serializeJournalParams(params) : undefined,
         }),
     ),
-  postJournal: (payload: PostJournalPayload) =>
+  postJournalEvent: (payload: PostJournalEventPayload) =>
     call<JournalEntry>(
-      () => mockApi.postJournal(payload),
+      () => mockApi.postJournalEvent(payload),
       () =>
-        request<JournalEntry, PostJournalPayload>({
+        request<JournalEntry, PostJournalEventPayload>({
           method: 'post',
           url: '/crm/journal',
           data: payload,

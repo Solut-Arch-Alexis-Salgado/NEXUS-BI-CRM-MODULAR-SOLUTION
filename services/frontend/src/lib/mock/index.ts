@@ -44,7 +44,7 @@ import type {
   ContactFilters,
   CreateLeadPayload,
   CreatePipelineEntryPayload,
-  PostJournalPayload,
+  PostJournalEventPayload,
   GetPivotParams,
   GetKpisParams,
   LeadPatchPayload,
@@ -597,10 +597,12 @@ export const mockApi = {
     return [...mockRfmMix] as RfmMixSegment[];
   },
   async getJournal(params: GetJournalParams = {}): Promise<JournalEntry[]> {
-    const { accountId, pipeline, limit } = params;
-    let entries = [...journalStore];
-    if (accountId) {
-      entries = entries.filter((entry) => entry.accountId === accountId);
+    const { contactId, pipeline, limit } = params;
+    let entries = [...journalStore].sort(
+      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
+    );
+    if (contactId) {
+      entries = entries.filter((entry) => entry.contactId === contactId);
     }
     if (pipeline) {
       entries = entries.filter((entry) => entry.pipeline === pipeline);
@@ -610,26 +612,22 @@ export const mockApi = {
     }
     return entries;
   },
-  async postJournal(payload: PostJournalPayload): Promise<JournalEntry> {
-    const now = new Date().toISOString();
-    const rawPipeline =
-      payload.pipeline ??
-      (typeof payload.payload === 'object' && payload.payload !== null
-        ? (payload.payload as { pipeline?: string }).pipeline
-        : undefined);
-    const pipelineValue = rawPipeline === 'PULL' || rawPipeline === 'PUSH' ? rawPipeline : undefined;
-
+  async postJournalEvent(payload: PostJournalEventPayload): Promise<JournalEntry> {
     const entry: JournalEntry = {
       id: generateId('jr'),
-      accountId: payload.accountId,
-      at: now,
-      actor: { id: 'system', name: 'Automazione CRM' },
-      eventType: payload.eventType,
-      pipeline: pipelineValue,
-      payload: payload.payload,
-      notes: payload.notes,
+      contactId: payload.contactId,
+      pipeline: payload.pipeline,
+      kind: payload.kind,
+      performedAt: payload.performedAt ?? new Date().toISOString(),
+      actor: payload.actor,
+      fromStage: payload.fromStage,
+      toStage: payload.toStage,
+      note: payload.note,
     };
     journalStore.unshift(entry);
+    journalStore.sort(
+      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
+    );
     return entry;
   },
   async getRecommendations(params: GetRecommendationsParams = {}): Promise<Recommendation[]> {

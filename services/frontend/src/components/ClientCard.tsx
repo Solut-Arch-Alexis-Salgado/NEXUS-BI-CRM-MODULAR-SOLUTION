@@ -3,23 +3,8 @@ import { Button, Card, Space, Tag, Typography } from 'antd';
 import type { MouseEvent } from 'react';
 import type { Contact } from '../types';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
-import { formatCurrencyIt } from '../lib/format';
+import { formatDateIt, formatEuro } from '../lib/format';
 import styles from './ClientCard.module.css';
-
-const formatDateIT = (input?: string | null) => {
-  if (!input) {
-    return '—';
-  }
-  const date = new Date(input);
-  if (Number.isNaN(date.getTime())) {
-    return '—';
-  }
-  return date.toLocaleDateString('it-IT', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-};
 
 interface ClientCardProps {
   contact: Contact;
@@ -45,10 +30,8 @@ export const ClientCard = ({ contact, onClick, onOpenTimeline, onOpenPipeline }:
     onOpenPipeline(contact);
   };
 
-  const lastOrderValue =
-    contact.lastOrderValue === undefined || contact.lastOrderValue === null
-      ? undefined
-      : formatCurrencyIt(contact.lastOrderValue);
+  const lastOrderDateLabel = formatDateIt(contact.lastOrderDate ?? null);
+  const lastOrderValueLabel = formatEuro(contact.lastOrderValue ?? null);
 
   return (
     <Card
@@ -97,16 +80,15 @@ export const ClientCard = ({ contact, onClick, onOpenTimeline, onOpenPipeline }:
           ))}
         </Space>
         <div className={styles.footer}>
-          <div className={styles.row}>
-            <Typography.Text type="secondary" className={styles.label}>
-              Ultimo ordine
+          <div className={styles.orderInfo}>
+            <Typography.Text type="secondary" className={styles.metaLine}>
+              Ultimo ordine:
+              <span className={styles.metaValue}>{lastOrderDateLabel}</span>
             </Typography.Text>
-            <Typography.Text type="secondary" className={styles.value}>
-              {formatDateIT(contact.lastOrderDate)}
+            <Typography.Text type="secondary" className={styles.metaLine}>
+              Valore:
+              <span className={styles.metaValue}>{lastOrderValueLabel}</span>
             </Typography.Text>
-            {lastOrderValue ? (
-              <span className={`${styles.chip} ${styles.amount}`}>{lastOrderValue}</span>
-            ) : null}
           </div>
           <div className={styles.actions}>
             <Button type="default" size="small" onClick={handleTimelineClick}>
