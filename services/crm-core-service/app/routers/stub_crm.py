@@ -2,13 +2,26 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Iterable, Literal, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel, EmailStr, Field
+
+from ..models import (
+    ArchiveRequest,
+    ArchiveResponse,
+    ContactStatusHistoryEntry,
+    MembershipInfo,
+    MembershipResponse,
+    PermissionFlags,
+    PipelineTypeLiteral,
+    PromoteRequest,
+    PromoteResponse,
+)
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "stubs"
 
@@ -194,11 +207,6 @@ class PipelineEntryCreate(BaseModel):
     title: Optional[str] = None
 
 
-class PromoteLeadPayload(BaseModel):
-    leadId: str
-    targetStatus: Optional[PullPipelineStatus] = None
-
-
 class JournalEntry(BaseModel):
     id: str
     contactId: str
@@ -292,6 +300,13 @@ _journal_entries: list[JournalEntry] = [
     JournalEntry(**item) for item in _load_fixture("crm_journal")
 ]
 
+_status_history: list[ContactStatusHistoryEntry] = [
+    ContactStatusHistoryEntry(**item)
+    for item in _load_fixture("crm_status_history")
+]
+
+_pipeline_memberships: list[_MembershipState] = _bootstrap_memberships()
+
 _PUSH_STAGE_ORDER: list[LeadStage] = [
     "NUOVI",
     "QUALIFICATI",
@@ -313,6 +328,219 @@ _PUSH_STAGE_PROBABILITY: dict[LeadStage, float] = {
 }
 
 
+@dataclass
+class _MembershipState:
+    id: str
+    contactId: str
+    pipeline: PipelineTypeLiteral
+    stage: str
+    isActive: bool
+    activatedAt: str
+    deactivatedAt: Optional[str] = None
+
+
+_ALLOWED_ARCHIVE_ROLES: set[str] = {"BACKOFFICE", "CEO", "OWNER"}
+_ALLOWED_ARCHIVE_STAGES: dict[PipelineTypeLiteral, set[str]] = {
+    "PUSH": {"ATTIVO", "PERSO"},
+    "PULL": {"EVASO", "NON_EVASO"},
+}
+
+_PUSH_STAGE_ALIASES: dict[str, str] = {
+    "NUOVI": "NUOVI",
+    "QUALIFICATI": "QUALIFICATI",
+    "PROPOSTA": "PROPOSTA",
+    "NEGOZIAZIONE": "NEGOZIAZIONE",
+    "CONFERMA": "CONFERMA",
+    "CONFIRM": "CONFERMA",
+    "ATTIVO": "ATTIVO",
+    "ACTIVE": "ATTIVO",
+    "PERSO": "PERSO",
+    "LOST": "PERSO",
+}
+
+_PULL_STAGE_ALIASES: dict[str, str] = {
+    "NUOVO_ORDINE": "NUOVO_ORDINE",
+    "NEW_ORDER": "NUOVO_ORDINE",
+    "IN_LAVORAZIONE": "IN_LAVORAZIONE",
+    "IN_PROGRESS": "IN_LAVORAZIONE",
+    "EVASO": "EVASO",
+    "FULFILLED": "EVASO",
+    "NON_EVASO": "NON_EVASO",
+    "UNFULFILLED": "NON_EVASO",
+}
+
+
+def _now() -> str:
+    return os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+
+
+def _canonical_push_stage(stage: str) -> str:
+    return _PUSH_STAGE_ALIASES.get(stage.upper(), stage)
+
+
+def _canonical_pull_stage(stage: str) -> str:
+    return _PULL_STAGE_ALIASES.get(stage.upper(), stage)
+
+
+def _canonical_stage(pipeline: PipelineTypeLiteral, stage: str) -> str:
+    if pipeline == "PULL":
+        return _canonical_pull_stage(stage)
+    return _canonical_push_stage(stage)
+
+
+def _bootstrap_memberships() -> list[_MembershipState]:
+    registry: dict[tuple[str, PipelineTypeLiteral], _MembershipState] = {}
+    for lead in _leads:
+        key = (lead.contactId, "PUSH")
+        stage = _canonical_push_stage(lead.status)
+        registry[key] = _MembershipState(
+            id=f"mb_{lead.id}",
+            contactId=lead.contactId,
+            pipeline="PUSH",
+            stage=stage,
+            isActive=stage not in {"PERSO", "ATTIVO"},
+            activatedAt=lead.createdAt,
+        )
+    for item in _pull_pipeline:
+        key = (item.contactId, "PULL")
+        stage = _canonical_pull_stage(item.status)
+        registry[key] = _MembershipState(
+            id=f"mb_{item.id}",
+            contactId=item.contactId,
+            pipeline="PULL",
+            stage=stage,
+            isActive=True,
+            activatedAt=item.createdAt,
+        )
+        push_key = (item.contactId, "PUSH")
+        push_membership = registry.get(push_key)
+        if push_membership and push_membership.isActive:
+            push_membership.isActive = False
+            push_membership.deactivatedAt = item.createdAt
+    return list(registry.values())
+
+
+def _get_membership(contact_id: str, pipeline: PipelineTypeLiteral) -> Optional[_MembershipState]:
+    for membership in _pipeline_memberships:
+        if membership.contactId == contact_id and membership.pipeline == pipeline:
+            return membership
+    return None
+
+
+def _serialize_membership(record: _MembershipState) -> MembershipInfo:
+    return MembershipInfo(
+        pipeline=record.pipeline,
+        stage=record.stage,
+        isActive=record.isActive,
+        activatedAt=record.activatedAt,
+        deactivatedAt=record.deactivatedAt,
+    )
+
+
+def _ensure_membership_available(contact_id: str, pipeline: PipelineTypeLiteral) -> None:
+    membership = _get_membership(contact_id, pipeline)
+    if membership and membership.isActive:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Il contatto risulta già attivo nella pipeline selezionata.",
+        )
+
+
+def _touch_membership(
+    contact_id: str,
+    pipeline: PipelineTypeLiteral,
+    *,
+    stage: Optional[str] = None,
+    is_active: Optional[bool] = None,
+    timestamp: Optional[str] = None,
+) -> _MembershipState:
+    membership = _get_membership(contact_id, pipeline)
+    moment = timestamp or _now()
+    if membership is None:
+        membership = _MembershipState(
+            id=f"mb_{uuid4().hex[:6]}",
+            contactId=contact_id,
+            pipeline=pipeline,
+            stage=_canonical_stage(pipeline, stage or ""),
+            isActive=is_active if is_active is not None else True,
+            activatedAt=moment,
+        )
+        _pipeline_memberships.append(membership)
+        return membership
+
+    if stage is not None:
+        membership.stage = _canonical_stage(pipeline, stage)
+    if is_active is not None:
+        membership.isActive = is_active
+        if is_active:
+            membership.activatedAt = moment
+            membership.deactivatedAt = None
+        else:
+            membership.deactivatedAt = moment
+    return membership
+
+
+def _record_status_history(
+    *,
+    contact_id: str,
+    pipeline: PipelineTypeLiteral,
+    stage: Optional[str],
+    from_status: Optional[str],
+    to_status: Optional[str],
+    note: Optional[str],
+) -> ContactStatusHistoryEntry:
+    entry = ContactStatusHistoryEntry(
+        id=f"hst_{uuid4().hex[:8]}",
+        contactId=contact_id,
+        changedByUserId=None,
+        fromStatus=from_status,
+        toStatus=to_status,
+        pipelineType=pipeline,
+        stage=stage,
+        note=note,
+        createdAt=_now(),
+    )
+    _status_history.insert(0, entry)
+    return entry
+
+
+def _append_journal_entry(
+    *,
+    contact_id: str,
+    pipeline: PipelineTypeLiteral,
+    from_stage: Optional[str],
+    to_stage: Optional[str],
+    note: Optional[str],
+) -> None:
+    create_journal(
+        JournalCreatePayload(
+            contactId=contact_id,
+            pipeline=pipeline,
+            kind="STAGE_CHANGE",
+            actor="Sistema CRM",
+            fromStage=from_stage,
+            toStage=to_stage,
+            note=note,
+            performedAt=_now(),
+        )
+    )
+
+
+def _update_contact_tags(contact_id: str, *, add: Iterable[str] = (), remove: Iterable[str] = ()) -> list[str]:
+    index = _get_contact_index(contact_id)
+    contact = _contacts[index]
+    tags = [tag for tag in contact.tags if tag not in set(remove)]
+    existing = set(tags)
+    for tag in add:
+        if tag not in existing:
+            tags.append(tag)
+            existing.add(tag)
+    payload = contact.model_dump()
+    payload["tags"] = tags
+    payload["updatedAt"] = _now()
+    payload["isActive"] = payload.get("isActive", False) or ("CLIENTE_ATTIVO" in tags)
+    _contacts[index] = Contact(**payload)
+    return tags
 def _format_user_name(user_id: str) -> str:
     mapping = {
         "user-francesco": "Francesco Butera",
@@ -619,6 +847,7 @@ def get_lead(lead_id: str):
 def create_lead(payload: LeadCreate):
     if not any(contact.id == payload.contactId for contact in _contacts):
         raise HTTPException(status_code=400, detail="Contatto non valido")
+    _ensure_membership_available(payload.contactId, "PUSH")
     new_id = f"ld_{uuid4().hex[:6]}"
     lead = Lead(
         id=new_id,
@@ -637,6 +866,7 @@ def create_lead(payload: LeadCreate):
         reminder=LeadReminder(nextAt=None, snoozedUntil=None),
     )
     _leads.append(lead)
+    _touch_membership(lead.contactId, "PUSH", stage=lead.stage, is_active=True, timestamp=lead.createdAt)
     return lead
 
 
@@ -660,6 +890,13 @@ def update_lead(lead_id: str, payload: LeadUpdate):
             )
             updated_lead = Lead(**updated_data)
             _leads[index] = updated_lead
+            _touch_membership(
+                updated_lead.contactId,
+                "PUSH",
+                stage=updated_lead.stage,
+                is_active=updated_lead.stage not in {"PERSO", "ATTIVO"},
+                timestamp=updated_lead.updatedAt,
+            )
             if updated_lead.stage == "ATTIVO":
                 _set_contact_active(updated_lead.contactId, True)
             elif updated_lead.stage == "PERSO":
@@ -689,10 +926,18 @@ def update_pull_pipeline(item_id: str, payload: PullPipelineStageUpdate):
     for index, item in enumerate(_pull_pipeline):
         if item.id == item_id:
             data = item.model_dump()
-            data["status"] = status
+            canonical_status = _canonical_pull_stage(status)
+            data["status"] = canonical_status
             data["updatedAt"] = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
             updated = PullPipelineItem(**data)
             _pull_pipeline[index] = updated
+            _touch_membership(
+                updated.contactId,
+                "PULL",
+                stage=updated.status,
+                is_active=True,
+                timestamp=updated.updatedAt,
+            )
             return updated
     raise HTTPException(status_code=404, detail="Elemento pipeline non trovato")
 
@@ -703,6 +948,7 @@ def create_pipeline_entry(payload: PipelineEntryCreate):
     if not contact:
         raise HTTPException(status_code=404, detail="Contatto non trovato")
     if payload.pipeline == "PULL":
+        _ensure_membership_available(contact.id, "PULL")
         now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
         item = PullPipelineItem(
             id=f"pl_{uuid4().hex[:6]}",
@@ -719,9 +965,11 @@ def create_pipeline_entry(payload: PipelineEntryCreate):
             updatedAt=now,
         )
         _pull_pipeline.insert(0, item)
+        _touch_membership(contact.id, "PULL", stage=item.status, is_active=True, timestamp=now)
         _set_contact_active(contact.id, True)
         return {"pipeline": "PULL", "item": item}
 
+    _ensure_membership_available(contact.id, "PUSH")
     lead_payload = LeadCreate(
         contactId=contact.id,
         ownerId=payload.ownerId,
@@ -733,27 +981,229 @@ def create_pipeline_entry(payload: PipelineEntryCreate):
     return {"pipeline": "PUSH", "lead": lead}
 
 
-@router.post("/pipeline/promote", response_model=dict)
-def promote_lead(payload: PromoteLeadPayload):
-    result = update_lead_stage(payload.leadId, "ATTIVO")
-    contact = next((item for item in _contacts if item.id == result.contactId), None)
-    now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+@router.post("/pipeline/promote", response_model=PromoteResponse)
+def promote_pipeline(payload: PromoteRequest):
+    if payload.fromPipeline != "PUSH" or payload.toPipeline != "PULL":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La promozione supporta esclusivamente il passaggio da PUSH a PULL.",
+        )
+
+    contact = next((item for item in _contacts if item.id == payload.contactId), None)
+    if not contact:
+        raise HTTPException(status_code=404, detail="Contatto non trovato")
+
+    from_stage = _canonical_push_stage(payload.fromStage)
+    to_stage = _canonical_pull_stage(payload.toStage)
+
+    push_membership = _get_membership(payload.contactId, "PUSH")
+    if push_membership is None or not push_membership.isActive:
+        raise HTTPException(status_code=404, detail="Membership PUSH non trovata o inattiva.")
+    if _canonical_push_stage(push_membership.stage) != from_stage:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Lo stage corrente non coincide con la richiesta di promozione.",
+        )
+
+    destination_membership = _get_membership(payload.contactId, "PULL")
+    if destination_membership and destination_membership.isActive:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Il contatto risulta già attivo nella pipeline selezionata.",
+        )
+
+    updated_lead: Optional[Lead] = None
+    for lead in _leads:
+        if lead.contactId == payload.contactId:
+            updated_lead = update_lead_stage(lead.id, "ATTIVO")
+            break
+
+    now = _now()
+    _touch_membership(payload.contactId, "PUSH", stage=from_stage, is_active=False, timestamp=now)
+
+    owner_id = updated_lead.ownerId if updated_lead else contact.ownerId
+    territory = updated_lead.territory if updated_lead else contact.territory
+    expected_value = (
+        updated_lead.value.amount if updated_lead else contact.lifetimeValue or 0.0
+    )
+
     pull_item = PullPipelineItem(
         id=f"pl_{uuid4().hex[:6]}",
-        contactId=result.contactId,
-        contactName=f"{contact.firstName} {contact.lastName}" if contact else None,
-        ownerId=result.ownerId,
-        ownerName=_format_user_name(result.ownerId),
-        territory=result.territory,
-        status=payload.targetStatus or "NUOVO_ORDINE",
-        expectedValue=result.value.amount,
-        lastOrderDate=contact.lastOrderDate if contact else None,
-        notes="Promosso automaticamente dalla pipeline PUSH",
+        contactId=payload.contactId,
+        contactName=f"{contact.firstName} {contact.lastName}",
+        ownerId=owner_id,
+        ownerName=_format_user_name(owner_id),
+        territory=territory,
+        status=to_stage,
+        expectedValue=expected_value,
+        lastOrderDate=contact.lastOrderDate,
+        notes=payload.note or "Promosso automaticamente dalla pipeline PUSH",
         createdAt=now,
         updatedAt=now,
     )
     _pull_pipeline.insert(0, pull_item)
-    return {"lead": result, "item": pull_item}
+    membership = _touch_membership(payload.contactId, "PULL", stage=to_stage, is_active=True, timestamp=now)
+
+    previous_tags = list(contact.tags)
+    previous_status = "PROSPECT" if "PROSPECT" in previous_tags else None
+    updated_tags = _update_contact_tags(
+        payload.contactId,
+        add=["CLIENTE_ATTIVO"],
+        remove=["PROSPECT"],
+    )
+    _set_contact_active(payload.contactId, True)
+
+    history_entry = _record_status_history(
+        contact_id=payload.contactId,
+        pipeline="PULL",
+        stage=to_stage,
+        from_status=previous_status,
+        to_status="CLIENTE_ATTIVO",
+        note=payload.note,
+    )
+
+    _append_journal_entry(
+        contact_id=payload.contactId,
+        pipeline="PUSH",
+        from_stage=from_stage,
+        to_stage="ATTIVO",
+        note=payload.note or "Promozione verso pipeline PULL",
+    )
+    _append_journal_entry(
+        contact_id=payload.contactId,
+        pipeline="PULL",
+        from_stage=None,
+        to_stage=to_stage,
+        note="Ingresso nella pipeline PULL",
+    )
+
+    return PromoteResponse(
+        contactId=payload.contactId,
+        pipeline="PULL",
+        stage=to_stage,
+        tags=updated_tags,
+        membership=_serialize_membership(membership),
+        historyEntry=history_entry,
+    )
+
+
+@router.post("/pipeline/archive", response_model=ArchiveResponse)
+def archive_pipeline(
+    payload: ArchiveRequest,
+    response: Response,
+    x_role: Optional[str] = Header(default=None, alias="X-Role"),
+):
+    role = (x_role or "").upper()
+    if role not in _ALLOWED_ARCHIVE_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Non hai i permessi per archiviare. Richiesta inviata per approvazione.",
+        )
+
+    canonical_stage = _canonical_stage(payload.pipeline, payload.stage)
+    allowed_stages = _ALLOWED_ARCHIVE_STAGES[payload.pipeline]
+    if canonical_stage not in allowed_stages:
+        stages = ", ".join(sorted(allowed_stages))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Archiviazione consentita solo negli stage: {stages}.",
+        )
+
+    membership = _get_membership(payload.contactId, payload.pipeline)
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Membership non trovata")
+    if _canonical_stage(payload.pipeline, membership.stage) != canonical_stage:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Lo stage corrente non coincide con la richiesta di archiviazione.",
+        )
+
+    contact_index = _get_contact_index(payload.contactId)
+    contact = _contacts[contact_index]
+    before_tags = list(contact.tags)
+    before_status = "CLIENTE_ATTIVO" if "CLIENTE_ATTIVO" in before_tags else None
+
+    requires_approval = role != "CEO"
+    if requires_approval:
+        response.status_code = status.HTTP_202_ACCEPTED
+
+    note_for_history = (
+        f"Richiesta archiviazione in approvazione: {payload.reason}"
+        if requires_approval
+        else payload.reason
+    )
+    to_status = "IN_APPROVAZIONE_ARCHIVIAZIONE" if requires_approval else "ARCHIVIATO"
+
+    updated_tags = list(contact.tags)
+    if not requires_approval:
+        _touch_membership(
+            payload.contactId,
+            payload.pipeline,
+            stage=canonical_stage,
+            is_active=False,
+            timestamp=_now(),
+        )
+        if payload.pipeline == "PUSH":
+            for index, lead in enumerate(_leads):
+                if lead.contactId == payload.contactId:
+                    _leads.pop(index)
+                    break
+        else:
+            for index, item in enumerate(_pull_pipeline):
+                if item.contactId == payload.contactId:
+                    _pull_pipeline.pop(index)
+                    break
+        if payload.pipeline == "PULL" or canonical_stage == "ATTIVO":
+            updated_tags = _update_contact_tags(payload.contactId, remove=["CLIENTE_ATTIVO"])
+        else:
+            updated_tags = list(contact.tags)
+
+    history_entry = _record_status_history(
+        contact_id=payload.contactId,
+        pipeline=payload.pipeline,
+        stage=canonical_stage,
+        from_status=before_status,
+        to_status=to_status,
+        note=note_for_history,
+    )
+
+    _append_journal_entry(
+        contact_id=payload.contactId,
+        pipeline=payload.pipeline,
+        from_stage=canonical_stage,
+        to_stage="ARCHIVIATO" if not requires_approval else canonical_stage,
+        note=payload.reason,
+    )
+
+    membership_state = _get_membership(payload.contactId, payload.pipeline)
+    membership_info = (
+        _serialize_membership(membership_state) if membership_state else None
+    )
+
+    return ArchiveResponse(
+        contactId=payload.contactId,
+        pipeline=payload.pipeline,
+        stage=canonical_stage,
+        requiresApproval=requires_approval,
+        membership=membership_info,
+        historyEntry=history_entry,
+    )
+
+
+@router.get("/pipeline/membership", response_model=MembershipResponse)
+def get_pipeline_membership(contactId: str = Query(...)):
+    memberships = [
+        _serialize_membership(item)
+        for item in _pipeline_memberships
+        if item.contactId == contactId
+    ]
+    return MembershipResponse(contactId=contactId, memberships=memberships)
+
+
+@router.get("/permissions/me", response_model=PermissionFlags)
+def get_my_permissions(x_role: Optional[str] = Header(default=None, alias="X-Role")):
+    role = (x_role or "").upper()
+    return PermissionFlags(canArchive=role in _ALLOWED_ARCHIVE_ROLES)
 
 
 @router.get("/journal", response_model=list[JournalEntry])
