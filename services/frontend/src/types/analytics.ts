@@ -124,6 +124,7 @@ export interface RfmMixSegment {
   label: string;
   pct: number;
   deltaPct: number;
+  totalRevenue?: number;
 }
 
 export interface CohortRetentionRow {

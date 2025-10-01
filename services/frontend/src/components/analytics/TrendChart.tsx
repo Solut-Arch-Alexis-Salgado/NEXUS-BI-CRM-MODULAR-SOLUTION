@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Space, Typography } from 'antd';
 import type { TrendPoint, TrendViewMode } from '../../types';
@@ -6,6 +6,8 @@ import type { TrendPoint, TrendViewMode } from '../../types';
 interface TrendChartProps {
   data: TrendPoint[];
   viewMode: TrendViewMode;
+  activeIndex: number | null;
+  onActiveIndexChange?: (index: number | null) => void;
 }
 
 interface ChartSeries {
@@ -21,9 +23,7 @@ const formatCurrency = (value: number) =>
 
 const formatPercent = (value: number) => `${value.toFixed(1)}%`;
 
-const TrendChart = ({ data, viewMode }: TrendChartProps) => {
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-
+const TrendChart = ({ data, viewMode, activeIndex, onActiveIndexChange }: TrendChartProps) => {
   const series = useMemo<ChartSeries[]>(() => {
     if (!data.length) {
       return [];
@@ -82,20 +82,20 @@ const TrendChart = ({ data, viewMode }: TrendChartProps) => {
       const ratio = (event.clientX - bounds.left) / bounds.width;
       const clamped = Math.max(0, Math.min(1, ratio));
       const index = Math.round(clamped * Math.max(data.length - 1, 0));
-      setHoverIndex(index);
+      onActiveIndexChange?.(index);
     },
-    [data.length],
+    [data.length, onActiveIndexChange],
   );
 
   const handleMouseLeave = useCallback(() => {
-    setHoverIndex(null);
-  }, []);
+    onActiveIndexChange?.(null);
+  }, [onActiveIndexChange]);
 
   if (!data.length) {
     return <Typography.Text type="secondary">Nessun dato disponibile</Typography.Text>;
   }
 
-  const resolvedIndex = hoverIndex ?? data.length - 1;
+  const resolvedIndex = activeIndex ?? data.length - 1;
   const xPosition = (resolvedIndex / Math.max(data.length - 1, 1)) * 100;
 
   const projectValue = (value: number) => {

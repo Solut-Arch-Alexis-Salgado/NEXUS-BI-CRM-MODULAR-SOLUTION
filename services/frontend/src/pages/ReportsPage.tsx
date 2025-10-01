@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowDownOutlined, ArrowUpOutlined, SwapOutlined } from '@ant-design/icons';
 import { Card, Col, DatePicker, Row, Select, Space, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
@@ -21,7 +22,8 @@ import SeasonalityPanel from '../components/analytics/SeasonalityPanel';
 import BarByCategory from '../components/analytics/BarByCategory';
 import RfmMix from '../components/analytics/RfmMix';
 import CohortPanel from '../components/analytics/CohortPanel';
-import TrendMiniCards from '../components/analytics/TrendMiniCards';
+import StatCard from '../components/analytics/StatCard';
+import { formatCurrencyIt } from '../lib/format';
 
 interface TopCustomerRow {
   customerId: string;
@@ -37,11 +39,74 @@ interface TopProductRow {
   orders: number;
 }
 
+type TrendLevel =
+  | 'strongPositive'
+  | 'mediumPositive'
+  | 'flat'
+  | 'mediumNegative'
+  | 'strongNegative';
+
+interface TrendStrength {
+  level: TrendLevel;
+  score: number;
+}
+
+const formatPercentage = (value: number | null | undefined) => {
+  if (value === undefined || value === null) {
+    return '—';
+  }
+  const percentage = value * 100;
+  const formatted = percentage.toLocaleString('it-IT', { maximumFractionDigits: 1 });
+  return `${percentage >= 0 ? '+' : ''}${formatted}%`;
+};
+
+const computeTrendStrength = (points: TrendPoint[]): TrendStrength => {
+  const window = points.slice(-6);
+  if (window.length < 2) {
+    return { level: 'flat', score: 0 };
+  }
+  const xs = window.map((_, index) => index + 1);
+  const ys = window.map((point) => point.revenue);
+  const n = xs.length;
+  const meanX = xs.reduce((sum, value) => sum + value, 0) / n;
+  const meanY = ys.reduce((sum, value) => sum + value, 0) / n;
+  const numerator = xs.reduce((acc, value, index) => acc + (value - meanX) * (ys[index] - meanY), 0);
+  const denominator = xs.reduce((acc, value) => acc + Math.pow(value - meanX, 2), 0) || 1;
+  const slope = numerator / denominator;
+  const intercept = meanY - slope * meanX;
+  const ssTot = ys.reduce((acc, value) => acc + Math.pow(value - meanY, 2), 0);
+  const ssRes = ys.reduce((acc, value, index) => {
+    const predicted = slope * xs[index] + intercept;
+    return acc + Math.pow(value - predicted, 2);
+  }, 0);
+  const determination = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+  const normalizedSlope = meanY === 0 ? 0 : slope / meanY;
+  const rawScore = normalizedSlope * determination * 100;
+  const score = Number.isFinite(rawScore) ? rawScore : 0;
+
+  let level: TrendLevel = 'flat';
+  if (score >= 6) level = 'strongPositive';
+  else if (score >= 2) level = 'mediumPositive';
+  else if (score <= -6) level = 'strongNegative';
+  else if (score <= -2) level = 'mediumNegative';
+
+  return { level, score };
+};
+
+const levelConfig: Record<TrendLevel, { label: string; accent: string; badgeColor: string }> = {
+  strongPositive: { label: 'Forte crescita', accent: '#16a34a', badgeColor: '#dcfce7' },
+  mediumPositive: { label: 'Crescita moderata', accent: '#22c55e', badgeColor: '#ecfdf5' },
+  flat: { label: 'Stabile', accent: '#0f172a', badgeColor: '#e2e8f0' },
+  mediumNegative: { label: 'Flessione moderata', accent: '#f97316', badgeColor: '#fef3c7' },
+  strongNegative: { label: 'Forte flessione', accent: '#ef4444', badgeColor: '#fee2e2' },
+};
+
 const ReportsPage = () => {
   const { allowedTerritories } = useAuth();
   const [territory, setTerritory] = useState<TerritoryFilter>('ALL');
   const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
   const [cohortScope, setCohortScope] = useState<'weekly' | 'monthly'>('weekly');
+  const [activeTrendPoint, setActiveTrendPoint] = useState<TrendPoint | null>(null);
 
   const analyticsParams = useMemo(() => {
     const normalizedTerritory = territory === 'ALL' ? undefined : territory;
@@ -101,7 +166,30 @@ const ReportsPage = () => {
   const rfmMixData = rfmMixQuery.data ?? [];
   const pullActiveValue = (pullMetricsQuery.data ?? []).reduce((sum, row) => sum + row.totalValue, 0);
   const newClientsPush = pushSummaryQuery.data?.stageCounts['NUOVI'] ?? 0;
-  const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
+
+  const lastTrendPoint = trendData.at(-1) ?? null;
+  const referenceTrendPoint = activeTrendPoint ?? lastTrendPoint;
+  const variationPct = referenceTrendPoint?.deltaPct ?? null;
+  const variationAbs = referenceTrendPoint?.deltaAbs ?? null;
+  const VariationIconComponent = variationPct === null
+    ? SwapOutlined
+    : variationPct > 0.001
+    ? ArrowUpOutlined
+    : variationPct < -0.001
+    ? ArrowDownOutlined
+    : SwapOutlined;
+  const variationColor =
+    variationPct === null
+      ? '#64748b'
+      : variationPct > 0.001
+      ? '#16a34a'
+      : variationPct < -0.001
+      ? '#ef4444'
+      : '#64748b';
+  const movingAverage = referenceTrendPoint?.movingAvg3 ?? null;
+  const trendStrength = computeTrendStrength(trendData);
+  const strengthConfig = levelConfig[trendStrength.level];
+  const strengthScoreLabel = `${trendStrength.score >= 0 ? '+' : ''}${trendStrength.score.toFixed(1)} pt`;
 
   const customerColumns: ColumnsType<TopCustomerRow> = [
     { title: 'Cliente', dataIndex: 'customerName', key: 'customerName' },
@@ -148,32 +236,72 @@ const ReportsPage = () => {
 
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={16}>
-          <TrendPanel data={trendData} loading={trendQuery.isLoading} />
+          <TrendPanel
+            data={trendData}
+            loading={trendQuery.isLoading}
+            onActivePointChange={setActiveTrendPoint}
+          />
         </Col>
         <Col xs={24} lg={8}>
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
-            <TrendMiniCards data={trendData} loading={trendQuery.isLoading} />
-            <Card
+            <StatCard
               title="Fatturato Clienti Attivi (PULL)"
-              loading={pullMetricsQuery.isLoading || pullSummaryQuery.isLoading}
+              value={formatCurrencyIt(pullActiveValue)}
+              description={`Clienti attivi monitorati: ${pullSummaryQuery.data?.totalClients ?? 0}`}
+            />
+            <StatCard
+              title="Clienti Nuovi (PUSH)"
+              value={newClientsPush.toLocaleString('it-IT')}
+              description="Lead nello stage Nuovi"
+            />
+            <StatCard
+              title="Var% ultimo periodo"
+              value={
+                <Space size={8} align="center">
+                  <span>{formatPercentage(variationPct)}</span>
+                  <VariationIconComponent style={{ color: variationColor, fontSize: 16 }} />
+                </Space>
+              }
+              description={referenceTrendPoint ? `Periodo: ${referenceTrendPoint.date}` : undefined}
+              footer={
+                variationAbs !== null
+                  ? (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        Var €: {variationAbs >= 0 ? '+' : ''}
+                        {Math.round(variationAbs).toLocaleString('it-IT')}
+                      </Typography.Text>
+                    )
+                  : undefined
+              }
+            />
+            <StatCard
+              title="Media mobile (3)"
+              value={formatCurrencyIt(movingAverage ?? null)}
+              description="Basata sugli ultimi tre periodi"
+            />
+            <StatCard
+              title="Forza trend"
+              value={strengthConfig.label}
+              accentColor={strengthConfig.accent}
+              footer={
+                <Space size={6} align="center">
+                  {trendStrength.level === 'flat' ? (
+                    <SwapOutlined style={{ color: strengthConfig.accent }} />
+                  ) : trendStrength.level === 'strongNegative' || trendStrength.level === 'mediumNegative' ? (
+                    <ArrowDownOutlined style={{ color: strengthConfig.accent }} />
+                  ) : (
+                    <ArrowUpOutlined style={{ color: strengthConfig.accent }} />
+                  )}
+                  <Typography.Text strong style={{ color: strengthConfig.accent }}>
+                    {strengthScoreLabel}
+                  </Typography.Text>
+                </Space>
+              }
             >
-              <Space direction="vertical" size={4} style={{ width: '100%' }}>
-                <Typography.Title level={3} style={{ margin: 0 }}>
-                  {formatCurrency(pullActiveValue)}
-                </Typography.Title>
-                <Typography.Text type="secondary">
-                  Clienti attivi monitorati: {pullSummaryQuery.data?.totalClients ?? 0}
-                </Typography.Text>
-              </Space>
-            </Card>
-            <Card title="Clienti Nuovi (PUSH)" loading={pushSummaryQuery.isLoading}>
-              <Space direction="vertical" size={4} style={{ width: '100%' }}>
-                <Typography.Title level={3} style={{ margin: 0 }}>
-                  {newClientsPush.toLocaleString('it-IT')}
-                </Typography.Title>
-                <Typography.Text type="secondary">Lead nello stage Nuovi</Typography.Text>
-              </Space>
-            </Card>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Calcolata su regressione lineare degli ultimi 6 periodi
+              </Typography.Text>
+            </StatCard>
           </Space>
         </Col>
       </Row>

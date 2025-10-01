@@ -1,8 +1,8 @@
 [
-  {"name": "A - Elite", "value": 41200.0, "deltaPct": 0.05},
-  {"name": "B - Fedeli", "value": 23800.0, "deltaPct": 0.018},
-  {"name": "C - At Risk", "value": 9800.0, "deltaPct": -0.027},
-  {"name": "D - In Attivazione", "value": 7200.0, "deltaPct": 0.012},
-  {"name": "E - Dormienti", "value": 5600.0, "deltaPct": -0.031},
-  {"name": "F - Nuovi", "value": 4100.0, "deltaPct": 0.043}
+  {"code": "A", "label": "Elite", "pct": 0.449, "deltaPct": 0.05, "totalRevenue": 91700.0},
+  {"code": "B", "label": "Fedeli", "pct": 0.259, "deltaPct": 0.018, "totalRevenue": 91700.0},
+  {"code": "C", "label": "At Risk", "pct": 0.107, "deltaPct": -0.027, "totalRevenue": 91700.0},
+  {"code": "D", "label": "In Attivazione", "pct": 0.079, "deltaPct": 0.012, "totalRevenue": 91700.0},
+  {"code": "E", "label": "Dormienti", "pct": 0.061, "deltaPct": -0.031, "totalRevenue": 91700.0},
+  {"code": "F", "label": "Nuovi", "pct": 0.045, "deltaPct": 0.043, "totalRevenue": 91700.0}
 ]

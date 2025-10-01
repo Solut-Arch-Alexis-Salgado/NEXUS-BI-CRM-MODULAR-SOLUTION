@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, Radio, Space, Typography } from 'antd';
 import type { TrendPoint, TrendViewMode } from '../../types';
 import TrendChart from './TrendChart';
@@ -7,10 +7,40 @@ import TrendTable from './TrendTable';
 interface TrendPanelProps {
   data: TrendPoint[];
   loading?: boolean;
+  onActivePointChange?: (point: TrendPoint | null) => void;
 }
 
-const TrendPanel = ({ data, loading }: TrendPanelProps) => {
+const TrendPanel = ({ data, loading, onActivePointChange }: TrendPanelProps) => {
   const [viewMode, setViewMode] = useState<TrendViewMode>('value');
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearHoverTimeout = useCallback(() => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+  }, []);
+
+  const handleActiveIndexChange = useCallback(
+    (index: number | null) => {
+      clearHoverTimeout();
+      hoverTimeoutRef.current = setTimeout(() => {
+        setActiveIndex(index);
+        const point = index !== null ? data[index] ?? null : null;
+        onActivePointChange?.(point);
+      }, 80);
+    },
+    [clearHoverTimeout, data, onActivePointChange],
+  );
+
+  useEffect(() => {
+    setActiveIndex(null);
+    onActivePointChange?.(null);
+    return () => {
+      clearHoverTimeout();
+    };
+  }, [clearHoverTimeout, data, onActivePointChange]);
 
   return (
     <Card title="Trend fatturato" loading={loading}>
@@ -29,7 +59,12 @@ const TrendPanel = ({ data, loading }: TrendPanelProps) => {
             <Radio.Button value="both">Entrambi</Radio.Button>
           </Radio.Group>
         </Space>
-        <TrendChart data={data} viewMode={viewMode} />
+        <TrendChart
+          data={data}
+          viewMode={viewMode}
+          activeIndex={activeIndex}
+          onActiveIndexChange={handleActiveIndexChange}
+        />
         <TrendTable data={data} loading={loading} />
       </Space>
     </Card>

@@ -22,7 +22,7 @@ import { useNavigate } from 'react-router-dom';
 import { useContacts } from '../hooks';
 import type { Contact, Lead, PipelineType, PullPipelineItem, Territory } from '../types';
 import { Api } from '../lib';
-import { formatDateIt } from '../lib/format';
+import { formatCurrencyIt, formatDateIt } from '../lib/format';
 import { LeadQuickModal, type QuickViewTarget } from '../components';
 import type { ContactFilters, PaginatedContacts } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
@@ -481,13 +481,21 @@ const ContactsPage = () => {
                         </Tag>
                       ))}
                     </Space>
-                    <Space style={{ justifyContent: 'space-between', width: '100%' }}>
-                      <Typography.Text type="secondary">
-                        Ultimo ordine{' '}
-                        <span className="inline-block max-w-[160px] whitespace-nowrap truncate tabular-nums">
-                          {formatDateIt(contact.lastOrderDate)}
-                        </span>
-                      </Typography.Text>
+                    <Space style={{ justifyContent: 'space-between', width: '100%' }} align="start">
+                      <Space direction="vertical" size={2}>
+                        <Typography.Text type="secondary">
+                          Ultimo ordine:{' '}
+                          <span className="inline-block max-w-[160px] whitespace-nowrap truncate tabular-nums">
+                            {formatDateIt(contact.lastOrderDate)}
+                          </span>
+                        </Typography.Text>
+                        <Typography.Text type="secondary">
+                          Valore ultimo ordine:{' '}
+                          <span className="inline-block max-w-[160px] whitespace-nowrap truncate tabular-nums">
+                            {formatCurrencyIt(contact.lastOrderValue)}
+                          </span>
+                        </Typography.Text>
+                      </Space>
                       <Space>
                         <Button
                           type="default"

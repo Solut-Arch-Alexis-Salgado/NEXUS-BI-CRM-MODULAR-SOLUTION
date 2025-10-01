@@ -12,3 +12,15 @@ export const formatDateIt = (input?: string | Date | null) => {
     year: 'numeric',
   });
 };
+
+export const formatCurrencyIt = (value?: number | null, options: Intl.NumberFormatOptions = {}) => {
+  if (value === undefined || value === null || Number.isNaN(value)) {
+    return '—';
+  }
+  return value.toLocaleString('it-IT', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0,
+    ...options,
+  });
+};
