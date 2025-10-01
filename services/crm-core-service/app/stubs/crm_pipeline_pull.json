@@ -1,5 +1,19 @@
 [
   {
+    "id": "pl_100",
+    "contactId": "ct_001",
+    "contactName": "Mario Rossi",
+    "ownerId": "user-john",
+    "ownerName": "John Sforza",
+    "territory": "JOHN",
+    "status": "NUOVO_ORDINE",
+    "expectedValue": 7200.0,
+    "lastOrderDate": null,
+    "notes": "Esempio di contatto appena promosso dalla pipeline PUSH.",
+    "createdAt": "2025-09-24T10:00:00Z",
+    "updatedAt": "2025-09-24T10:00:00Z"
+  },
+  {
     "id": "pl_001",
     "contactId": "ct_002",
     "contactName": "Giulia Bianchi",

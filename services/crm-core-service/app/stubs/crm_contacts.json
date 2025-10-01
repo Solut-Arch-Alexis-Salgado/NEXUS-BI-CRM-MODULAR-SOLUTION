@@ -40,7 +40,8 @@
     "region": "Campania",
     "province": "NA",
     "tags": [
-      "CLIENTE"
+      "CLIENTE",
+      "CLIENTE_ATTIVO"
     ],
     "rfm": {
       "recencyDays": 5,
@@ -100,7 +101,8 @@
     "province": "MI",
     "tags": [
       "CLIENTE",
-      "LOYAL"
+      "LOYAL",
+      "CLIENTE_ATTIVO"
     ],
     "rfm": {
       "recencyDays": 2,

@@ -24,6 +24,7 @@ model User {
   proposals    Proposal[]
   interactions Interaction[]
   pullPipeline PipelinePull[]
+  statusChanges ContactStatusHistory[]
 
   deletedAt    DateTime?
 }
@@ -44,7 +45,9 @@ model Contact {
   visits               Visit[]
   interactions         Interaction[]
   pullPipeline         PipelinePull[]
-  
+  memberships          PipelineMembership[]
+  statusHistory        ContactStatusHistory[]
+
   isActive             Boolean       @default(false)
   newsletterSubscribed Boolean       @default(false)
   whatsappOptIn        Boolean       @default(false)
@@ -181,6 +184,44 @@ model PipelinePull {
   updatedAt     DateTime           @updatedAt
 }
 
+model PipelineMembership {
+  id            String        @id @default(cuid())
+  contactId     String
+  contact       Contact       @relation(fields: [contactId], references: [id])
+  pipelineType  PipelineType
+  stage         String
+  isActive      Boolean       @default(true)
+  activatedAt   DateTime      @default(now())
+  deactivatedAt DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([contactId, pipelineType])
+}
+
+model ContactStatusHistory {
+  id               String        @id @default(cuid())
+  contactId        String
+  contact          Contact       @relation(fields: [contactId], references: [id])
+  changedByUserId  String?
+  changedBy        User?         @relation(fields: [changedByUserId], references: [id])
+  fromStatus       String?
+  toStatus         String?
+  pipelineType     PipelineType
+  stage            String?
+  note             String?       @db.Text
+  createdAt        DateTime      @default(now())
+}
+
+model ArchivePermission {
+  id        String         @id @default(cuid())
+  role      ArchiveRole
+  feature   ArchiveFeature
+  createdAt DateTime       @default(now())
+
+  @@unique([role, feature])
+}
+
 model Interaction {
   id          String        @id @default(cuid())
   type        InteractionType
@@ -256,4 +297,19 @@ enum PullPipelineStatus {
   IN_LAVORAZIONE
   EVASO
   NON_EVASO
+}
+
+enum PipelineType {
+  PUSH
+  PULL
+}
+
+enum ArchiveRole {
+  BACKOFFICE
+  CEO
+  OWNER
+}
+
+enum ArchiveFeature {
+  ARCHIVE_LEAD
 }
