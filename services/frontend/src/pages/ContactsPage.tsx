@@ -27,6 +27,8 @@ import type { ContactFilters, PaginatedContacts } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { useAuth } from '../context/AuthContext';
 
+const formatDate = (value: string) => new Date(value).toLocaleDateString('it-IT');
+
 interface CreateContactForm {
   firstName: string;
   lastName: string;
@@ -275,8 +277,11 @@ const ContactsPage = () => {
         title: 'Ultimo ordine',
         dataIndex: 'lastOrderDate',
         key: 'lastOrderDate',
-        render: (value: string | undefined) =>
-          value ? new Date(value).toLocaleDateString('it-IT') : '—',
+        render: (value: string | undefined) => (
+          <span className="inline-block max-w-[160px] whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">
+            {value ? formatDate(value) : '—'}
+          </span>
+        ),
       },
       {
         title: 'Azioni',
@@ -479,10 +484,10 @@ const ContactsPage = () => {
                     </Space>
                     <Space style={{ justifyContent: 'space-between', width: '100%' }}>
                       <Typography.Text type="secondary">
-                        Ultimo ordine:{' '}
-                        {contact.lastOrderDate
-                          ? new Date(contact.lastOrderDate).toLocaleDateString('it-IT')
-                          : '—'}
+                        Ultimo ordine{' '}
+                        <span className="inline-block max-w-[160px] whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">
+                          {contact.lastOrderDate ? formatDate(contact.lastOrderDate) : '—'}
+                        </span>
                       </Typography.Text>
                       <Space>
                         <Button

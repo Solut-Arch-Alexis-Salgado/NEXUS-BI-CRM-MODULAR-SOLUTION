@@ -69,18 +69,18 @@ export const mockTrendPoints: TrendPoint[] = [
 ];
 
 export const mockSeasonality: SeasonalityEntry[] = [
-  { year: 2024, month: 10, value: 21500, coef: 0.94, stdev: 0.08 },
-  { year: 2024, month: 11, value: 22850, coef: 0.97, stdev: 0.07 },
-  { year: 2024, month: 12, value: 24400, coef: 1.03, stdev: 0.05 },
-  { year: 2025, month: 1, value: 21000, coef: 0.98, stdev: 0.06 },
-  { year: 2025, month: 2, value: 19800, coef: 0.92, stdev: 0.07 },
-  { year: 2025, month: 3, value: 24000, coef: 1.05, stdev: 0.05 },
-  { year: 2025, month: 4, value: 26000, coef: 1.07, stdev: 0.04 },
-  { year: 2025, month: 5, value: 28000, coef: 1.12, stdev: 0.03 },
-  { year: 2025, month: 6, value: 32000, coef: 1.18, stdev: 0.02 },
-  { year: 2025, month: 7, value: 35000, coef: 1.22, stdev: 0.03 },
-  { year: 2025, month: 8, value: 37500, coef: 1.25, stdev: 0.03 },
-  { year: 2025, month: 9, value: 40210.5, coef: 1.28, stdev: 0.02 },
+  { year: 2024, month: 10, value: 21500, coef: 0.94, stdev: 0.08, stability: 1720 },
+  { year: 2024, month: 11, value: 22850, coef: 0.97, stdev: 0.07, stability: 1600 },
+  { year: 2024, month: 12, value: 24400, coef: 1.03, stdev: 0.05, stability: 1220 },
+  { year: 2025, month: 1, value: 21000, coef: 0.98, stdev: 0.06, stability: 1260 },
+  { year: 2025, month: 2, value: 19800, coef: 0.92, stdev: 0.07, stability: 1386 },
+  { year: 2025, month: 3, value: 24000, coef: 1.05, stdev: 0.05, stability: 1200 },
+  { year: 2025, month: 4, value: 26000, coef: 1.07, stdev: 0.04, stability: 1040 },
+  { year: 2025, month: 5, value: 28000, coef: 1.12, stdev: 0.03, stability: 840 },
+  { year: 2025, month: 6, value: 32000, coef: 1.18, stdev: 0.02, stability: 640 },
+  { year: 2025, month: 7, value: 35000, coef: 1.22, stdev: 0.03, stability: 1050 },
+  { year: 2025, month: 8, value: 37500, coef: 1.25, stdev: 0.03, stability: 1125 },
+  { year: 2025, month: 9, value: 40210.5, coef: 1.28, stdev: 0.02, stability: 804 },
 ];
 
 export const mockCategoryPerformance: CategoryPerformanceEntry[] = [
@@ -96,19 +96,57 @@ export const mockCategoryPerformance: CategoryPerformanceEntry[] = [
 ];
 
 export const mockRfmMix: RfmMixSegment[] = [
-  { segment: 'A - Elite', value: 41200, share: 0.46, trend: 0.05 },
-  { segment: 'B - Fedeli', value: 23800, share: 0.27, trend: 0.02 },
-  { segment: 'C - At Risk', value: 9800, share: 0.11, trend: -0.03 },
-  { segment: 'D - In Attivazione', value: 7200, share: 0.08, trend: 0.01 },
-  { segment: 'E - Dormienti', value: 5600, share: 0.06, trend: -0.02 },
-  { segment: 'F - Nuovi', value: 4100, share: 0.05, trend: 0.04 },
+  { name: 'A - Elite', value: 41200, deltaPct: 0.05 },
+  { name: 'B - Fedeli', value: 23800, deltaPct: 0.018 },
+  { name: 'C - At Risk', value: 9800, deltaPct: -0.027 },
+  { name: 'D - In Attivazione', value: 7200, deltaPct: 0.012 },
+  { name: 'E - Dormienti', value: 5600, deltaPct: -0.031 },
+  { name: 'F - Nuovi', value: 4100, deltaPct: 0.043 },
+];
+export const mockCohortWeekly: CohortRetentionRow[] = [
+  {
+    cohort: '2025-W20',
+    periods: [0.68, 0.54, 0.48, 0.41, 0.38, 0.35, 0.33, 0.31, 0.29, 0.27, 0.26, 0.25],
+    averageRevenue: [5200, 4820, 4630, 4380, 4210, 4050, 3920, 3810, 3720, 3640, 3550, 3460],
+  },
+  {
+    cohort: '2025-W21',
+    periods: [0.66, 0.52, 0.46, 0.4, 0.36, 0.33, 0.31, 0.29, 0.28, 0.26, 0.25, 0.24],
+    averageRevenue: [4980, 4620, 4410, 4190, 4010, 3870, 3720, 3620, 3530, 3440, 3360, 3270],
+  },
+  {
+    cohort: '2025-W22',
+    periods: [0.7, 0.56, 0.49, 0.43, 0.4, 0.36, 0.34, 0.32, 0.3, 0.28, 0.27, 0.26],
+    averageRevenue: [5340, 4960, 4720, 4470, 4280, 4120, 3990, 3880, 3780, 3690, 3600, 3510],
+  },
+  {
+    cohort: '2025-W23',
+    periods: [0.64, 0.5, 0.44, 0.39, 0.35, 0.32, 0.3, 0.28, 0.27, 0.25, 0.24, 0.23],
+    averageRevenue: [4860, 4520, 4310, 4090, 3910, 3780, 3650, 3540, 3450, 3360, 3280, 3190],
+  },
 ];
 
-export const mockCohortRetention: CohortRetentionRow[] = [
-  { cohort: '2025-W20', periods: [0.68, 0.54, 0.48, 0.41, 0.38, 0.35, 0.33, 0.31, 0.29, 0.27, 0.26, 0.25] },
-  { cohort: '2025-W21', periods: [0.66, 0.52, 0.46, 0.4, 0.36, 0.33, 0.31, 0.29, 0.28, 0.26, 0.25, 0.24] },
-  { cohort: '2025-W22', periods: [0.7, 0.56, 0.49, 0.43, 0.4, 0.36, 0.34, 0.32, 0.3, 0.28, 0.27, 0.26] },
-  { cohort: '2025-W23', periods: [0.64, 0.5, 0.44, 0.39, 0.35, 0.32, 0.3, 0.28, 0.27, 0.25, 0.24, 0.23] },
+export const mockCohortMonthly: CohortRetentionRow[] = [
+  {
+    cohort: '2024-12',
+    periods: [0.74, 0.62, 0.55, 0.48, 0.44, 0.41, 0.38, 0.36],
+    averageRevenue: [16200, 15400, 14800, 14100, 13650, 13200, 12850, 12500],
+  },
+  {
+    cohort: '2025-01',
+    periods: [0.71, 0.6, 0.53, 0.47, 0.42, 0.39, 0.36, 0.34],
+    averageRevenue: [15800, 15050, 14320, 13700, 13200, 12840, 12480, 12150],
+  },
+  {
+    cohort: '2025-02',
+    periods: [0.69, 0.58, 0.51, 0.45, 0.4, 0.37, 0.34, 0.32],
+    averageRevenue: [14900, 14200, 13650, 13080, 12630, 12200, 11850, 11520],
+  },
+  {
+    cohort: '2025-03',
+    periods: [0.72, 0.6, 0.54, 0.48, 0.44, 0.4, 0.37, 0.35],
+    averageRevenue: [16500, 15700, 15020, 14450, 13980, 13500, 13140, 12800],
+  },
 ];
 
 export const mockJournalEntries: JournalEntry[] = [

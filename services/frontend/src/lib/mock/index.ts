@@ -7,7 +7,8 @@ import {
   mockSeasonality,
   mockCategoryPerformance,
   mockRfmMix,
-  mockCohortRetention,
+  mockCohortWeekly,
+  mockCohortMonthly,
   mockJournalEntries,
   mockPipelineMetrics,
   mockPipelineSummary,
@@ -572,10 +573,25 @@ export const mockApi = {
     return mockTrendPoints as TrendPoint[];
   },
   async getSeasonality(_params: AnalyticsFilterParams = {}) {
-    return mockSeasonality as SeasonalityEntry[];
+    if (!mockSeasonality.length) {
+      return [] as SeasonalityEntry[];
+    }
+    const values = mockSeasonality.map((item) => item.value);
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const variance =
+      values.reduce((acc, value) => acc + Math.pow(value - mean, 2), 0) /
+      (values.length || 1);
+    const fallbackSigma = Math.sqrt(variance);
+
+    return mockSeasonality.map((entry) => ({
+      ...entry,
+      stability: entry.stability ?? fallbackSigma,
+    })) as SeasonalityEntry[];
   },
-  async getCohort(_params: AnalyticsFilterParams = {}) {
-    return mockCohortRetention as CohortRetentionRow[];
+  async getCohort(params: AnalyticsFilterParams = {}) {
+    const scope = params.scope === 'monthly' ? 'monthly' : 'weekly';
+    const dataset = scope === 'monthly' ? mockCohortMonthly : mockCohortWeekly;
+    return dataset.map((row) => ({ ...row })) as CohortRetentionRow[];
   },
   async getRfmMix() {
     return [...mockRfmMix] as RfmMixSegment[];

@@ -21,6 +21,7 @@ import SeasonalityPanel from '../components/analytics/SeasonalityPanel';
 import BarByCategory from '../components/analytics/BarByCategory';
 import PieMixRfm from '../components/analytics/PieMixRfm';
 import CohortPanel from '../components/analytics/CohortPanel';
+import TrendMiniCards from '../components/analytics/TrendMiniCards';
 
 interface TopCustomerRow {
   customerId: string;
@@ -40,6 +41,7 @@ const ReportsPage = () => {
   const { allowedTerritories } = useAuth();
   const [territory, setTerritory] = useState<TerritoryFilter>('ALL');
   const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
+  const [cohortScope, setCohortScope] = useState<'weekly' | 'monthly'>('weekly');
 
   const analyticsParams = useMemo(() => {
     const normalizedTerritory = territory === 'ALL' ? undefined : territory;
@@ -68,8 +70,8 @@ const ReportsPage = () => {
     queryFn: () => Api.getSeasonality(analyticsParams),
   });
   const cohortQuery = useQuery<CohortRetentionRow[]>({
-    queryKey: ['analytics', 'cohort', analyticsParams],
-    queryFn: () => Api.getCohort(analyticsParams),
+    queryKey: ['analytics', 'cohort', cohortScope, analyticsParams],
+    queryFn: () => Api.getCohort(cohortScope, analyticsParams),
   });
   const rfmMixQuery = useQuery<RfmMixSegment[]>({
     queryKey: ['analytics', 'mix-rfm'],
@@ -150,6 +152,7 @@ const ReportsPage = () => {
         </Col>
         <Col xs={24} lg={8}>
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <TrendMiniCards data={trendData} loading={trendQuery.isLoading} />
             <Card
               title="Fatturato Clienti Attivi (PULL)"
               loading={pullMetricsQuery.isLoading || pullSummaryQuery.isLoading}
@@ -225,7 +228,12 @@ const ReportsPage = () => {
 
       <Row gutter={[24, 24]}>
         <Col span={24}>
-          <CohortPanel data={cohortData} loading={cohortQuery.isLoading} />
+          <CohortPanel
+            data={cohortData}
+            loading={cohortQuery.isLoading}
+            scope={cohortScope}
+            onScopeChange={setCohortScope}
+          />
         </Col>
       </Row>
     </Space>

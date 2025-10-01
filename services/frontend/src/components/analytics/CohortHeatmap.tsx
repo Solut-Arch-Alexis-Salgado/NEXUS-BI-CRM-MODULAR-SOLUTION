@@ -4,9 +4,11 @@ import type { CohortRetentionRow } from '../../types';
 
 interface CohortHeatmapProps {
   data: CohortRetentionRow[];
+  selected?: { cohort: string; periodIndex: number } | null;
+  onSelect?: (cohort: string, periodIndex: number) => void;
 }
 
-const CohortHeatmap = ({ data }: CohortHeatmapProps) => {
+const CohortHeatmap = ({ data, selected, onSelect }: CohortHeatmapProps) => {
   const maxValue = useMemo(() => {
     const flat = data.flatMap((row) => row.periods);
     return flat.length ? Math.max(...flat) : 1;
@@ -36,6 +38,8 @@ const CohortHeatmap = ({ data }: CohortHeatmapProps) => {
               {row.periods.map((value, index) => {
                 const intensity = value / (maxValue || 1);
                 const background = `rgba(59, 130, 246, ${(0.15 + intensity * 0.7).toFixed(2)})`;
+                const isSelected =
+                  selected?.cohort === row.cohort && selected?.periodIndex === index;
                 return (
                   <td
                     key={index}
@@ -44,9 +48,12 @@ const CohortHeatmap = ({ data }: CohortHeatmapProps) => {
                       textAlign: 'center',
                       background,
                       color: intensity > 0.6 ? '#fff' : '#111827',
-                      borderRadius: 4,
+                      borderRadius: 6,
+                      cursor: onSelect ? 'pointer' : 'default',
+                      boxShadow: isSelected ? '0 0 0 2px rgba(37, 99, 235, 0.8)' : undefined,
                     }}
                     title={`Retention ${(value * 100).toFixed(1)}%`}
+                    onClick={() => onSelect?.(row.cohort, index)}
                   >
                     <Typography.Text style={{ color: 'inherit', fontSize: 12 }}>
                       {(value * 100).toFixed(0)}%
