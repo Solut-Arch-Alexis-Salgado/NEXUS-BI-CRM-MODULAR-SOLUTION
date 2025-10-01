@@ -104,6 +104,7 @@ export interface SeasonalityEntry {
   value: number;
   coef: number;
   stdev: number;
+  stability?: number;
 }
 
 export interface CategoryPerformanceEntry {
@@ -119,13 +120,13 @@ export interface CategoryMixRow extends CategoryPerformanceEntry {
 }
 
 export interface RfmMixSegment {
-  segment: string;
+  name: string;
   value: number;
-  share: number;
-  trend?: number;
+  deltaPct: number;
 }
 
 export interface CohortRetentionRow {
   cohort: string;
   periods: number[];
+  averageRevenue?: number[];
 }

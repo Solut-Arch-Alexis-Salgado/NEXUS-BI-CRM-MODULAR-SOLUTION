@@ -29,6 +29,7 @@ import type {
 } from '../types';
 import type {
   AnalyticsFilterParams,
+  CohortScope,
   ContactFilters,
   CreateLeadPayload,
   CreatePipelineEntryPayload,
@@ -409,14 +410,14 @@ export const Api = {
           params: serializeAnalyticsParams(params),
         }),
     ),
-  getCohort: (params?: AnalyticsFilterParams) =>
+  getCohort: (scope: CohortScope, params?: AnalyticsFilterParams) =>
     call<CohortRetentionRow[]>(
-      () => mockApi.getCohort(params ?? {}),
+      () => mockApi.getCohort({ ...(params ?? {}), scope }),
       () =>
         request<CohortRetentionRow[]>({
           method: 'get',
           url: '/analytics/cohort',
-          params: serializeAnalyticsParams(params),
+          params: serializeAnalyticsParams({ ...(params ?? {}), scope }),
         }),
     ),
   getRfmMix: () =>

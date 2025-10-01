@@ -11,6 +11,8 @@ import type {
   JournalPayload,
 } from '../types';
 
+export type CohortScope = 'weekly' | 'monthly';
+
 export type QueryParamValue = string | number | boolean | undefined;
 export type QueryParamInput = QueryParamValue | QueryParamValue[];
 

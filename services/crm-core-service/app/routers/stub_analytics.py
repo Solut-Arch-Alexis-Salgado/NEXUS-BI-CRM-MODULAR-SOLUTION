@@ -101,18 +101,19 @@ class SeasonalityPoint(BaseModel):
     value: float
     coef: float
     stdev: float
+    stability: float | None = None
 
 
 class CohortRow(BaseModel):
     cohort: str
     periods: list[float]
+    averageRevenue: list[float] | None = None
 
 
 class RfmMixEntry(BaseModel):
-    segment: str
+    name: str
     value: float
-    share: float
-    trend: float | None = None
+    deltaPct: float
 
 
 router = APIRouter(prefix="/analytics", tags=["Stub Analytics"])
@@ -180,5 +181,10 @@ def get_seasonality():
 
 
 @router.get("/cohort", response_model=list[CohortRow])
-def get_cohort():
-    return [CohortRow(**item) for item in _load_fixture("analytics_cohort")]
+def get_cohort(scope: str = Query(default="weekly")):
+    raw = _load_fixture("analytics_cohort")
+    if isinstance(raw, dict):
+        dataset = raw.get(scope, raw.get("weekly", []))
+    else:
+        dataset = raw
+    return [CohortRow(**item) for item in dataset]
