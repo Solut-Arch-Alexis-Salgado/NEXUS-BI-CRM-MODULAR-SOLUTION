@@ -54,6 +54,14 @@ import type {
   PaginatedContacts,
   GetJournalParams,
   GetRecommendationsParams,
+  PromotionRequest,
+  PromotionResponse,
+  ArchiveRequest,
+  ArchiveResponse,
+  PermissionFlags,
+  MembershipResponse,
+  MembershipInfo,
+  ContactStatusHistoryEntry,
 } from '../api-types';
 import type { PivotResult } from '../../types';
 
@@ -184,6 +192,52 @@ const computePullMetrics = (): PullPipelineMetricsSnapshot[] => {
 };
 
 const generateId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+
+const createHistoryEntry = ({
+  contactId,
+  pipeline,
+  stage,
+  note,
+  fromStatus,
+  toStatus,
+}: {
+  contactId: string;
+  pipeline: 'PUSH' | 'PULL';
+  stage: string;
+  note?: string;
+  fromStatus?: string | null;
+  toStatus?: string | null;
+}): ContactStatusHistoryEntry => ({
+  id: generateId('hst'),
+  contactId,
+  pipelineType: pipeline,
+  stage,
+  fromStatus: fromStatus ?? null,
+  toStatus: toStatus ?? null,
+  note: note ?? null,
+  changedByUserId: 'user-mock',
+  createdAt: new Date().toISOString(),
+});
+
+const buildMembership = ({
+  contactId,
+  pipeline,
+  stage,
+  isActive,
+  activatedAt,
+}: {
+  contactId: string;
+  pipeline: 'PUSH' | 'PULL';
+  stage: string;
+  isActive: boolean;
+  activatedAt?: string;
+}): MembershipInfo => ({
+  pipeline,
+  stage,
+  isActive,
+  activatedAt: activatedAt ?? new Date().toISOString(),
+  deactivatedAt: isActive ? null : new Date().toISOString(),
+});
 
 const normalizeContact = (contact: Contact): Contact => ({
   ...contact,
@@ -441,10 +495,78 @@ export const mockApi = {
     };
     pullPipelineStore.unshift(pullItem);
     if (contact) {
+      const tags = new Set(contact.tags ?? []);
+      tags.delete('PROSPECT');
+      tags.add('CLIENTE_ATTIVO');
       const index = contactsStore.findIndex((item) => item.id === contact.id);
-      contactsStore[index] = normalizeContact({ ...contact, isActive: true });
+      contactsStore[index] = normalizeContact({ ...contact, isActive: true, tags: Array.from(tags) });
     }
     return { lead, item: pullItem };
+  },
+  async promoteToPull(payload: PromotionRequest): Promise<PromotionResponse> {
+    const lead = leadsStore.find((item) => item.contactId === payload.contactId);
+    const contact = contactsStore.find((item) => item.id === payload.contactId);
+    if (!lead || !contact) {
+      throw new Error('Lead o contatto non trovato per la promozione');
+    }
+    const leadIndex = leadsStore.findIndex((item) => item.id === lead.id);
+    const now = new Date().toISOString();
+    const updatedLead: Lead = {
+      ...lead,
+      status: 'ATTIVO',
+      stage: 'ATTIVO',
+      updatedAt: now,
+    };
+    leadsStore[leadIndex] = updatedLead;
+
+    const pullItem: PullPipelineItem = {
+      id: generateId('pl'),
+      contactId: payload.contactId,
+      contactName: `${contact.firstName} ${contact.lastName}`.trim(),
+      ownerId: updatedLead.ownerId,
+      ownerName: USER_NAMES[updatedLead.ownerId] ?? updatedLead.ownerId,
+      territory: updatedLead.territory ?? contact.territory,
+      status: (payload.toStage as PullPipelineStatus) ?? 'NUOVO_ORDINE',
+      expectedValue: updatedLead.value ?? updatedLead.valueSummary?.amount ?? 0,
+      lastOrderDate: contact.lastOrderDate,
+      notes: payload.note ?? 'Promosso dalla pipeline PUSH.',
+      createdAt: now,
+      updatedAt: now,
+    };
+    pullPipelineStore.unshift(pullItem);
+
+    const tags = new Set(contact.tags ?? []);
+    tags.delete('PROSPECT');
+    tags.add('CLIENTE_ATTIVO');
+    const updatedContact = normalizeContact({ ...contact, isActive: true, tags: Array.from(tags) });
+    const contactIndex = contactsStore.findIndex((item) => item.id === contact.id);
+    contactsStore[contactIndex] = updatedContact;
+
+    const membership = buildMembership({
+      contactId: payload.contactId,
+      pipeline: 'PULL',
+      stage: pullItem.status,
+      isActive: true,
+      activatedAt: now,
+    });
+
+    const historyEntry = createHistoryEntry({
+      contactId: payload.contactId,
+      pipeline: 'PULL',
+      stage: pullItem.status,
+      fromStatus: contact.isActive ? 'CLIENTE_ATTIVO' : 'PROSPECT',
+      toStatus: 'CLIENTE_ATTIVO',
+      note: payload.note,
+    });
+
+    return {
+      contactId: payload.contactId,
+      pipeline: 'PULL',
+      stage: pullItem.status,
+      tags: updatedContact.tags ?? [],
+      membership,
+      historyEntry,
+    } satisfies PromotionResponse;
   },
   async getOrders(): Promise<Order[]> {
     return [...ordersStore];
@@ -653,5 +775,107 @@ export const mockApi = {
       ...mockPivotResult,
       query: params.query,
     };
+  },
+  async getMyPermissions(): Promise<PermissionFlags> {
+    return { canArchive: true };
+  },
+  async getMembership(contactId: string): Promise<MembershipResponse> {
+    const memberships: MembershipInfo[] = [];
+    const lead = leadsStore.find((item) => item.contactId === contactId);
+    if (lead) {
+      memberships.push(
+        buildMembership({
+          contactId,
+          pipeline: 'PUSH',
+          stage: lead.status,
+          isActive: lead.status !== 'PERSO',
+          activatedAt: lead.createdAt,
+        }),
+      );
+    }
+    const pullItem = pullPipelineStore.find((item) => item.contactId === contactId);
+    if (pullItem) {
+      memberships.push(
+        buildMembership({
+          contactId,
+          pipeline: 'PULL',
+          stage: pullItem.status,
+          isActive: true,
+          activatedAt: pullItem.createdAt,
+        }),
+      );
+    }
+    return { contactId, memberships } satisfies MembershipResponse;
+  },
+  async archiveLead(payload: ArchiveRequest): Promise<ArchiveResponse> {
+    const contactIndex = contactsStore.findIndex((item) => item.id === payload.contactId);
+    if (contactIndex === -1) {
+      throw new Error('Contatto non trovato');
+    }
+    const contact = contactsStore[contactIndex];
+    let requiresApproval = false;
+    let membership: MembershipInfo | null = null;
+
+    if (payload.pipeline === 'PUSH') {
+      const leadIndex = leadsStore.findIndex((item) => item.contactId === payload.contactId);
+      if (leadIndex === -1) {
+        throw new Error('Lead non trovato');
+      }
+      const [removedLead] = leadsStore.splice(leadIndex, 1);
+      membership = buildMembership({
+        contactId: payload.contactId,
+        pipeline: 'PUSH',
+        stage: removedLead.status,
+        isActive: false,
+        activatedAt: removedLead.createdAt,
+      });
+      if (payload.stage === 'ATTIVO') {
+        const updatedTags = new Set(contact.tags ?? []);
+        updatedTags.delete('CLIENTE_ATTIVO');
+        contactsStore[contactIndex] = normalizeContact({
+          ...contact,
+          isActive: false,
+          tags: Array.from(updatedTags),
+        });
+      }
+    } else {
+      const pullIndex = pullPipelineStore.findIndex((item) => item.contactId === payload.contactId);
+      if (pullIndex === -1) {
+        throw new Error('Cliente non trovato nella pipeline PULL');
+      }
+      const [removedItem] = pullPipelineStore.splice(pullIndex, 1);
+      membership = buildMembership({
+        contactId: payload.contactId,
+        pipeline: 'PULL',
+        stage: removedItem.status,
+        isActive: false,
+        activatedAt: removedItem.createdAt,
+      });
+      const updatedTags = new Set(contact.tags ?? []);
+      updatedTags.delete('CLIENTE_ATTIVO');
+      contactsStore[contactIndex] = normalizeContact({
+        ...contact,
+        isActive: false,
+        tags: Array.from(updatedTags),
+      });
+    }
+
+    const historyEntry = createHistoryEntry({
+      contactId: payload.contactId,
+      pipeline: payload.pipeline,
+      stage: payload.stage,
+      fromStatus: contact.isActive ? 'CLIENTE_ATTIVO' : null,
+      toStatus: requiresApproval ? 'IN_APPROVAZIONE_ARCHIVIAZIONE' : 'ARCHIVIATO',
+      note: payload.reason,
+    });
+
+    return {
+      contactId: payload.contactId,
+      pipeline: payload.pipeline,
+      stage: payload.stage,
+      requiresApproval,
+      membership,
+      historyEntry,
+    } satisfies ArchiveResponse;
   },
 };

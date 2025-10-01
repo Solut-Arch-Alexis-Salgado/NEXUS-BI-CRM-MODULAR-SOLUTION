@@ -3,14 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { Api } from '../lib';
 import { PIPELINE_PUSH_STAGES } from '../types';
-import type {
-  Lead,
-  LeadStatus,
-  PipelineColumn,
-  PipelineMetricSnapshot,
-  PipelineSummary,
-  PullPipelineItem,
-} from '../types';
+import type { Lead, LeadStatus, PipelineColumn, PipelineMetricSnapshot, PipelineSummary } from '../types';
 import { useLeads } from './useLeads';
 import { useAuth } from '../context/AuthContext';
 
@@ -30,8 +23,6 @@ export type UsePipelineBoardResult = Omit<LeadsQueryResult, 'isLoading'> & {
     { leadId: string; stage: LeadStatus; previousStage?: LeadStatus },
     unknown
   >;
-  promoteMutation: UseMutationResult<{ lead: Lead; item: PullPipelineItem }, unknown, { leadId: string }, unknown>;
-  onPromoteLead: (leadId: string) => Promise<{ lead: Lead; item: PullPipelineItem }>;
 };
 
 export const usePushPipelineBoard = (): UsePipelineBoardResult => {
@@ -73,20 +64,6 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
     },
   });
 
-  const promoteMutation = useMutation({
-    mutationFn: ({ leadId }: { leadId: string }) => Api.promoteLead({ leadId }),
-    onSuccess: ({ lead: updatedLead }) => {
-      queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
-        current ? current.map((lead) => (lead.id === updatedLead.id ? updatedLead : lead)) : current,
-      );
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
-    },
-  });
-
   const columns = useMemo<PipelineColumn[]>(() => {
     const leads: Lead[] = leadsQuery.data ?? [];
     return PIPELINE_PUSH_STAGES.map((stage) => {
@@ -105,8 +82,6 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
     moveMutation.mutate({ leadId, stage: newStatus, previousStage });
   };
 
-  const onPromoteLead = async (leadId: string) => promoteMutation.mutateAsync({ leadId });
-
   const isLoading =
     leadsQuery.isLoading || summaryQuery.isLoading || metricsQuery.isLoading || moveMutation.isPending;
 
@@ -120,7 +95,5 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
     metricsQuery,
     onLeadMove,
     moveMutation,
-    promoteMutation,
-    onPromoteLead,
   };
 };

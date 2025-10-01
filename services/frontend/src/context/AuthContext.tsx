@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import type { Territory, TerritoryFilter, User, UserRole } from '../types';
+import { Api, setApiUserRole } from '../lib';
+import type { PermissionFlags } from '../lib';
 
 const isSuperUser = (role: UserRole) => role === 'BACKOFFICE' || role === 'CEO';
 
@@ -21,6 +23,7 @@ interface AuthContextValue {
   activeTerritory: TerritoryFilter;
   setActiveTerritory: (territory: TerritoryFilter) => void;
   allowedTerritories: Territory[];
+  canArchive: boolean;
 }
 
 const AUTH_USERS: AuthenticatedUser[] = [
@@ -65,6 +68,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export const AuthProvider = ({ children }: PropsWithChildren) => {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [activeTerritory, setActiveTerritory] = useState<TerritoryFilter>('ALL');
+  const [permissions, setPermissions] = useState<PermissionFlags>({ canArchive: false });
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -80,12 +84,36 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       if (storedUser) {
         setUser(storedUser);
         setActiveTerritory(isSuperUser(storedUser.role) ? 'ALL' : storedUser.territories[0] ?? 'ALL');
+        setApiUserRole(storedUser.role);
       }
     } catch (error) {
       console.warn('Impossibile leggere le credenziali memorizzate', error);
       window.localStorage.removeItem(storageKey);
     }
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setPermissions({ canArchive: false });
+      return;
+    }
+    let cancelled = false;
+    Api.getMyPermissions()
+      .then((flags) => {
+        if (!cancelled) {
+          setPermissions(flags);
+        }
+      })
+      .catch((error) => {
+        console.warn('Impossibile recuperare i permessi utente', error);
+        if (!cancelled) {
+          setPermissions({ canArchive: false });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const allowedTerritories = useMemo(() => user?.territories ?? [], [user]);
 
@@ -96,6 +124,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     }
     setUser(selectedUser);
     setActiveTerritory(isSuperUser(selectedUser.role) ? 'ALL' : selectedUser.territories[0] ?? 'ALL');
+    setApiUserRole(selectedUser.role);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(storageKey, JSON.stringify({ id: selectedUser.id }));
     }
@@ -104,6 +133,8 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   const logout = useCallback(() => {
     setUser(null);
     setActiveTerritory('ALL');
+    setPermissions({ canArchive: false });
+    setApiUserRole(null);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(storageKey);
     }
@@ -149,8 +180,18 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       activeTerritory,
       setActiveTerritory: setTerritory,
       allowedTerritories,
+      canArchive: permissions.canArchive,
     }),
-    [activeTerritory, allowedTerritories, hasTerritoryAccess, login, logout, setTerritory, user]
+    [
+      activeTerritory,
+      allowedTerritories,
+      hasTerritoryAccess,
+      login,
+      logout,
+      permissions.canArchive,
+      setTerritory,
+      user,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

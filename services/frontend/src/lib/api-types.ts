@@ -126,6 +126,69 @@ export interface PromoteLeadPayload {
   targetStatus?: PullPipelineStatus;
 }
 
+export interface MembershipInfo {
+  pipeline: PipelineType;
+  stage: string;
+  isActive: boolean;
+  activatedAt?: string;
+  deactivatedAt?: string | null;
+}
+
+export interface ContactStatusHistoryEntry {
+  id: string;
+  contactId: string;
+  changedByUserId?: string | null;
+  fromStatus?: string | null;
+  toStatus?: string | null;
+  pipelineType: PipelineType;
+  stage?: string | null;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface PromotionRequest {
+  contactId: string;
+  fromPipeline: PipelineType;
+  fromStage: LeadStatus | string;
+  toPipeline: PipelineType;
+  toStage: PullPipelineStatus | string;
+  note?: string;
+}
+
+export interface PromotionResponse {
+  contactId: string;
+  pipeline: PipelineType;
+  stage: string;
+  tags: string[];
+  membership: MembershipInfo;
+  historyEntry: ContactStatusHistoryEntry;
+}
+
+export interface ArchiveRequest {
+  contactId: string;
+  pipeline: PipelineType;
+  stage: string;
+  reason: string;
+}
+
+export interface ArchiveResponse {
+  contactId: string;
+  pipeline: PipelineType;
+  stage: string;
+  requiresApproval: boolean;
+  membership?: MembershipInfo | null;
+  historyEntry: ContactStatusHistoryEntry;
+}
+
+export interface PermissionFlags {
+  canArchive: boolean;
+}
+
+export interface MembershipResponse {
+  contactId: string;
+  memberships: MembershipInfo[];
+}
+
 export interface PostJournalEventPayload {
   contactId: string;
   pipeline?: PipelineType;

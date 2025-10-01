@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { Col, Empty, Row, Skeleton, Typography } from 'antd';
-import type { LeadStatus, PipelineColumn, PipelineSummary } from '../types';
+import type { Lead, LeadStatus, PipelineColumn, PipelineSummary } from '../types';
 import { KanbanColumn } from './KanbanColumn';
 
 interface PipelineBoardProps {
@@ -11,8 +11,11 @@ interface PipelineBoardProps {
   loading?: boolean;
   onLeadMove?: (leadId: string, newStatus: LeadStatus) => void;
   onLeadClick?: (leadId: string) => void;
-  onPromoteLead?: (leadId: string) => void;
+  onPromoteLead?: (lead: Lead) => void;
+  onArchiveLead?: (lead: Lead) => void;
   promotingLeadId?: string | null;
+  archivingLeadId?: string | null;
+  canArchive?: boolean;
 }
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
@@ -23,9 +26,15 @@ export const PipelineBoard = ({
   onLeadMove,
   onLeadClick,
   onPromoteLead,
+  onArchiveLead,
   promotingLeadId,
+  archivingLeadId,
+  canArchive,
 }: PipelineBoardProps) => {
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { pressDelay: 150, activationConstraint: { tolerance: 5 } }),
+  );
   const [activeLeadId, setActiveLeadId] = useState<string | null>(null);
 
   if (!loading && columns.every((column) => column.leads.length === 0)) {
@@ -95,7 +104,10 @@ export const PipelineBoard = ({
                 activeLeadId={activeLeadId}
                 onLeadClick={onLeadClick}
                 onPromoteLead={onPromoteLead}
+                onArchiveLead={onArchiveLead}
                 promotingLeadId={promotingLeadId ?? null}
+                archivingLeadId={archivingLeadId ?? null}
+                canArchive={canArchive}
               />
             )}
           </Col>

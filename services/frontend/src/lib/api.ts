@@ -44,6 +44,12 @@ import type {
   PostJournalEventPayload,
   GetJournalParams,
   GetRecommendationsParams,
+  PromotionRequest,
+  PromotionResponse,
+  ArchiveRequest,
+  ArchiveResponse,
+  PermissionFlags,
+  MembershipResponse,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -54,6 +60,14 @@ const httpClient: AxiosInstance = axios.create({
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
 });
+
+export const setApiUserRole = (role: string | null | undefined) => {
+  if (role) {
+    httpClient.defaults.headers.common['X-Role'] = role.toUpperCase();
+    return;
+  }
+  delete httpClient.defaults.headers.common['X-Role'];
+};
 
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -319,6 +333,26 @@ export const Api = {
           data: payload,
         }),
     ),
+  promoteToPull: (payload: PromotionRequest) =>
+    call<PromotionResponse>(
+      () => mockApi.promoteToPull(payload),
+      () =>
+        request<PromotionResponse, PromotionRequest>({
+          method: 'post',
+          url: '/crm/pipeline/promote',
+          data: payload,
+        }),
+    ),
+  archiveLead: (payload: ArchiveRequest) =>
+    call<ArchiveResponse>(
+      () => mockApi.archiveLead(payload),
+      () =>
+        request<ArchiveResponse, ArchiveRequest>({
+          method: 'post',
+          url: '/crm/pipeline/archive',
+          data: payload,
+        }),
+    ),
   getOrders: () =>
     call<Order[]>(
       () => mockApi.getOrders(),
@@ -470,6 +504,21 @@ export const Api = {
             query: params.query,
             filters: params.filters ? serializeAnalyticsParams(params.filters) : undefined,
           },
+        }),
+    ),
+  getMyPermissions: () =>
+    call<PermissionFlags>(
+      () => mockApi.getMyPermissions(),
+      () => request<PermissionFlags>({ method: 'get', url: '/crm/permissions/me' }),
+    ),
+  getMembership: (contactId: string) =>
+    call<MembershipResponse>(
+      () => mockApi.getMembership(contactId),
+      () =>
+        request<MembershipResponse>({
+          method: 'get',
+          url: '/crm/pipeline/membership',
+          params: { contactId },
         }),
     ),
 };

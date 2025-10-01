@@ -1,9 +1,10 @@
-import { Col, Empty, Progress, Row, Select, Space, Tag, Typography, Card } from 'antd';
+import { Button, Col, Empty, Progress, Row, Select, Space, Tag, Typography, Card } from 'antd';
 import type {
   PullPipelineColumn,
   PullPipelineMetricsSnapshot,
   PullPipelineStatus,
   PullPipelineSummary,
+  PullPipelineItem,
 } from '../types';
 
 const statusLabel: Record<PullPipelineStatus, string> = {
@@ -27,6 +28,9 @@ interface PullPipelineBoardProps {
   loading?: boolean;
   onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
   onItemClick?: (itemId: string) => void;
+  onArchiveItem?: (item: PullPipelineItem) => void;
+  canArchive?: boolean;
+  archivingItemId?: string | null;
 }
 
 const formatCurrency = (value?: number) =>
@@ -48,10 +52,16 @@ const PullPipelineCard = ({
   column,
   onStageChange,
   onItemClick,
+  onArchiveItem,
+  canArchive,
+  archivingItemId,
 }: {
   column: PullPipelineColumn;
   onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
   onItemClick?: (itemId: string) => void;
+  onArchiveItem?: (item: PullPipelineItem) => void;
+  canArchive?: boolean;
+  archivingItemId?: string | null;
 }) => (
   <Card
     title={
@@ -100,6 +110,20 @@ const PullPipelineCard = ({
                   options={Object.entries(statusLabel).map(([value, label]) => ({ value, label }))}
                 />
               ) : null}
+              {canArchive && (item.status === 'EVASO' || item.status === 'NON_EVASO') ? (
+                <Button
+                  size="small"
+                  danger
+                  ghost
+                  loading={archivingItemId === item.id}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onArchiveItem?.(item);
+                  }}
+                >
+                  Archivia
+                </Button>
+              ) : null}
             </Space>
           </Card>
         ))
@@ -115,6 +139,9 @@ export const PullPipelineBoard = ({
   loading,
   onStageChange,
   onItemClick,
+  onArchiveItem,
+  canArchive,
+  archivingItemId,
 }: PullPipelineBoardProps) => {
   if (loading) {
     return <Typography.Text>Caricamento pipeline clienti attivi…</Typography.Text>;
@@ -149,7 +176,14 @@ export const PullPipelineBoard = ({
       <Row gutter={[16, 16]}>
         {columns.map((column) => (
           <Col key={column.status} xs={24} sm={12} lg={6}>
-            <PullPipelineCard column={column} onStageChange={onStageChange} onItemClick={onItemClick} />
+            <PullPipelineCard
+              column={column}
+              onStageChange={onStageChange}
+              onItemClick={onItemClick}
+              onArchiveItem={onArchiveItem}
+              canArchive={canArchive}
+              archivingItemId={archivingItemId}
+            />
           </Col>
         ))}
       </Row>
