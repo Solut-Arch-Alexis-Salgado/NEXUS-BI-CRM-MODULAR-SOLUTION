@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
@@ -198,36 +199,27 @@ class PromoteLeadPayload(BaseModel):
     targetStatus: Optional[PullPipelineStatus] = None
 
 
-class JournalActor(BaseModel):
-    id: str
-    name: str
-
-
-class JournalEntryPayload(BaseModel):
-    pipeline: PipelineType
-    entityId: str
-    entityType: Literal["LEAD", "PULL_ITEM"]
-    stageFrom: Optional[str] = None
-    stageTo: str
-
-
 class JournalEntry(BaseModel):
     id: str
-    accountId: str
-    at: str
-    actor: JournalActor
-    eventType: Literal["PIPELINE_STAGE_CHANGE", "NOTE", "INTERACTION"]
+    contactId: str
     pipeline: Optional[PipelineType] = None
-    payload: Optional[JournalEntryPayload | dict[str, Any]] = None
-    notes: Optional[str] = None
+    kind: Literal["STAGE_CHANGE", "NOTE", "ORDER"]
+    performedAt: str
+    actor: str
+    fromStage: Optional[str] = None
+    toStage: Optional[str] = None
+    note: Optional[str] = None
 
 
 class JournalCreatePayload(BaseModel):
-    accountId: str
-    eventType: Literal["PIPELINE_STAGE_CHANGE", "NOTE", "INTERACTION"]
+    contactId: str
     pipeline: Optional[PipelineType] = None
-    payload: Optional[JournalEntryPayload | dict[str, Any]] = None
-    notes: Optional[str] = None
+    kind: Literal["STAGE_CHANGE", "NOTE", "ORDER"]
+    performedAt: Optional[str] = None
+    actor: str
+    fromStage: Optional[str] = None
+    toStage: Optional[str] = None
+    note: Optional[str] = None
 
 
 class OrderItem(BaseModel):
@@ -765,31 +757,46 @@ def promote_lead(payload: PromoteLeadPayload):
 
 
 @router.get("/journal", response_model=list[JournalEntry])
-def list_journal(accountId: Optional[str] = Query(default=None)):
-    if accountId:
-        return [entry for entry in _journal_entries if entry.accountId == accountId]
-    return list(_journal_entries)
+def list_journal(
+    contactId: Optional[str] = Query(default=None),
+    pipeline: Optional[PipelineType] = Query(default=None),
+):
+    def _performed_at(entry: JournalEntry) -> datetime:
+        raw = entry.performedAt
+        return datetime.fromisoformat(raw.replace('Z', '+00:00'))
+
+    entries = sorted(
+        _journal_entries,
+        key=_performed_at,
+        reverse=True,
+    )
+    if contactId:
+        entries = [entry for entry in entries if entry.contactId == contactId]
+    if pipeline:
+        entries = [entry for entry in entries if entry.pipeline == pipeline]
+    return entries
 
 
 @router.post("/journal", response_model=JournalEntry, status_code=status.HTTP_201_CREATED)
 def create_journal(payload: JournalCreatePayload):
     now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
-    raw_payload = payload.payload
-    if isinstance(raw_payload, BaseModel):
-        body_payload = raw_payload.model_dump()
-    else:
-        body_payload = raw_payload or {}
+    performed_at = payload.performedAt or now
     entry = JournalEntry(
         id=f"jr_{uuid4().hex[:6]}",
-        accountId=payload.accountId,
-        at=now,
-        actor=JournalActor(id="system", name="Automazione CRM"),
-        eventType=payload.eventType,
-        pipeline=payload.pipeline or body_payload.get("pipeline"),
-        payload=body_payload if body_payload else None,
-        notes=payload.notes,
+        contactId=payload.contactId,
+        pipeline=payload.pipeline,
+        kind=payload.kind,
+        performedAt=performed_at,
+        actor=payload.actor,
+        fromStage=payload.fromStage,
+        toStage=payload.toStage,
+        note=payload.note,
     )
     _journal_entries.insert(0, entry)
+    _journal_entries.sort(
+        key=lambda item: datetime.fromisoformat(item.performedAt.replace('Z', '+00:00')),
+        reverse=True,
+    )
     return entry
 
 

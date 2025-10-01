@@ -11,6 +11,7 @@ import {
   type PullPipelineSummary,
 } from '../types';
 import type { UpdatePullPipelineStagePayload } from '../lib/api-types';
+import { useAuth } from '../context/AuthContext';
 
 interface UsePullPipelineBoardResult {
   itemsQuery: UseQueryResult<PullPipelineItem[], unknown>;
@@ -32,6 +33,8 @@ interface UsePullPipelineBoardResult {
 
 export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const actorName = user ? `${user.firstName} ${user.lastName}` : 'Operatore CRM';
   const itemsQuery = useQuery<PullPipelineItem[]>({
     queryKey: ['pipeline', 'items', 'PULL'],
     queryFn: () => Api.getPullPipelineItems(),
@@ -57,17 +60,14 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
       );
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
-      void Api.postJournal({
-        accountId: updated.contactId,
-        eventType: 'PIPELINE_STAGE_CHANGE',
+      void Api.postJournalEvent({
+        contactId: updated.contactId,
         pipeline: 'PULL',
-        payload: {
-          pipeline: 'PULL',
-          entityId: updated.id,
-          entityType: 'PULL_ITEM',
-          stageFrom: variables?.previousStatus,
-          stageTo: variables?.status ?? updated.status,
-        },
+        kind: 'STAGE_CHANGE',
+        performedAt: new Date().toISOString(),
+        actor: actorName,
+        fromStage: variables?.previousStatus,
+        toStage: variables?.status ?? updated.status,
       }).catch(() => undefined);
     },
   });

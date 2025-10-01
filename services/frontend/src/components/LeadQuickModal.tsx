@@ -1,28 +1,19 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Descriptions,
-  Empty,
-  List,
-  Modal,
-  Space,
-  Spin,
-  Tabs,
-  Tag,
-  Timeline,
-  Typography,
-} from 'antd';
-import type { TabsProps, TimelineProps } from 'antd';
-import { Api } from '../lib';
+import { Descriptions, Empty, List, Modal, Space, Spin, Tabs, Tag, Typography } from 'antd';
+import type { TabsProps } from 'antd';
+import { Api, formatDateIt, formatEuro, formatTimeIt } from '../lib';
 import type {
   Contact,
   JournalEntry,
-  JournalStageChangePayload,
   Lead,
   PipelineType,
   PullPipelineItem,
   Recommendation,
 } from '../types';
+import TimelineItem from './timeline/TimelineItem';
+import { stageCodeToLabel } from '../lib/labels';
+import '../styles/timeline.css';
 
 export type QuickViewTarget =
   | { type: 'lead'; entity: Lead }
@@ -35,11 +26,24 @@ interface LeadQuickModalProps {
   onClose: () => void;
 }
 
-const formatCurrency = (value?: number) =>
-  value === undefined ? '—' : `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
+const formatDateLabel = (value?: string | null) => {
+  if (!value) {
+    return '—';
+  }
+  return formatDateIt(value);
+};
 
-const formatDateTime = (value?: string) =>
-  value ? new Date(value).toLocaleString('it-IT') : '—';
+const formatDateTimeLabel = (value?: string | null) => {
+  if (!value) {
+    return '—';
+  }
+  const date = formatDateIt(value);
+  const time = formatTimeIt(value);
+  if (date === '—') {
+    return '—';
+  }
+  return time === '—' ? date : `${date} ${time}`;
+};
 
 const getModalTitle = (target: QuickViewTarget | null) => {
   if (!target) {
@@ -54,34 +58,6 @@ const getModalTitle = (target: QuickViewTarget | null) => {
   const contact = target.entity;
   return `${contact.firstName} ${contact.lastName}`.trim() || contact.email || contact.id;
 };
-
-type TimelineItems = NonNullable<TimelineProps['items']>;
-
-const mapJournalToTimeline = (entries: JournalEntry[]): TimelineItems =>
-  entries.map((entry) => {
-    const color = entry.eventType === 'PIPELINE_STAGE_CHANGE' ? 'blue' : entry.eventType === 'NOTE' ? 'purple' : 'gray';
-    const stagePayload: JournalStageChangePayload | undefined =
-      entry.eventType === 'PIPELINE_STAGE_CHANGE' && entry.payload && 'stageTo' in entry.payload
-        ? (entry.payload as JournalStageChangePayload)
-        : undefined;
-    const header = stagePayload
-      ? `Cambio stage: ${stagePayload.stageFrom ?? '—'} → ${stagePayload.stageTo}`
-      : entry.eventType === 'INTERACTION'
-        ? 'Interazione registrata'
-        : 'Nota timeline';
-    return {
-      key: entry.id,
-      color,
-      label: formatDateTime(entry.at),
-      children: (
-        <Space direction="vertical" size={4} style={{ width: '100%' }}>
-          <Typography.Text strong>{header}</Typography.Text>
-          <Typography.Text type="secondary">{entry.actor.name}</Typography.Text>
-          {entry.notes ? <Typography.Paragraph style={{ marginBottom: 0 }}>{entry.notes}</Typography.Paragraph> : null}
-        </Space>
-      ),
-    };
-  });
 
 const RecommendationList = ({ items }: { items: Recommendation[] }) => {
   if (!items.length) {
@@ -123,11 +99,14 @@ const buildInfoItems = (target: QuickViewTarget | null) => {
     const lead = target.entity;
     return [
       { label: 'Pipeline', children: <Tag color="geekblue">PUSH</Tag> },
-      { label: 'Stage', children: <Tag>{lead.status}</Tag> },
-      { label: 'Valore', children: formatCurrency(lead.value ?? lead.valueSummary?.amount) },
+      { label: 'Stage', children: <Tag>{stageCodeToLabel(lead.status)}</Tag> },
+      {
+        label: 'Valore',
+        children: formatEuro(lead.value ?? lead.valueSummary?.amount ?? null),
+      },
       { label: 'Probabilità', children: lead.probability ? `${Math.round(lead.probability * 100)}%` : '—' },
-      { label: 'Creato il', children: formatDateTime(lead.createdAt) },
-      { label: 'Aggiornato il', children: formatDateTime(lead.updatedAt) },
+      { label: 'Creato il', children: formatDateTimeLabel(lead.createdAt) },
+      { label: 'Aggiornato il', children: formatDateTimeLabel(lead.updatedAt) },
       { label: 'Note', children: lead.notes ?? '—' },
     ];
   }
@@ -135,11 +114,11 @@ const buildInfoItems = (target: QuickViewTarget | null) => {
     const item = target.entity;
     return [
       { label: 'Pipeline', children: <Tag color="green">PULL</Tag> },
-      { label: 'Stato', children: <Tag color="blue">{item.status}</Tag> },
-      { label: 'Valore atteso', children: formatCurrency(item.expectedValue) },
-      { label: 'Ultimo ordine', children: formatDateTime(item.lastOrderDate) },
-      { label: 'Creato il', children: formatDateTime(item.createdAt) },
-      { label: 'Aggiornato il', children: formatDateTime(item.updatedAt) },
+      { label: 'Stato', children: <Tag color="blue">{stageCodeToLabel(item.status)}</Tag> },
+      { label: 'Valore atteso', children: formatEuro(item.expectedValue ?? null) },
+      { label: 'Ultimo ordine', children: formatDateLabel(item.lastOrderDate) },
+      { label: 'Creato il', children: formatDateTimeLabel(item.createdAt) },
+      { label: 'Aggiornato il', children: formatDateTimeLabel(item.updatedAt) },
       { label: 'Note', children: item.notes ?? '—' },
     ];
   }
@@ -148,8 +127,8 @@ const buildInfoItems = (target: QuickViewTarget | null) => {
     { label: 'Territorio', children: <Tag color="purple">{contact.territory}</Tag> },
     { label: 'Email', children: contact.email ?? '—' },
     { label: 'Telefono', children: contact.phone ?? '—' },
-    { label: 'Ultimo ordine', children: formatDateTime(contact.lastOrderDate) },
-    { label: 'Valore vita', children: formatCurrency(contact.lifetimeValue) },
+    { label: 'Ultimo ordine', children: formatDateLabel(contact.lastOrderDate) },
+    { label: 'Valore vita', children: formatEuro(contact.lifetimeValue ?? null) },
     {
       label: 'Tag',
       children: contact.tags?.length ? (
@@ -166,7 +145,7 @@ const buildInfoItems = (target: QuickViewTarget | null) => {
 };
 
 export const LeadQuickModal = ({ open, target, onClose }: LeadQuickModalProps) => {
-  const accountId = target
+  const contactId = target
     ? target.type === 'contact'
       ? target.entity.id
       : target.entity.contactId
@@ -180,19 +159,26 @@ export const LeadQuickModal = ({ open, target, onClose }: LeadQuickModalProps) =
     : undefined;
 
   const journalQuery = useQuery({
-    queryKey: ['journal', accountId, pipeline],
-    queryFn: () => Api.getJournal({ accountId: accountId!, pipeline }),
-    enabled: open && !!accountId,
+    queryKey: ['journal', contactId, pipeline],
+    queryFn: () => Api.getJournal({ contactId: contactId!, pipeline }),
+    enabled: open && !!contactId,
   });
 
   const recommendationsQuery = useQuery({
-    queryKey: ['recommendations', accountId, pipeline],
-    queryFn: () => Api.getRecommendations({ accountId: accountId!, pipeline }),
-    enabled: open && !!accountId,
+    queryKey: ['recommendations', contactId, pipeline],
+    queryFn: () => Api.getRecommendations({ accountId: contactId!, pipeline }),
+    enabled: open && !!contactId,
   });
 
   const infoItems = useMemo(() => buildInfoItems(target), [target]);
-  const timelineItems = useMemo<TimelineItems>(() => mapJournalToTimeline(journalQuery.data ?? []), [journalQuery.data]);
+  const timelineEvents = useMemo<JournalEntry[]>(() => {
+    if (!journalQuery.data?.length) {
+      return [];
+    }
+    return [...journalQuery.data].sort(
+      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
+    );
+  }, [journalQuery.data]);
 
   const tabs: TabsProps['items'] = [
     {
@@ -209,8 +195,12 @@ export const LeadQuickModal = ({ open, target, onClose }: LeadQuickModalProps) =
         <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}>
           <Spin />
         </div>
-      ) : timelineItems.length ? (
-        <Timeline items={timelineItems} />
+      ) : timelineEvents.length ? (
+        <div className="timeline-list">
+          {timelineEvents.map((event) => (
+            <TimelineItem key={event.id} event={event} />
+          ))}
+        </div>
       ) : (
         <Empty description="Nessun evento registrato" />
       ),
