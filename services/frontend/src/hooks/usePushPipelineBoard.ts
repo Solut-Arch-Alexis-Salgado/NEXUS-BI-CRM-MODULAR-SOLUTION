@@ -58,7 +58,7 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
       );
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
-      void Api.createJournalEntry({
+      void Api.postJournal({
         accountId: updatedLead.contactId,
         eventType: 'PIPELINE_STAGE_CHANGE',
         pipeline: 'PUSH',

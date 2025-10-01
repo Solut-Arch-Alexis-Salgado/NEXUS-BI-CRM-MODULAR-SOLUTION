@@ -15,6 +15,7 @@ import {
   mockPivotResult,
   mockSnapshots,
   mockTerritoryPerformance,
+  mockRecommendations,
 } from './data';
 import type {
   AccountSnapshot,
@@ -35,13 +36,14 @@ import type {
   RfmMixSegment,
   SeasonalityEntry,
   TrendPoint,
+  Recommendation,
 } from '../../types';
 import type {
   AnalyticsFilterParams,
   ContactFilters,
   CreateLeadPayload,
   CreatePipelineEntryPayload,
-  CreateJournalEntryPayload,
+  PostJournalPayload,
   GetPivotParams,
   GetKpisParams,
   LeadPatchPayload,
@@ -49,6 +51,8 @@ import type {
   OrderCreatePayload,
   UpdatePullPipelineStagePayload,
   PaginatedContacts,
+  GetJournalParams,
+  GetRecommendationsParams,
 } from '../api-types';
 import type { PivotResult } from '../../types';
 
@@ -576,13 +580,21 @@ export const mockApi = {
   async getRfmMix() {
     return [...mockRfmMix] as RfmMixSegment[];
   },
-  async getJournalEntries(accountId?: string) {
-    if (!accountId) {
-      return [...journalStore];
+  async getJournal(params: GetJournalParams = {}): Promise<JournalEntry[]> {
+    const { accountId, pipeline, limit } = params;
+    let entries = [...journalStore];
+    if (accountId) {
+      entries = entries.filter((entry) => entry.accountId === accountId);
     }
-    return journalStore.filter((entry) => entry.accountId === accountId);
+    if (pipeline) {
+      entries = entries.filter((entry) => entry.pipeline === pipeline);
+    }
+    if (typeof limit === 'number') {
+      entries = entries.slice(0, limit);
+    }
+    return entries;
   },
-  async createJournalEntry(payload: CreateJournalEntryPayload): Promise<JournalEntry> {
+  async postJournal(payload: PostJournalPayload): Promise<JournalEntry> {
     const now = new Date().toISOString();
     const rawPipeline =
       payload.pipeline ??
@@ -603,6 +615,24 @@ export const mockApi = {
     };
     journalStore.unshift(entry);
     return entry;
+  },
+  async getRecommendations(params: GetRecommendationsParams = {}): Promise<Recommendation[]> {
+    const { accountId, pipeline, territory, limit } = params;
+    let recommendations = [...mockRecommendations];
+    if (accountId) {
+      recommendations = recommendations.filter((item) => item.accountId === accountId);
+    }
+    if (pipeline) {
+      recommendations = recommendations.filter((item) => item.pipeline === pipeline);
+    }
+    if (territory && territory !== 'ALL') {
+      // mock data does not include territory, keep all entries
+      recommendations = recommendations.map((item) => ({ ...item }));
+    }
+    if (typeof limit === 'number') {
+      recommendations = recommendations.slice(0, limit);
+    }
+    return recommendations;
   },
   async getPivot(params: GetPivotParams): Promise<PivotResult> {
     return {

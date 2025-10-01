@@ -25,6 +25,7 @@ import type {
   RfmMixSegment,
   CohortRetentionRow,
   JournalEntry,
+  Recommendation,
 } from '../types';
 import type {
   AnalyticsFilterParams,
@@ -39,7 +40,9 @@ import type {
   PaginatedContacts,
   PromoteLeadPayload,
   UpdatePullPipelineStagePayload,
-  CreateJournalEntryPayload,
+  PostJournalPayload,
+  GetJournalParams,
+  GetRecommendationsParams,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -120,6 +123,37 @@ const serializeAnalyticsParams = (params?: AnalyticsFilterParams): QueryRecord =
     result[key] = value as string | number | boolean;
   });
   return result;
+};
+
+const serializeJournalParams = (params: GetJournalParams): QueryRecord => {
+  const query: QueryRecord = {};
+  if (params.accountId) {
+    query.accountId = params.accountId;
+  }
+  if (params.pipeline) {
+    query.pipeline = params.pipeline;
+  }
+  if (typeof params.limit === 'number') {
+    query.limit = params.limit;
+  }
+  return query;
+};
+
+const serializeRecommendationsParams = (params: GetRecommendationsParams): QueryRecord => {
+  const query: QueryRecord = {};
+  if (params.accountId) {
+    query.accountId = params.accountId;
+  }
+  if (params.pipeline) {
+    query.pipeline = params.pipeline;
+  }
+  if (params.territory && params.territory !== 'ALL') {
+    query.territory = params.territory;
+  }
+  if (typeof params.limit === 'number') {
+    query.limit = params.limit;
+  }
+  return query;
 };
 
 const serializeKpiParams = (params?: GetKpisParams): WithMetricKeys => {
@@ -394,24 +428,34 @@ export const Api = {
           url: '/analytics/mix-rfm',
         }),
     ),
-  getJournalEntries: (accountId?: string) =>
+  getJournal: (params: GetJournalParams = {}) =>
     call<JournalEntry[]>(
-      () => mockApi.getJournalEntries(accountId),
+      () => mockApi.getJournal(params),
       () =>
         request<JournalEntry[]>({
           method: 'get',
           url: '/crm/journal',
-          params: accountId ? { accountId } : undefined,
+          params: Object.keys(params).length ? serializeJournalParams(params) : undefined,
         }),
     ),
-  createJournalEntry: (payload: CreateJournalEntryPayload) =>
+  postJournal: (payload: PostJournalPayload) =>
     call<JournalEntry>(
-      () => mockApi.createJournalEntry(payload),
+      () => mockApi.postJournal(payload),
       () =>
-        request<JournalEntry, CreateJournalEntryPayload>({
+        request<JournalEntry, PostJournalPayload>({
           method: 'post',
           url: '/crm/journal',
           data: payload,
+        }),
+    ),
+  getRecommendations: (params: GetRecommendationsParams = {}) =>
+    call<Recommendation[]>(
+      () => mockApi.getRecommendations(params),
+      () =>
+        request<Recommendation[]>({
+          method: 'get',
+          url: '/analytics/recommendations',
+          params: Object.keys(params).length ? serializeRecommendationsParams(params) : undefined,
         }),
     ),
   getPivot: (params: GetPivotParams) =>

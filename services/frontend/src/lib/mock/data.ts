@@ -15,6 +15,7 @@ import type {
   PullPipelineStatus,
   PullPipelineSummary,
   JournalEntry,
+  Recommendation,
   RfmMixSegment,
   SeasonalityEntry,
   TerritoryPerformance,
@@ -142,6 +143,42 @@ export const mockJournalEntries: JournalEntry[] = [
       stageTo: 'IN_LAVORAZIONE',
     },
     notes: 'Ordine preso in carico dal team logistica.',
+  },
+];
+
+export const mockRecommendations: Recommendation[] = [
+  {
+    id: 'rec_001',
+    accountId: 'ct_001',
+    title: 'Programma un follow-up con il buyer',
+    description: 'Il lead non interagisce da 10 giorni: proponi una chiamata di verifica sulle condizioni.',
+    type: 'ACTION',
+    confidence: 0.82,
+    tags: ['follow-up', 'engagement'],
+    pipeline: 'PUSH',
+    createdAt: '2025-09-20T08:30:00Z',
+  },
+  {
+    id: 'rec_002',
+    accountId: 'ct_002',
+    title: 'Suggerisci upsell kit degustazione',
+    description: 'Storico ordini indica interesse per gusti premium: proponi il nuovo kit degustazione autunnale.',
+    type: 'PRODUCT',
+    confidence: 0.74,
+    tags: ['upsell', 'premium'],
+    pipeline: 'PULL',
+    createdAt: '2025-09-22T10:10:00Z',
+  },
+  {
+    id: 'rec_003',
+    accountId: 'ct_004',
+    title: 'Offri spedizione express gratuita',
+    description: 'Cliente in fase di evasione: offri upgrade spedizione per aumentare la soddisfazione.',
+    type: 'ACTION',
+    confidence: 0.67,
+    tags: ['retention'],
+    pipeline: 'PULL',
+    createdAt: '2025-09-23T14:45:00Z',
   },
 ];
 

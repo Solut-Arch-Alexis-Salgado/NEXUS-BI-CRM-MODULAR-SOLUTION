@@ -22,6 +22,7 @@ import { useNavigate } from 'react-router-dom';
 import { useContacts } from '../hooks';
 import type { Contact, Lead, PipelineType, PullPipelineItem, Territory } from '../types';
 import { Api } from '../lib';
+import { LeadQuickModal, type QuickViewTarget } from '../components';
 import type { ContactFilters, PaginatedContacts } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { useAuth } from '../context/AuthContext';
@@ -45,6 +46,7 @@ const ContactsPage = () => {
   const [pipelineModal, setPipelineModal] = useState<{ open: boolean; contact: Contact | null }>(
     { open: false, contact: null },
   );
+  const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
   const [form] = Form.useForm<CreateContactForm>();
   const [filtersForm] = Form.useForm<ContactFilters>();
   const [pipelineForm] = Form.useForm<{ pipeline: PipelineType }>();
@@ -168,6 +170,14 @@ const ContactsPage = () => {
     pipelineForm.resetFields();
   };
 
+  const openTimelineModal = (contact: Contact) => {
+    setQuickView({ type: 'contact', entity: contact });
+  };
+
+  const closeTimelineModal = () => {
+    setQuickView(null);
+  };
+
   const handlePipelineSubmit = async () => {
     const values = await pipelineForm.validateFields();
     if (!pipelineModal.contact) {
@@ -272,13 +282,18 @@ const ContactsPage = () => {
         title: 'Azioni',
         key: 'actions',
         render: (_, contact) => (
-          <Button type="link" onClick={() => openPipelineDialog(contact)}>
-            Aggiungi a Pipeline
-          </Button>
+          <Space>
+            <Button type="link" onClick={() => openPipelineDialog(contact)}>
+              Aggiungi a Pipeline (PUSH/PULL)
+            </Button>
+            <Button type="link" onClick={() => openTimelineModal(contact)}>
+              Vedi Timeline
+            </Button>
+          </Space>
         ),
       },
     ],
-    [navigate, openPipelineDialog],
+    [navigate, openPipelineDialog, openTimelineModal],
   );
 
   const handleFiltersChange = (_: unknown, allValues: ContactFilters) => {
@@ -469,16 +484,28 @@ const ContactsPage = () => {
                           ? new Date(contact.lastOrderDate).toLocaleDateString('it-IT')
                           : '—'}
                       </Typography.Text>
-                      <Button
-                        type="primary"
-                        size="small"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          openPipelineDialog(contact);
-                        }}
-                      >
-                        Aggiungi a Pipeline
-                      </Button>
+                      <Space>
+                        <Button
+                          type="default"
+                          size="small"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openTimelineModal(contact);
+                          }}
+                        >
+                          Vedi Timeline
+                        </Button>
+                        <Button
+                          type="primary"
+                          size="small"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openPipelineDialog(contact);
+                          }}
+                        >
+                          Aggiungi a Pipeline (PUSH/PULL)
+                        </Button>
+                      </Space>
                     </Space>
                   </Space>
                 </Card>
@@ -524,6 +551,8 @@ const ContactsPage = () => {
           </Form.Item>
         </Form>
       </Modal>
+
+      <LeadQuickModal open={!!quickView} target={quickView} onClose={closeTimelineModal} />
 
       <Modal
         title="Nuovo contatto"

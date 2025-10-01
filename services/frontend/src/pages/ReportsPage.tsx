@@ -176,27 +176,24 @@ const ReportsPage = () => {
       </Row>
 
       <Row gutter={[24, 24]}>
-        <Col xs={24} xl={12}>
+        <Col span={24}>
           <SeasonalityPanel
             data={seasonalityData}
             loading={seasonalityQuery.isLoading}
             territory={territory}
           />
         </Col>
-        <Col xs={24} xl={12}>
+      </Row>
+
+      <Row gutter={[24, 24]}>
+        <Col xs={24} xl={14}>
           <BarByCategory
             data={categoryData}
             loading={mixQuery.isLoading}
             territory={territory}
           />
         </Col>
-      </Row>
-
-      <Row gutter={[24, 24]}>
-        <Col xs={24} lg={8}>
-          <PieMixRfm data={rfmMixData} loading={rfmMixQuery.isLoading} />
-        </Col>
-        <Col xs={24} lg={8}>
+        <Col xs={24} xl={10}>
           <Card title="Top clienti" loading={topCustomersQuery.isLoading}>
             <Table
               size="small"
@@ -207,7 +204,13 @@ const ReportsPage = () => {
             />
           </Card>
         </Col>
-        <Col xs={24} lg={8}>
+      </Row>
+
+      <Row gutter={[24, 24]}>
+        <Col xs={24} lg={10}>
+          <PieMixRfm data={rfmMixData} loading={rfmMixQuery.isLoading} />
+        </Col>
+        <Col xs={24} lg={14}>
           <Card title="Top prodotti" loading={topProductsQuery.isLoading}>
             <Table
               size="small"
@@ -221,7 +224,7 @@ const ReportsPage = () => {
       </Row>
 
       <Row gutter={[24, 24]}>
-        <Col xs={24} xl={16}>
+        <Col span={24}>
           <CohortPanel data={cohortData} loading={cohortQuery.isLoading} />
         </Col>
       </Row>

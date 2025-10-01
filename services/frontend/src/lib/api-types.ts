@@ -132,3 +132,18 @@ export interface CreateJournalEntryPayload {
   payload?: JournalPayload;
   notes?: string;
 }
+
+export type PostJournalPayload = CreateJournalEntryPayload;
+
+export interface GetJournalParams {
+  accountId?: string;
+  pipeline?: PipelineType;
+  limit?: number;
+}
+
+export interface GetRecommendationsParams {
+  accountId?: string;
+  pipeline?: PipelineType;
+  territory?: TerritoryFilter;
+  limit?: number;
+}

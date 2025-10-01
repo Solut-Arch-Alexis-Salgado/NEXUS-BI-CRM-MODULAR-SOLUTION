@@ -327,3 +327,17 @@ export interface JournalEntry {
   payload?: JournalPayload;
   notes?: string;
 }
+
+export type RecommendationType = 'PRODUCT' | 'ACTION' | 'INSIGHT';
+
+export interface Recommendation {
+  id: string;
+  title: string;
+  description?: string;
+  type: RecommendationType;
+  confidence?: number;
+  tags?: string[];
+  createdAt?: string;
+  pipeline?: PipelineType;
+  accountId?: string;
+}
