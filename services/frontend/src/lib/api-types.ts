@@ -7,6 +7,8 @@ import type {
   PullPipelineStatus,
   Territory,
   TerritoryFilter,
+  JournalEventType,
+  JournalPayload,
 } from '../types';
 
 export type QueryParamValue = string | number | boolean | undefined;
@@ -121,4 +123,12 @@ export interface UpdatePullPipelineStagePayload {
 export interface PromoteLeadPayload {
   leadId: string;
   targetStatus?: PullPipelineStatus;
+}
+
+export interface CreateJournalEntryPayload {
+  accountId: string;
+  eventType: JournalEventType;
+  pipeline?: PipelineType;
+  payload?: JournalPayload;
+  notes?: string;
 }

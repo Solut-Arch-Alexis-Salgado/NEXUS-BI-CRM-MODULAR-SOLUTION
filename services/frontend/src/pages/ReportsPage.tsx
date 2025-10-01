@@ -1,16 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Card,
-  Col,
-  DatePicker,
-  Row,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from 'antd';
+import { Card, Col, DatePicker, Row, Select, Space, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
 import { Api } from '../lib';
@@ -20,12 +10,17 @@ import type {
   PullPipelineMetricsSnapshot,
   PullPipelineSummary,
   TerritoryFilter,
+  TrendPoint,
+  SeasonalityEntry,
+  CategoryMixRow,
+  CohortRetentionRow,
+  RfmMixSegment,
 } from '../types';
-
-interface TrendRow {
-  date: string;
-  revenue: number;
-}
+import TrendPanel from '../components/analytics/TrendPanel';
+import SeasonalityPanel from '../components/analytics/SeasonalityPanel';
+import BarByCategory from '../components/analytics/BarByCategory';
+import PieMixRfm from '../components/analytics/PieMixRfm';
+import CohortPanel from '../components/analytics/CohortPanel';
 
 interface TopCustomerRow {
   customerId: string;
@@ -41,61 +36,6 @@ interface TopProductRow {
   orders: number;
 }
 
-interface MixRow {
-  category: string;
-  territory: string;
-  share: number;
-}
-
-interface SeasonalityRow {
-  month: string;
-  current: number;
-  previous: number;
-}
-
-interface CohortRow {
-  cohort: string;
-  weeks: number[];
-}
-
-const SimpleLineChart = ({ data }: { data: TrendRow[] }) => {
-  if (!data.length) {
-    return <Typography.Text type="secondary">Dati insufficienti per il grafico</Typography.Text>;
-  }
-  const max = Math.max(...data.map((point) => point.revenue));
-  const min = Math.min(...data.map((point) => point.revenue));
-  const range = Math.max(max - min, 1);
-  const points = data.map((point, index) => {
-    const x = (index / Math.max(data.length - 1, 1)) * 100;
-    const normalized = (point.revenue - min) / range;
-    const y = 90 - normalized * 70;
-    return `${x},${y}`;
-  });
-  const areaPoints = `0,100 ${points.join(' ')} 100,100`;
-  return (
-    <div style={{ width: '100%', height: 220 }}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
-        <polyline
-          points={areaPoints}
-          fill="rgba(124, 58, 237, 0.1)"
-          stroke="none"
-        />
-        <polyline
-          points={points.join(' ')}
-          fill="none"
-          stroke="#7c3aed"
-          strokeWidth={2}
-          strokeLinecap="round"
-        />
-      </svg>
-      <Space style={{ justifyContent: 'space-between', width: '100%', marginTop: 8 }}>
-        <Typography.Text type="secondary">{data[0]?.date}</Typography.Text>
-        <Typography.Text type="secondary">{data[data.length - 1]?.date}</Typography.Text>
-      </Space>
-    </div>
-  );
-};
-
 const ReportsPage = () => {
   const { allowedTerritories } = useAuth();
   const [territory, setTerritory] = useState<TerritoryFilter>('ALL');
@@ -107,7 +47,7 @@ const ReportsPage = () => {
     return { territory: normalizedTerritory, range: normalizedRange };
   }, [range, territory]);
 
-  const trendQuery = useQuery({
+  const trendQuery = useQuery<TrendPoint[]>({
     queryKey: ['analytics', 'trend', analyticsParams],
     queryFn: () => Api.getTrend(analyticsParams),
   });
@@ -119,17 +59,21 @@ const ReportsPage = () => {
     queryKey: ['analytics', 'top-products', analyticsParams],
     queryFn: () => Api.getTopProducts(analyticsParams),
   });
-  const mixQuery = useQuery({
+  const mixQuery = useQuery<CategoryMixRow[]>({
     queryKey: ['analytics', 'mix', analyticsParams],
     queryFn: () => Api.getMix(analyticsParams),
   });
-  const seasonalityQuery = useQuery({
+  const seasonalityQuery = useQuery<SeasonalityEntry[]>({
     queryKey: ['analytics', 'seasonality', analyticsParams],
     queryFn: () => Api.getSeasonality(analyticsParams),
   });
-  const cohortQuery = useQuery({
+  const cohortQuery = useQuery<CohortRetentionRow[]>({
     queryKey: ['analytics', 'cohort', analyticsParams],
     queryFn: () => Api.getCohort(analyticsParams),
+  });
+  const rfmMixQuery = useQuery<RfmMixSegment[]>({
+    queryKey: ['analytics', 'mix-rfm'],
+    queryFn: () => Api.getRfmMix(),
   });
   const pushSummaryQuery = useQuery({
     queryKey: ['analytics', 'pipeline-summary', 'reports', 'PUSH'],
@@ -148,7 +92,11 @@ const ReportsPage = () => {
     allowedTerritories.map((value) => ({ value, label: value })),
   );
 
-  const trendData = (trendQuery.data as TrendRow[] | undefined) ?? [];
+  const trendData = trendQuery.data ?? [];
+  const categoryData = mixQuery.data ?? [];
+  const seasonalityData = seasonalityQuery.data ?? [];
+  const cohortData = cohortQuery.data ?? [];
+  const rfmMixData = rfmMixQuery.data ?? [];
   const pullActiveValue = (pullMetricsQuery.data ?? []).reduce((sum, row) => sum + row.totalValue, 0);
   const newClientsPush = pushSummaryQuery.data?.stageCounts['NUOVI'] ?? 0;
   const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
@@ -176,51 +124,6 @@ const ReportsPage = () => {
     { title: 'Ordini', dataIndex: 'orders', key: 'orders' },
   ];
 
-  const mixColumns: ColumnsType<MixRow> = [
-    { title: 'Categoria', dataIndex: 'category', key: 'category' },
-    { title: 'Territorio', dataIndex: 'territory', key: 'territory' },
-    {
-      title: 'Quota',
-      dataIndex: 'share',
-      key: 'share',
-      render: (value: number) => `${Math.round(value * 100)}%`,
-    },
-  ];
-
-  const seasonalityColumns: ColumnsType<SeasonalityRow> = [
-    { title: 'Mese', dataIndex: 'month', key: 'month' },
-    {
-      title: 'Anno corrente',
-      dataIndex: 'current',
-      key: 'current',
-      render: (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`,
-    },
-    {
-      title: 'Anno precedente',
-      dataIndex: 'previous',
-      key: 'previous',
-      render: (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`,
-    },
-  ];
-
-  const cohortColumns: ColumnsType<CohortRow> = [
-    { title: 'Cohort', dataIndex: 'cohort', key: 'cohort' },
-    {
-      title: 'Retenzione',
-      dataIndex: 'weeks',
-      key: 'weeks',
-      render: (values: number[]) => (
-        <Space>
-          {values.map((value, index) => (
-            <Tag key={index} color={value > 0.45 ? 'green' : value > 0.35 ? 'orange' : 'red'}>
-              W{index + 1}: {Math.round(value * 100)}%
-            </Tag>
-          ))}
-        </Space>
-      ),
-    },
-  ];
-
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
@@ -243,9 +146,7 @@ const ReportsPage = () => {
 
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={16}>
-          <Card title="Trend fatturato" loading={trendQuery.isLoading}>
-            <SimpleLineChart data={trendData} />
-          </Card>
+          <TrendPanel data={trendData} loading={trendQuery.isLoading} />
         </Col>
         <Col xs={24} lg={8}>
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
@@ -275,18 +176,27 @@ const ReportsPage = () => {
       </Row>
 
       <Row gutter={[24, 24]}>
-        <Col xs={24} lg={12}>
-          <Card title="Mix categorie" loading={mixQuery.isLoading}>
-            <Table
-              size="small"
-              pagination={false}
-              columns={mixColumns}
-              dataSource={(mixQuery.data as MixRow[] | undefined) ?? []}
-              rowKey={(row) => `${row.category}-${row.territory}`}
-            />
-          </Card>
+        <Col xs={24} xl={12}>
+          <SeasonalityPanel
+            data={seasonalityData}
+            loading={seasonalityQuery.isLoading}
+            territory={territory}
+          />
         </Col>
-        <Col xs={24} lg={12}>
+        <Col xs={24} xl={12}>
+          <BarByCategory
+            data={categoryData}
+            loading={mixQuery.isLoading}
+            territory={territory}
+          />
+        </Col>
+      </Row>
+
+      <Row gutter={[24, 24]}>
+        <Col xs={24} lg={8}>
+          <PieMixRfm data={rfmMixData} loading={rfmMixQuery.isLoading} />
+        </Col>
+        <Col xs={24} lg={8}>
           <Card title="Top clienti" loading={topCustomersQuery.isLoading}>
             <Table
               size="small"
@@ -297,7 +207,7 @@ const ReportsPage = () => {
             />
           </Card>
         </Col>
-        <Col xs={24} lg={12}>
+        <Col xs={24} lg={8}>
           <Card title="Top prodotti" loading={topProductsQuery.isLoading}>
             <Table
               size="small"
@@ -308,27 +218,11 @@ const ReportsPage = () => {
             />
           </Card>
         </Col>
-        <Col xs={24} lg={12}>
-          <Card title="Stagionalità" loading={seasonalityQuery.isLoading}>
-            <Table
-              size="small"
-              pagination={false}
-              columns={seasonalityColumns}
-              dataSource={(seasonalityQuery.data as SeasonalityRow[] | undefined) ?? []}
-              rowKey={(row) => row.month}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card title="Cohort" loading={cohortQuery.isLoading}>
-            <Table
-              size="small"
-              pagination={false}
-              columns={cohortColumns}
-              dataSource={(cohortQuery.data as CohortRow[] | undefined) ?? []}
-              rowKey={(row) => row.cohort}
-            />
-          </Card>
+      </Row>
+
+      <Row gutter={[24, 24]}>
+        <Col xs={24} xl={16}>
+          <CohortPanel data={cohortData} loading={cohortQuery.isLoading} />
         </Col>
       </Row>
     </Space>

@@ -1,8 +1,11 @@
 [
-  {"category": "Liquidi", "territory": "FRANCESCO", "share": 0.42},
-  {"category": "Dispositivi", "territory": "FRANCESCO", "share": 0.33},
-  {"category": "Accessori", "territory": "FRANCESCO", "share": 0.25},
-  {"category": "Liquidi", "territory": "JOHN", "share": 0.48},
-  {"category": "Dispositivi", "territory": "JOHN", "share": 0.31},
-  {"category": "Accessori", "territory": "JOHN", "share": 0.21}
+  {"category": "Liquidi", "territory": "FRANCESCO", "value": 18200.0, "deltaAbs": 1200.0, "deltaPct": 0.071, "share": 0.42},
+  {"category": "Dispositivi", "territory": "FRANCESCO", "value": 15200.0, "deltaAbs": 2100.0, "deltaPct": 0.161, "share": 0.35},
+  {"category": "Accessori", "territory": "FRANCESCO", "value": 9800.0, "deltaAbs": -450.0, "deltaPct": -0.044, "share": 0.23},
+  {"category": "Liquidi", "territory": "JOHN", "value": 19400.0, "deltaAbs": 900.0, "deltaPct": 0.049, "share": 0.46},
+  {"category": "Dispositivi", "territory": "JOHN", "value": 12600.0, "deltaAbs": 600.0, "deltaPct": 0.05, "share": 0.3},
+  {"category": "Accessori", "territory": "JOHN", "value": 8600.0, "deltaAbs": -200.0, "deltaPct": -0.023, "share": 0.24},
+  {"category": "Liquidi", "territory": "IVAN_CEO", "value": 20500.0, "deltaAbs": 1700.0, "deltaPct": 0.091, "share": 0.44},
+  {"category": "Dispositivi", "territory": "IVAN_CEO", "value": 14900.0, "deltaAbs": 1800.0, "deltaPct": 0.139, "share": 0.32},
+  {"category": "Accessori", "territory": "IVAN_CEO", "value": 9900.0, "deltaAbs": 350.0, "deltaPct": 0.036, "share": 0.24}
 ]

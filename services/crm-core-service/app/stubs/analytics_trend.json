@@ -1,7 +1,8 @@
 [
-  {"date": "2025-05-01", "revenue": 28000.0},
-  {"date": "2025-06-01", "revenue": 32000.0},
-  {"date": "2025-07-01", "revenue": 35000.0},
-  {"date": "2025-08-01", "revenue": 37500.0},
-  {"date": "2025-09-01", "revenue": 40210.5}
+  {"date": "2025-04-01", "revenue": 26500.0, "deltaAbs": 1500.0, "deltaPct": 0.06, "movingAvg3": 25800.0},
+  {"date": "2025-05-01", "revenue": 28000.0, "deltaAbs": 1500.0, "deltaPct": 0.057, "movingAvg3": 27200.0},
+  {"date": "2025-06-01", "revenue": 32000.0, "deltaAbs": 4000.0, "deltaPct": 0.143, "movingAvg3": 29167.0},
+  {"date": "2025-07-01", "revenue": 35000.0, "deltaAbs": 3000.0, "deltaPct": 0.094, "movingAvg3": 31667.0},
+  {"date": "2025-08-01", "revenue": 37500.0, "deltaAbs": 2500.0, "deltaPct": 0.071, "movingAvg3": 34833.0},
+  {"date": "2025-09-01", "revenue": 40210.5, "deltaAbs": 2710.5, "deltaPct": 0.072, "movingAvg3": 37570.17}
 ]
