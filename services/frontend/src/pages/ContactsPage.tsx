@@ -22,12 +22,11 @@ import { useNavigate } from 'react-router-dom';
 import { useContacts } from '../hooks';
 import type { Contact, Lead, PipelineType, PullPipelineItem, Territory } from '../types';
 import { Api } from '../lib';
+import { formatDateIt } from '../lib/format';
 import { LeadQuickModal, type QuickViewTarget } from '../components';
 import type { ContactFilters, PaginatedContacts } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { useAuth } from '../context/AuthContext';
-
-const formatDate = (value: string) => new Date(value).toLocaleDateString('it-IT');
 
 interface CreateContactForm {
   firstName: string;
@@ -278,8 +277,8 @@ const ContactsPage = () => {
         dataIndex: 'lastOrderDate',
         key: 'lastOrderDate',
         render: (value: string | undefined) => (
-          <span className="inline-block max-w-[160px] whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">
-            {value ? formatDate(value) : '—'}
+          <span className="inline-block max-w-[160px] whitespace-nowrap truncate tabular-nums">
+            {formatDateIt(value)}
           </span>
         ),
       },
@@ -485,8 +484,8 @@ const ContactsPage = () => {
                     <Space style={{ justifyContent: 'space-between', width: '100%' }}>
                       <Typography.Text type="secondary">
                         Ultimo ordine{' '}
-                        <span className="inline-block max-w-[160px] whitespace-nowrap overflow-hidden text-ellipsis tabular-nums">
-                          {contact.lastOrderDate ? formatDate(contact.lastOrderDate) : '—'}
+                        <span className="inline-block max-w-[160px] whitespace-nowrap truncate tabular-nums">
+                          {formatDateIt(contact.lastOrderDate)}
                         </span>
                       </Typography.Text>
                       <Space>

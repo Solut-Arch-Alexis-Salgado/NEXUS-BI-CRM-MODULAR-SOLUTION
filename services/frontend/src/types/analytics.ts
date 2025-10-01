@@ -120,8 +120,9 @@ export interface CategoryMixRow extends CategoryPerformanceEntry {
 }
 
 export interface RfmMixSegment {
-  name: string;
-  value: number;
+  code: string;
+  label: string;
+  pct: number;
   deltaPct: number;
 }
 

@@ -19,7 +19,7 @@ import type {
 import TrendPanel from '../components/analytics/TrendPanel';
 import SeasonalityPanel from '../components/analytics/SeasonalityPanel';
 import BarByCategory from '../components/analytics/BarByCategory';
-import PieMixRfm from '../components/analytics/PieMixRfm';
+import RfmMix from '../components/analytics/RfmMix';
 import CohortPanel from '../components/analytics/CohortPanel';
 import TrendMiniCards from '../components/analytics/TrendMiniCards';
 
@@ -211,7 +211,7 @@ const ReportsPage = () => {
 
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={10}>
-          <PieMixRfm data={rfmMixData} loading={rfmMixQuery.isLoading} />
+          <RfmMix data={rfmMixData} loading={rfmMixQuery.isLoading} />
         </Col>
         <Col xs={24} lg={14}>
           <Card title="Top prodotti" loading={topProductsQuery.isLoading}>
