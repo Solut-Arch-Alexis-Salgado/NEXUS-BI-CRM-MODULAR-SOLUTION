@@ -3,6 +3,12 @@ import {
   mockKpis,
   mockLeads,
   mockOrders,
+  mockTrendPoints,
+  mockSeasonality,
+  mockCategoryPerformance,
+  mockRfmMix,
+  mockCohortRetention,
+  mockJournalEntries,
   mockPipelineMetrics,
   mockPipelineSummary,
   mockPullPipelineItems,
@@ -12,22 +18,30 @@ import {
 } from './data';
 import type {
   AccountSnapshot,
+  CategoryMixRow,
+  CategoryPerformanceEntry,
+  CohortRetentionRow,
   Contact,
   Lead,
   LeadStatus,
   Order,
+  JournalEntry,
   PullPipelineItem,
   PullPipelineMetricsSnapshot,
   PullPipelineStatus,
   PullPipelineSummary,
   PipelineSummary,
   PipelineMetricSnapshot,
+  RfmMixSegment,
+  SeasonalityEntry,
+  TrendPoint,
 } from '../../types';
 import type {
   AnalyticsFilterParams,
   ContactFilters,
   CreateLeadPayload,
   CreatePipelineEntryPayload,
+  CreateJournalEntryPayload,
   GetPivotParams,
   GetKpisParams,
   LeadPatchPayload,
@@ -43,6 +57,7 @@ const leadsStore: Lead[] = [...mockLeads];
 const ordersStore: Order[] = [...mockOrders];
 const snapshotsStore: AccountSnapshot[] = [...mockSnapshots];
 const pullPipelineStore: PullPipelineItem[] = [...mockPullPipelineItems];
+const journalStore: JournalEntry[] = [...mockJournalEntries];
 
 const PUSH_STAGE_ORDER: LeadStatus[] = [
   'NUOVI',
@@ -525,44 +540,69 @@ export const mockApi = {
     return rows;
   },
   async getMix(params: AnalyticsFilterParams = {}) {
-    const rows = [
-      { category: 'Liquidi', territory: 'FRANCESCO', share: 0.42 },
-      { category: 'Dispositivi', territory: 'FRANCESCO', share: 0.33 },
-      { category: 'Accessori', territory: 'FRANCESCO', share: 0.25 },
-      { category: 'Liquidi', territory: 'JOHN', share: 0.48 },
-      { category: 'Dispositivi', territory: 'JOHN', share: 0.31 },
-      { category: 'Accessori', territory: 'JOHN', share: 0.21 },
-    ];
-    if (!params.territory || params.territory === 'ALL') {
-      return rows;
-    }
-    return rows.filter((row) => row.territory === params.territory);
+    const territoryFilter = params.territory && params.territory !== 'ALL' ? params.territory : undefined;
+    const base: CategoryPerformanceEntry[] = territoryFilter
+      ? mockCategoryPerformance.filter((entry) => entry.territory === territoryFilter)
+      : mockCategoryPerformance;
+
+    const totals = base.reduce<Record<string, number>>((acc, entry) => {
+      acc[entry.territory] = (acc[entry.territory] ?? 0) + entry.value;
+      acc.ALL = (acc.ALL ?? 0) + entry.value;
+      return acc;
+    }, {});
+
+    return base.map((entry) => {
+      const territoryTotal = totals[entry.territory] ?? totals.ALL ?? 0;
+      const share = territoryTotal > 0 ? entry.value / territoryTotal : 0;
+      return {
+        category: entry.category,
+        territory: entry.territory,
+        value: entry.value,
+        deltaAbs: entry.deltaAbs,
+        deltaPct: entry.deltaPct,
+        share,
+      } satisfies CategoryMixRow;
+    });
   },
   async getTrend(_params: AnalyticsFilterParams = {}) {
-    return [
-      { date: '2025-05-01', revenue: 28000 },
-      { date: '2025-06-01', revenue: 32000 },
-      { date: '2025-07-01', revenue: 35000 },
-      { date: '2025-08-01', revenue: 37500 },
-      { date: '2025-09-01', revenue: 40210.5 },
-    ];
+    return mockTrendPoints as TrendPoint[];
   },
   async getSeasonality(_params: AnalyticsFilterParams = {}) {
-    return [
-      { month: '2025-01', current: 21000, previous: 19000 },
-      { month: '2025-02', current: 19800, previous: 20000 },
-      { month: '2025-03', current: 24000, previous: 21500 },
-      { month: '2025-04', current: 26000, previous: 22500 },
-      { month: '2025-05', current: 28000, previous: 23500 },
-      { month: '2025-06', current: 32000, previous: 24000 },
-    ];
+    return mockSeasonality as SeasonalityEntry[];
   },
   async getCohort(_params: AnalyticsFilterParams = {}) {
-    return [
-      { cohort: '2025-W20', weeks: [0.6, 0.48, 0.41, 0.33] },
-      { cohort: '2025-W21', weeks: [0.58, 0.46, 0.39, 0.32] },
-      { cohort: '2025-W22', weeks: [0.62, 0.5, 0.43, 0.35] },
-    ];
+    return mockCohortRetention as CohortRetentionRow[];
+  },
+  async getRfmMix() {
+    return [...mockRfmMix] as RfmMixSegment[];
+  },
+  async getJournalEntries(accountId?: string) {
+    if (!accountId) {
+      return [...journalStore];
+    }
+    return journalStore.filter((entry) => entry.accountId === accountId);
+  },
+  async createJournalEntry(payload: CreateJournalEntryPayload): Promise<JournalEntry> {
+    const now = new Date().toISOString();
+    const rawPipeline =
+      payload.pipeline ??
+      (typeof payload.payload === 'object' && payload.payload !== null
+        ? (payload.payload as { pipeline?: string }).pipeline
+        : undefined);
+    const pipelineValue = rawPipeline === 'PULL' || rawPipeline === 'PUSH' ? rawPipeline : undefined;
+
+    const entry: JournalEntry = {
+      id: generateId('jr'),
+      accountId: payload.accountId,
+      at: now,
+      actor: { id: 'system', name: 'Automazione CRM' },
+      eventType: payload.eventType,
+      pipeline: pipelineValue,
+      payload: payload.payload,
+      notes: payload.notes,
+    };
+    journalStore.unshift(entry);
+    return entry;
   },
   async getPivot(params: GetPivotParams): Promise<PivotResult> {
     return {

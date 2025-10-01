@@ -19,6 +19,12 @@ import type {
   PullPipelineSummary,
   PipelineType,
   KpiValue,
+  TrendPoint,
+  SeasonalityEntry,
+  CategoryMixRow,
+  RfmMixSegment,
+  CohortRetentionRow,
+  JournalEntry,
 } from '../types';
 import type {
   AnalyticsFilterParams,
@@ -33,6 +39,7 @@ import type {
   PaginatedContacts,
   PromoteLeadPayload,
   UpdatePullPipelineStagePayload,
+  CreateJournalEntryPayload,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -339,43 +346,72 @@ export const Api = {
         }),
     ),
   getMix: (params?: AnalyticsFilterParams) =>
-    call(
+    call<CategoryMixRow[]>(
       () => mockApi.getMix(params ?? {}),
       () =>
-        request({
+        request<CategoryMixRow[]>({
           method: 'get',
           url: '/analytics/mix',
           params: serializeAnalyticsParams(params),
         }),
     ),
   getTrend: (params?: AnalyticsFilterParams) =>
-    call(
+    call<TrendPoint[]>(
       () => mockApi.getTrend(params ?? {}),
       () =>
-        request({
+        request<TrendPoint[]>({
           method: 'get',
           url: '/analytics/trend',
           params: serializeAnalyticsParams(params),
         }),
     ),
   getSeasonality: (params?: AnalyticsFilterParams) =>
-    call(
+    call<SeasonalityEntry[]>(
       () => mockApi.getSeasonality(params ?? {}),
       () =>
-        request({
+        request<SeasonalityEntry[]>({
           method: 'get',
           url: '/analytics/seasonality',
           params: serializeAnalyticsParams(params),
         }),
     ),
   getCohort: (params?: AnalyticsFilterParams) =>
-    call(
+    call<CohortRetentionRow[]>(
       () => mockApi.getCohort(params ?? {}),
       () =>
-        request({
+        request<CohortRetentionRow[]>({
           method: 'get',
           url: '/analytics/cohort',
           params: serializeAnalyticsParams(params),
+        }),
+    ),
+  getRfmMix: () =>
+    call<RfmMixSegment[]>(
+      () => mockApi.getRfmMix(),
+      () =>
+        request<RfmMixSegment[]>({
+          method: 'get',
+          url: '/analytics/mix-rfm',
+        }),
+    ),
+  getJournalEntries: (accountId?: string) =>
+    call<JournalEntry[]>(
+      () => mockApi.getJournalEntries(accountId),
+      () =>
+        request<JournalEntry[]>({
+          method: 'get',
+          url: '/crm/journal',
+          params: accountId ? { accountId } : undefined,
+        }),
+    ),
+  createJournalEntry: (payload: CreateJournalEntryPayload) =>
+    call<JournalEntry>(
+      () => mockApi.createJournalEntry(payload),
+      () =>
+        request<JournalEntry, CreateJournalEntryPayload>({
+          method: 'post',
+          url: '/crm/journal',
+          data: payload,
         }),
     ),
   getPivot: (params: GetPivotParams) =>

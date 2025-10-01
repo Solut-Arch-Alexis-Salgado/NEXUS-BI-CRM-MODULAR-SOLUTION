@@ -1,0 +1,34 @@
+[
+  {
+    "id": "jr_001",
+    "accountId": "ct_001",
+    "at": "2025-09-01T09:00:00Z",
+    "actor": {"id": "system", "name": "Automazione CRM"},
+    "eventType": "PIPELINE_STAGE_CHANGE",
+    "pipeline": "PUSH",
+    "payload": {
+      "pipeline": "PUSH",
+      "entityId": "ld_001",
+      "entityType": "LEAD",
+      "stageFrom": "QUALIFICATI",
+      "stageTo": "NEGOZIAZIONE"
+    },
+    "notes": "Cambio di stage registrato automaticamente."
+  },
+  {
+    "id": "jr_002",
+    "accountId": "ct_004",
+    "at": "2025-09-10T11:20:00Z",
+    "actor": {"id": "user-ivan", "name": "Ivan Cernetti"},
+    "eventType": "PIPELINE_STAGE_CHANGE",
+    "pipeline": "PULL",
+    "payload": {
+      "pipeline": "PULL",
+      "entityId": "pl_003",
+      "entityType": "PULL_ITEM",
+      "stageFrom": "NUOVO_ORDINE",
+      "stageTo": "IN_LAVORAZIONE"
+    },
+    "notes": "Ordine preso in carico dal team logistica."
+  }
+]

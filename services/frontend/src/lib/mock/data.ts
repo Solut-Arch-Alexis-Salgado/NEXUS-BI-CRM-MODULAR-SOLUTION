@@ -1,5 +1,7 @@
 import type {
   AccountSnapshot,
+  CategoryPerformanceEntry,
+  CohortRetentionRow,
   Contact,
   KpiValue,
   Lead,
@@ -12,9 +14,136 @@ import type {
   PullPipelineMetricsSnapshot,
   PullPipelineStatus,
   PullPipelineSummary,
+  JournalEntry,
+  RfmMixSegment,
+  SeasonalityEntry,
   TerritoryPerformance,
+  TrendPoint,
   PivotResult,
 } from '../../types';
+
+export const mockTrendPoints: TrendPoint[] = [
+  {
+    date: '2025-04-01',
+    revenue: 26500,
+    deltaAbs: 1500,
+    deltaPct: 0.06,
+    movingAvg3: 25800,
+  },
+  {
+    date: '2025-05-01',
+    revenue: 28000,
+    deltaAbs: 1500,
+    deltaPct: 0.057,
+    movingAvg3: 27200,
+  },
+  {
+    date: '2025-06-01',
+    revenue: 32000,
+    deltaAbs: 4000,
+    deltaPct: 0.143,
+    movingAvg3: 29167,
+  },
+  {
+    date: '2025-07-01',
+    revenue: 35000,
+    deltaAbs: 3000,
+    deltaPct: 0.094,
+    movingAvg3: 31667,
+  },
+  {
+    date: '2025-08-01',
+    revenue: 37500,
+    deltaAbs: 2500,
+    deltaPct: 0.071,
+    movingAvg3: 34833,
+  },
+  {
+    date: '2025-09-01',
+    revenue: 40210.5,
+    deltaAbs: 2710.5,
+    deltaPct: 0.072,
+    movingAvg3: 37570.17,
+  },
+];
+
+export const mockSeasonality: SeasonalityEntry[] = [
+  { year: 2024, month: 10, value: 21500, coef: 0.94, stdev: 0.08 },
+  { year: 2024, month: 11, value: 22850, coef: 0.97, stdev: 0.07 },
+  { year: 2024, month: 12, value: 24400, coef: 1.03, stdev: 0.05 },
+  { year: 2025, month: 1, value: 21000, coef: 0.98, stdev: 0.06 },
+  { year: 2025, month: 2, value: 19800, coef: 0.92, stdev: 0.07 },
+  { year: 2025, month: 3, value: 24000, coef: 1.05, stdev: 0.05 },
+  { year: 2025, month: 4, value: 26000, coef: 1.07, stdev: 0.04 },
+  { year: 2025, month: 5, value: 28000, coef: 1.12, stdev: 0.03 },
+  { year: 2025, month: 6, value: 32000, coef: 1.18, stdev: 0.02 },
+  { year: 2025, month: 7, value: 35000, coef: 1.22, stdev: 0.03 },
+  { year: 2025, month: 8, value: 37500, coef: 1.25, stdev: 0.03 },
+  { year: 2025, month: 9, value: 40210.5, coef: 1.28, stdev: 0.02 },
+];
+
+export const mockCategoryPerformance: CategoryPerformanceEntry[] = [
+  { category: 'Liquidi', territory: 'FRANCESCO', value: 18200, deltaAbs: 1200, deltaPct: 0.071 },
+  { category: 'Dispositivi', territory: 'FRANCESCO', value: 15200, deltaAbs: 2100, deltaPct: 0.161 },
+  { category: 'Accessori', territory: 'FRANCESCO', value: 9800, deltaAbs: -450, deltaPct: -0.044 },
+  { category: 'Liquidi', territory: 'JOHN', value: 19400, deltaAbs: 900, deltaPct: 0.049 },
+  { category: 'Dispositivi', territory: 'JOHN', value: 12600, deltaAbs: 600, deltaPct: 0.05 },
+  { category: 'Accessori', territory: 'JOHN', value: 8600, deltaAbs: -200, deltaPct: -0.023 },
+  { category: 'Liquidi', territory: 'IVAN_CEO', value: 20500, deltaAbs: 1700, deltaPct: 0.091 },
+  { category: 'Dispositivi', territory: 'IVAN_CEO', value: 14900, deltaAbs: 1800, deltaPct: 0.139 },
+  { category: 'Accessori', territory: 'IVAN_CEO', value: 9900, deltaAbs: 350, deltaPct: 0.036 },
+];
+
+export const mockRfmMix: RfmMixSegment[] = [
+  { segment: 'A - Elite', value: 41200, share: 0.46, trend: 0.05 },
+  { segment: 'B - Fedeli', value: 23800, share: 0.27, trend: 0.02 },
+  { segment: 'C - At Risk', value: 9800, share: 0.11, trend: -0.03 },
+  { segment: 'D - In Attivazione', value: 7200, share: 0.08, trend: 0.01 },
+  { segment: 'E - Dormienti', value: 5600, share: 0.06, trend: -0.02 },
+  { segment: 'F - Nuovi', value: 4100, share: 0.05, trend: 0.04 },
+];
+
+export const mockCohortRetention: CohortRetentionRow[] = [
+  { cohort: '2025-W20', periods: [0.68, 0.54, 0.48, 0.41, 0.38, 0.35, 0.33, 0.31, 0.29, 0.27, 0.26, 0.25] },
+  { cohort: '2025-W21', periods: [0.66, 0.52, 0.46, 0.4, 0.36, 0.33, 0.31, 0.29, 0.28, 0.26, 0.25, 0.24] },
+  { cohort: '2025-W22', periods: [0.7, 0.56, 0.49, 0.43, 0.4, 0.36, 0.34, 0.32, 0.3, 0.28, 0.27, 0.26] },
+  { cohort: '2025-W23', periods: [0.64, 0.5, 0.44, 0.39, 0.35, 0.32, 0.3, 0.28, 0.27, 0.25, 0.24, 0.23] },
+];
+
+export const mockJournalEntries: JournalEntry[] = [
+  {
+    id: 'jr_001',
+    accountId: 'ct_001',
+    at: '2025-09-01T09:00:00Z',
+    actor: { id: 'system', name: 'Automazione CRM' },
+    eventType: 'PIPELINE_STAGE_CHANGE',
+    pipeline: 'PUSH',
+    payload: {
+      pipeline: 'PUSH',
+      entityId: 'ld_001',
+      entityType: 'LEAD',
+      stageFrom: 'QUALIFICATI',
+      stageTo: 'NEGOZIAZIONE',
+    },
+    notes: 'Cambio di stage registrato automaticamente.',
+  },
+  {
+    id: 'jr_002',
+    accountId: 'ct_004',
+    at: '2025-09-10T11:20:00Z',
+    actor: { id: 'user-ivan', name: 'Ivan Cernetti' },
+    eventType: 'PIPELINE_STAGE_CHANGE',
+    pipeline: 'PULL',
+    payload: {
+      pipeline: 'PULL',
+      entityId: 'pl_003',
+      entityType: 'PULL_ITEM',
+      stageFrom: 'NUOVO_ORDINE',
+      stageTo: 'IN_LAVORAZIONE',
+    },
+    notes: 'Ordine preso in carico dal team logistica.',
+  },
+];
 
 export const mockContacts: Contact[] = [
   {

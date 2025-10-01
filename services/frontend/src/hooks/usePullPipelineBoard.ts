@@ -21,7 +21,12 @@ interface UsePullPipelineBoardResult {
   metrics?: PullPipelineMetricsSnapshot[];
   isLoading: boolean;
   error: unknown;
-  updateStage: UseMutationResult<PullPipelineItem, unknown, UpdatePullPipelineStagePayload, unknown>;
+  updateStage: UseMutationResult<
+    PullPipelineItem,
+    unknown,
+    UpdatePullPipelineStagePayload & { previousStatus?: PullPipelineStatus },
+    unknown
+  >;
   onStageChange: (itemId: string, status: PullPipelineStatus) => void;
 }
 
@@ -40,14 +45,30 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
     queryFn: async () => (await Api.getPipelineMetrics('PULL')) as PullPipelineMetricsSnapshot[],
   });
 
-  const updateStage = useMutation({
+  const updateStage = useMutation<
+    PullPipelineItem,
+    unknown,
+    UpdatePullPipelineStagePayload & { previousStatus?: PullPipelineStatus }
+  >({
     mutationFn: (payload: UpdatePullPipelineStagePayload) => Api.updatePullPipelineStage(payload),
-    onSuccess: (updated) => {
+    onSuccess: (updated, variables) => {
       queryClient.setQueryData<PullPipelineItem[] | undefined>(['pipeline', 'items', 'PULL'], (current) =>
         current ? current.map((item) => (item.id === updated.id ? updated : item)) : current,
       );
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+      void Api.createJournalEntry({
+        accountId: updated.contactId,
+        eventType: 'PIPELINE_STAGE_CHANGE',
+        pipeline: 'PULL',
+        payload: {
+          pipeline: 'PULL',
+          entityId: updated.id,
+          entityType: 'PULL_ITEM',
+          stageFrom: variables?.previousStatus,
+          stageTo: variables?.status ?? updated.status,
+        },
+      }).catch(() => undefined);
     },
   });
 
@@ -60,7 +81,8 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
   }, [itemsQuery.data]);
 
   const onStageChange = (itemId: string, status: PullPipelineStatus) => {
-    updateStage.mutate({ itemId, status });
+    const previousStatus = itemsQuery.data?.find((item) => item.id === itemId)?.status;
+    updateStage.mutate({ itemId, status, previousStatus });
   };
 
   const isLoading =

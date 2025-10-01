@@ -1,8 +1,14 @@
 [
-  {"month": "2025-01", "current": 21000.0, "previous": 19000.0},
-  {"month": "2025-02", "current": 19800.0, "previous": 20000.0},
-  {"month": "2025-03", "current": 24000.0, "previous": 21500.0},
-  {"month": "2025-04", "current": 26000.0, "previous": 22500.0},
-  {"month": "2025-05", "current": 28000.0, "previous": 23500.0},
-  {"month": "2025-06", "current": 32000.0, "previous": 24000.0}
+  {"year": 2024, "month": 10, "value": 21500.0, "coef": 0.94, "stdev": 0.08},
+  {"year": 2024, "month": 11, "value": 22850.0, "coef": 0.97, "stdev": 0.07},
+  {"year": 2024, "month": 12, "value": 24400.0, "coef": 1.03, "stdev": 0.05},
+  {"year": 2025, "month": 1, "value": 21000.0, "coef": 0.98, "stdev": 0.06},
+  {"year": 2025, "month": 2, "value": 19800.0, "coef": 0.92, "stdev": 0.07},
+  {"year": 2025, "month": 3, "value": 24000.0, "coef": 1.05, "stdev": 0.05},
+  {"year": 2025, "month": 4, "value": 26000.0, "coef": 1.07, "stdev": 0.04},
+  {"year": 2025, "month": 5, "value": 28000.0, "coef": 1.12, "stdev": 0.03},
+  {"year": 2025, "month": 6, "value": 32000.0, "coef": 1.18, "stdev": 0.02},
+  {"year": 2025, "month": 7, "value": 35000.0, "coef": 1.22, "stdev": 0.03},
+  {"year": 2025, "month": 8, "value": 37500.0, "coef": 1.25, "stdev": 0.03},
+  {"year": 2025, "month": 9, "value": 40210.5, "coef": 1.28, "stdev": 0.02}
 ]

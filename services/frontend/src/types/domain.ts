@@ -299,3 +299,31 @@ export const PIPELINE_PULL_COLUMNS: PullPipelineColumn[] = [
     items: [],
   },
 ];
+
+export type JournalEventType = 'PIPELINE_STAGE_CHANGE' | 'NOTE' | 'INTERACTION';
+
+export interface JournalActor {
+  id: string;
+  name: string;
+}
+
+export interface JournalStageChangePayload {
+  pipeline: PipelineType;
+  entityId: string;
+  entityType: 'LEAD' | 'PULL_ITEM';
+  stageFrom?: string;
+  stageTo: string;
+}
+
+export type JournalPayload = JournalStageChangePayload | Record<string, unknown>;
+
+export interface JournalEntry {
+  id: string;
+  accountId: string;
+  at: string;
+  actor: JournalActor;
+  eventType: JournalEventType;
+  pipeline?: PipelineType;
+  payload?: JournalPayload;
+  notes?: string;
+}

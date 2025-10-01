@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
@@ -198,6 +198,38 @@ class PromoteLeadPayload(BaseModel):
     targetStatus: Optional[PullPipelineStatus] = None
 
 
+class JournalActor(BaseModel):
+    id: str
+    name: str
+
+
+class JournalEntryPayload(BaseModel):
+    pipeline: PipelineType
+    entityId: str
+    entityType: Literal["LEAD", "PULL_ITEM"]
+    stageFrom: Optional[str] = None
+    stageTo: str
+
+
+class JournalEntry(BaseModel):
+    id: str
+    accountId: str
+    at: str
+    actor: JournalActor
+    eventType: Literal["PIPELINE_STAGE_CHANGE", "NOTE", "INTERACTION"]
+    pipeline: Optional[PipelineType] = None
+    payload: Optional[JournalEntryPayload | dict[str, Any]] = None
+    notes: Optional[str] = None
+
+
+class JournalCreatePayload(BaseModel):
+    accountId: str
+    eventType: Literal["PIPELINE_STAGE_CHANGE", "NOTE", "INTERACTION"]
+    pipeline: Optional[PipelineType] = None
+    payload: Optional[JournalEntryPayload | dict[str, Any]] = None
+    notes: Optional[str] = None
+
+
 class OrderItem(BaseModel):
     sku: str
     name: str
@@ -263,6 +295,9 @@ _pull_pipeline: list[PullPipelineItem] = [
 ]
 _accounts: list[AccountSnapshot] = [
     AccountSnapshot(**item) for item in _load_fixture("crm_account_snapshots")
+]
+_journal_entries: list[JournalEntry] = [
+    JournalEntry(**item) for item in _load_fixture("crm_journal")
 ]
 
 _PUSH_STAGE_ORDER: list[LeadStage] = [
@@ -727,6 +762,35 @@ def promote_lead(payload: PromoteLeadPayload):
     )
     _pull_pipeline.insert(0, pull_item)
     return {"lead": result, "item": pull_item}
+
+
+@router.get("/journal", response_model=list[JournalEntry])
+def list_journal(accountId: Optional[str] = Query(default=None)):
+    if accountId:
+        return [entry for entry in _journal_entries if entry.accountId == accountId]
+    return list(_journal_entries)
+
+
+@router.post("/journal", response_model=JournalEntry, status_code=status.HTTP_201_CREATED)
+def create_journal(payload: JournalCreatePayload):
+    now = os.getenv("STUB_FIXED_NOW", "2025-09-24T10:00:00Z")
+    raw_payload = payload.payload
+    if isinstance(raw_payload, BaseModel):
+        body_payload = raw_payload.model_dump()
+    else:
+        body_payload = raw_payload or {}
+    entry = JournalEntry(
+        id=f"jr_{uuid4().hex[:6]}",
+        accountId=payload.accountId,
+        at=now,
+        actor=JournalActor(id="system", name="Automazione CRM"),
+        eventType=payload.eventType,
+        pipeline=payload.pipeline or body_payload.get("pipeline"),
+        payload=body_payload if body_payload else None,
+        notes=payload.notes,
+    )
+    _journal_entries.insert(0, entry)
+    return entry
 
 
 @router.get("/orders", response_model=list[Order])

@@ -81,23 +81,38 @@ class TopProduct(BaseModel):
 class MixEntry(BaseModel):
     category: str
     territory: str
+    value: float
+    deltaAbs: float
+    deltaPct: float
     share: float
 
 
 class TrendPoint(BaseModel):
     date: str
     revenue: float
+    deltaAbs: float
+    deltaPct: float
+    movingAvg3: float
 
 
 class SeasonalityPoint(BaseModel):
-    month: str
-    current: float
-    previous: float
+    year: int
+    month: int
+    value: float
+    coef: float
+    stdev: float
 
 
 class CohortRow(BaseModel):
     cohort: str
-    weeks: list[float]
+    periods: list[float]
+
+
+class RfmMixEntry(BaseModel):
+    segment: str
+    value: float
+    share: float
+    trend: float | None = None
 
 
 router = APIRouter(prefix="/analytics", tags=["Stub Analytics"])
@@ -147,6 +162,11 @@ def get_top_products():
 @router.get("/mix", response_model=list[MixEntry])
 def get_mix():
     return [MixEntry(**item) for item in _load_fixture("analytics_mix")]
+
+
+@router.get("/mix-rfm", response_model=list[RfmMixEntry])
+def get_mix_rfm():
+    return [RfmMixEntry(**item) for item in _load_fixture("analytics_mix_rfm")]
 
 
 @router.get("/trend", response_model=list[TrendPoint])

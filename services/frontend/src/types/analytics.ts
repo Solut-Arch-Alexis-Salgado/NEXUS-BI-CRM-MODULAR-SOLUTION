@@ -87,3 +87,45 @@ export interface TerritoryPerformance {
   quantita_venduta: number;
   topSegmentShare: number;
 }
+
+export type TrendViewMode = 'value' | 'deltaPct' | 'both';
+
+export interface TrendPoint {
+  date: string;
+  revenue: number;
+  deltaAbs: number;
+  deltaPct: number;
+  movingAvg3: number;
+}
+
+export interface SeasonalityEntry {
+  year: number;
+  month: number;
+  value: number;
+  coef: number;
+  stdev: number;
+}
+
+export interface CategoryPerformanceEntry {
+  category: string;
+  territory: Territory | 'ALL';
+  value: number;
+  deltaAbs: number;
+  deltaPct: number;
+}
+
+export interface CategoryMixRow extends CategoryPerformanceEntry {
+  share: number;
+}
+
+export interface RfmMixSegment {
+  segment: string;
+  value: number;
+  share: number;
+  trend?: number;
+}
+
+export interface CohortRetentionRow {
+  cohort: string;
+  periods: number[];
+}
