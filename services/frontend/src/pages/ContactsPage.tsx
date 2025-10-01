@@ -1,4 +1,4 @@
-import { PhoneOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import {
   App,
   Button,
@@ -22,10 +22,9 @@ import { useNavigate } from 'react-router-dom';
 import { useContacts } from '../hooks';
 import type { Contact, Lead, PipelineType, PullPipelineItem, Territory } from '../types';
 import { Api } from '../lib';
-import { formatCurrencyIt, formatDateIt } from '../lib/format';
-import { LeadQuickModal, type QuickViewTarget } from '../components';
+import { formatDateIt } from '../lib/format';
+import { ClientCard, LeadQuickModal, type QuickViewTarget } from '../components';
 import type { ContactFilters, PaginatedContacts } from '../lib';
-import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { useAuth } from '../context/AuthContext';
 
 interface CreateContactForm {
@@ -438,89 +437,14 @@ const ContactsPage = () => {
       {viewMode === 'cards' ? (
         <Row gutter={[16, 16]}>
           {filteredContacts.map((contact) => {
-            const qualityBadges = evaluateContactDataQuality(contact);
             return (
               <Col key={contact.id} xs={24} md={12} xl={8}>
-                <Card
-                  hoverable
-                  onClick={() => navigate(`/customers/${contact.id}`)}
-                  style={{ minHeight: 180 }}
-                >
-                  <Space direction="vertical" size={12} style={{ width: '100%' }}>
-                    <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-                      <div>
-                        <Typography.Text strong>
-                          {contact.firstName} {contact.lastName}
-                        </Typography.Text>
-                        <div>
-                          <Typography.Text type="secondary">{contact.email ?? '—'}</Typography.Text>
-                        </div>
-                      </div>
-                      <Space>
-                        {contact.isActive ? <Tag color="green">Cliente attivo</Tag> : <Tag color="blue">Prospect</Tag>}
-                        <Tag color="purple">{contact.territory}</Tag>
-                      </Space>
-                    </Space>
-                    <Space size="small">
-                      <PhoneOutlined />
-                      <Typography.Text>{contact.phone ?? '—'}</Typography.Text>
-                    </Space>
-                    <Space direction="vertical" size={4}>
-                      <Typography.Text type="secondary">Tag cliente</Typography.Text>
-                      <Space wrap>
-                        {(contact.tags ?? []).map((tag) => (
-                          <Tag key={tag}>{tag}</Tag>
-                        ))}
-                        {contact.tags?.length ? null : <Tag color="default">Nessun tag</Tag>}
-                      </Space>
-                    </Space>
-                    <Space wrap>
-                      {qualityBadges.slice(0, 2).map((badge) => (
-                        <Tag key={badge.key} color={getDataQualityBadgeColor(badge.severity)}>
-                          {badge.label}
-                        </Tag>
-                      ))}
-                    </Space>
-                    <Space style={{ justifyContent: 'space-between', width: '100%' }} align="start">
-                      <Space direction="vertical" size={2}>
-                        <Typography.Text type="secondary">
-                          Ultimo ordine:{' '}
-                          <span className="inline-block max-w-[160px] whitespace-nowrap truncate tabular-nums">
-                            {formatDateIt(contact.lastOrderDate)}
-                          </span>
-                        </Typography.Text>
-                        <Typography.Text type="secondary">
-                          Valore ultimo ordine:{' '}
-                          <span className="inline-block max-w-[160px] whitespace-nowrap truncate tabular-nums">
-                            {formatCurrencyIt(contact.lastOrderValue)}
-                          </span>
-                        </Typography.Text>
-                      </Space>
-                      <Space>
-                        <Button
-                          type="default"
-                          size="small"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openTimelineModal(contact);
-                          }}
-                        >
-                          Vedi Timeline
-                        </Button>
-                        <Button
-                          type="primary"
-                          size="small"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openPipelineDialog(contact);
-                          }}
-                        >
-                          Aggiungi a Pipeline (PUSH/PULL)
-                        </Button>
-                      </Space>
-                    </Space>
-                  </Space>
-                </Card>
+                <ClientCard
+                  contact={contact}
+                  onClick={(selected) => navigate(`/customers/${selected.id}`)}
+                  onOpenTimeline={openTimelineModal}
+                  onOpenPipeline={openPipelineDialog}
+                />
               </Col>
             );
           })}
