@@ -26,6 +26,7 @@ interface PullPipelineBoardProps {
   metrics?: PullPipelineMetricsSnapshot[];
   loading?: boolean;
   onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
+  onItemClick?: (itemId: string) => void;
 }
 
 const formatCurrency = (value?: number) =>
@@ -46,9 +47,11 @@ const FulfillmentProgress = ({ summary }: { summary: PullPipelineSummary }) => (
 const PullPipelineCard = ({
   column,
   onStageChange,
+  onItemClick,
 }: {
   column: PullPipelineColumn;
   onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
+  onItemClick?: (itemId: string) => void;
 }) => (
   <Card
     title={
@@ -71,7 +74,15 @@ const PullPipelineCard = ({
           <Card key={item.id} size="small" bordered style={{ background: '#fafafa' }}>
             <Space direction="vertical" size={6} style={{ width: '100%' }}>
               <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-                <Typography.Text strong>{item.contactName ?? item.contactId}</Typography.Text>
+                <Typography.Link
+                  style={{ fontWeight: 600 }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onItemClick?.(item.id);
+                  }}
+                >
+                  {item.contactName ?? item.contactId}
+                </Typography.Link>
                 <Tag>{item.ownerName ?? item.ownerId}</Tag>
               </Space>
               <Space size={12} wrap>
@@ -103,6 +114,7 @@ export const PullPipelineBoard = ({
   metrics,
   loading,
   onStageChange,
+  onItemClick,
 }: PullPipelineBoardProps) => {
   if (loading) {
     return <Typography.Text>Caricamento pipeline clienti attivi…</Typography.Text>;
@@ -137,7 +149,7 @@ export const PullPipelineBoard = ({
       <Row gutter={[16, 16]}>
         {columns.map((column) => (
           <Col key={column.status} xs={24} sm={12} lg={6}>
-            <PullPipelineCard column={column} onStageChange={onStageChange} />
+            <PullPipelineCard column={column} onStageChange={onStageChange} onItemClick={onItemClick} />
           </Col>
         ))}
       </Row>

@@ -31,13 +31,23 @@ const LeadCard = ({
   lead,
   fallbackProbability,
   actions,
+  onOpen,
 }: {
   lead: Lead;
   fallbackProbability: number;
   actions?: ReactNode;
+  onOpen?: () => void;
 }) => (
   <Space direction="vertical" size={6} style={{ width: '100%' }}>
-    <Typography.Text strong>{lead.title}</Typography.Text>
+    <Typography.Link
+      style={{ fontWeight: 600 }}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen?.();
+      }}
+    >
+      {lead.title}
+    </Typography.Link>
     <Space size="small">
       <EuroOutlined />
       <Typography.Text>€{(lead.value ?? 0).toLocaleString('it-IT')}</Typography.Text>
@@ -103,7 +113,12 @@ const DraggableLead = ({
         }
       }}
     >
-      <LeadCard lead={lead} fallbackProbability={fallbackProbability} actions={actions} />
+      <LeadCard
+        lead={lead}
+        fallbackProbability={fallbackProbability}
+        actions={actions}
+        onOpen={() => onClick?.(lead.id)}
+      />
     </div>
   );
 };
