@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Card, Space, Typography } from 'antd';
 import type { SeasonalityEntry, TerritoryFilter } from '../../types';
@@ -22,6 +22,16 @@ const formatCurrency = (value: number) =>
 
 const SeasonalityLineChart = ({ points }: { points: SeasonalityPoint[] }) => {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearHoverTimeout = useCallback(() => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearHoverTimeout(), [clearHoverTimeout]);
 
   const extent = useMemo(() => {
     if (!points.length) {
@@ -66,10 +76,14 @@ const SeasonalityLineChart = ({ points }: { points: SeasonalityPoint[] }) => {
     const ratio = (event.clientX - bounds.left) / bounds.width;
     const clamped = Math.max(0, Math.min(1, ratio));
     const index = Math.round(clamped * (points.length - 1));
-    setHoverIndex(index);
+    clearHoverTimeout();
+    hoverTimeoutRef.current = setTimeout(() => setHoverIndex(index), 80);
   };
 
-  const handleMouseLeave = () => setHoverIndex(null);
+  const handleMouseLeave = () => {
+    clearHoverTimeout();
+    hoverTimeoutRef.current = setTimeout(() => setHoverIndex(null), 80);
+  };
 
   const activeIndex = hoverIndex ?? points.length - 1;
   const activePoint = points[activeIndex];

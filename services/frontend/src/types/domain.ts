@@ -59,6 +59,7 @@ export interface Contact {
   province?: string;
   lifetimeValue?: number;
   lastOrderDate?: string;
+  lastOrderValue?: number;
   isActive?: boolean;
   tags?: string[];
   rfm?: RfmScore;

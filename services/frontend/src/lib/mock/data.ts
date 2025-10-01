@@ -96,12 +96,12 @@ export const mockCategoryPerformance: CategoryPerformanceEntry[] = [
 ];
 
 export const mockRfmMix: RfmMixSegment[] = [
-  { code: 'A', label: 'Elite', pct: 0.449, deltaPct: 0.05 },
-  { code: 'B', label: 'Fedeli', pct: 0.259, deltaPct: 0.018 },
-  { code: 'C', label: 'At Risk', pct: 0.107, deltaPct: -0.027 },
-  { code: 'D', label: 'In Attivazione', pct: 0.079, deltaPct: 0.012 },
-  { code: 'E', label: 'Dormienti', pct: 0.061, deltaPct: -0.031 },
-  { code: 'F', label: 'Nuovi', pct: 0.045, deltaPct: 0.043 },
+  { code: 'A', label: 'Elite', pct: 0.449, deltaPct: 0.05, totalRevenue: 91700 },
+  { code: 'B', label: 'Fedeli', pct: 0.259, deltaPct: 0.018, totalRevenue: 91700 },
+  { code: 'C', label: 'At Risk', pct: 0.107, deltaPct: -0.027, totalRevenue: 91700 },
+  { code: 'D', label: 'In Attivazione', pct: 0.079, deltaPct: 0.012, totalRevenue: 91700 },
+  { code: 'E', label: 'Dormienti', pct: 0.061, deltaPct: -0.031, totalRevenue: 91700 },
+  { code: 'F', label: 'Nuovi', pct: 0.045, deltaPct: 0.043, totalRevenue: 91700 },
 ];
 export const mockCohortWeekly: CohortRetentionRow[] = [
   {
@@ -237,6 +237,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C1', prodotti: 'P2' },
     lifetimeValue: 6100,
     lastOrderDate: '2025-09-10',
+    lastOrderValue: 76.13,
     isActive: false,
   },
   {
@@ -255,6 +256,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C3', prodotti: 'P1' },
     lifetimeValue: 18700.2,
     lastOrderDate: '2025-09-23',
+    lastOrderValue: 592.91,
     isActive: true,
   },
   {
@@ -273,6 +275,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C2', prodotti: 'P4' },
     lifetimeValue: 9200,
     lastOrderDate: '2025-08-28',
+    lastOrderValue: 1840,
     isActive: false,
   },
   {
@@ -291,6 +294,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C1', prodotti: 'P3' },
     lifetimeValue: 40210.5,
     lastOrderDate: '2025-09-24',
+    lastOrderValue: 15400,
     isActive: true,
   },
   {
@@ -309,6 +313,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C4', prodotti: 'P2' },
     lifetimeValue: 5300,
     lastOrderDate: '2025-08-18',
+    lastOrderValue: 3200,
     isActive: true,
   },
   {
@@ -327,6 +332,7 @@ export const mockContacts: Contact[] = [
     clusters: { clienti: 'C5', prodotti: 'P5' },
     lifetimeValue: 980,
     lastOrderDate: '2025-07-05',
+    lastOrderValue: 980,
     isActive: false,
   },
 ];
