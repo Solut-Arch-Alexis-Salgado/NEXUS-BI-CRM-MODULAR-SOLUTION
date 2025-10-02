@@ -10,6 +10,7 @@ import { ArchiveModal, type ArchiveTarget } from '../components/ArchiveModal';
 import { usePushPipelineBoard } from '../hooks/usePushPipelineBoard';
 import { usePullPipelineBoard } from '../hooks/usePullPipelineBoard';
 import type { Lead, PipelineType, PullPipelineItem } from '../types';
+import { PIPELINE_PUSH_STAGES } from '../types';
 import { Api } from '../lib';
 import type { ArchiveRequest, ArchiveResponse, PromotionRequest, PromotionResponse } from '../lib';
 import type { PaginatedContacts } from '../lib';
@@ -247,6 +248,8 @@ const DealsBoardPage = () => {
           promotingLeadId={promotingLeadId}
           archivingLeadId={archiveTarget?.type === 'PUSH' ? archivingEntityId : null}
           canArchive={canArchive}
+          stageOptions={PIPELINE_PUSH_STAGES}
+          pipelineType="PUSH"
         />
       ) : (
         <PullPipelineBoard

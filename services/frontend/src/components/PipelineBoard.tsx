@@ -1,5 +1,12 @@
 import { Col, Empty, Row, Skeleton, Typography } from 'antd';
-import type { Lead, LeadStatus, PipelineColumn, PipelineSummary } from '../types';
+import type {
+  Lead,
+  LeadStatus,
+  PipelineColumn,
+  PipelineSummary,
+  PipelineType,
+  SalesStageDefinition,
+} from '../types';
 import { KanbanColumn } from './KanbanColumn';
 
 interface PipelineBoardProps {
@@ -13,6 +20,8 @@ interface PipelineBoardProps {
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
+  stageOptions: SalesStageDefinition[];
+  pipelineType: PipelineType;
 }
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
@@ -26,6 +35,8 @@ export const PipelineBoard = ({
   promotingLeadId,
   archivingLeadId,
   canArchive,
+  stageOptions,
+  pipelineType,
 }: PipelineBoardProps) => {
   if (!loading && columns.every((column) => column.leads.length === 0)) {
     return <Empty description="Nessun lead in pipeline" />;
@@ -75,6 +86,8 @@ export const PipelineBoard = ({
                 promotingLeadId={promotingLeadId ?? null}
                 archivingLeadId={archivingLeadId ?? null}
                 canArchive={canArchive}
+                stageOptions={stageOptions}
+                pipelineType={pipelineType}
               />
             )}
           </Col>
