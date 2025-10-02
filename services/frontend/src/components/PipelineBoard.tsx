@@ -1,78 +1,52 @@
-import { useState } from 'react';
-import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { Col, Empty, Row, Skeleton, Typography } from 'antd';
-import type { Lead, LeadStatus, PipelineColumn, PipelineSummary } from '../types';
+import type { Lead, PipelineSummary } from '../types';
+import type { PushPipelineColumn } from '../hooks/usePushPipelineBoard';
 import { KanbanColumn } from './KanbanColumn';
+import { PUSH_STAGE_MAP } from '../domain/pipeline/adapters';
 
 interface PipelineBoardProps {
-  columns: PipelineColumn[];
+  columns: PushPipelineColumn[];
   summary?: PipelineSummary;
   loading?: boolean;
-  onLeadMove?: (leadId: string, newStatus: LeadStatus) => void;
   onLeadClick?: (leadId: string) => void;
   onPromoteLead?: (lead: Lead) => void;
   onArchiveLead?: (lead: Lead) => void;
+  onTransition: (lead: Lead, targetStageId: string) => void;
+  transitioningLeadId?: string | null;
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
   canTransition?: boolean;
+  feedbackByLead?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
 }
+
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
 export const PipelineBoard = ({
   columns,
   summary,
   loading,
-  onLeadMove,
   onLeadClick,
   onPromoteLead,
   onArchiveLead,
+  onTransition,
+  transitioningLeadId,
   promotingLeadId,
   archivingLeadId,
   canArchive,
-  canTransition = true,
+  canTransition,
+  feedbackByLead,
 }: PipelineBoardProps) => {
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { pressDelay: 150, activationConstraint: { tolerance: 5 } }),
-  );
-  const [activeLeadId, setActiveLeadId] = useState<string | null>(null);
+  const stageLookup = PUSH_STAGE_MAP.byId;
+  const stageOrder = PUSH_STAGE_MAP.order;
+  const hasLeads = columns.some((column) => column.leads.length > 0);
 
-  if (!loading && columns.every((column) => column.leads.length === 0)) {
+  if (!loading && !hasLeads) {
     return <Empty description="Nessun lead in pipeline" />;
   }
 
-  const handleDragStart = (event: DragStartEvent) => {
-    if (!canTransition) {
-      return;
-    }
-    setActiveLeadId(event.active.id as string);
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    if (!canTransition) {
-      setActiveLeadId(null);
-      return;
-    }
-    setActiveLeadId(null);
-    if (!event.over || !onLeadMove) {
-      return;
-    }
-
-    const newStatus = event.over.id as LeadStatus | undefined;
-    const originStatus = event.active.data.current?.status as LeadStatus | undefined;
-    const leadId = event.active.id as string;
-
-    if (!newStatus || originStatus === newStatus) {
-      return;
-    }
-
-    onLeadMove(leadId, newStatus);
-  };
-
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <>
       {summary ? (
         <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
           <Col xs={24} md={8}>
@@ -104,25 +78,31 @@ export const PipelineBoard = ({
       <Row gutter={[16, 16]}>
         {columns.map((column) => (
           <Col key={column.stage.status} xs={24} sm={12} lg={6} xl={6}>
-            {loading ? (
+            {loading || column.query.isLoading ? (
               <Skeleton active paragraph={{ rows: 6 }} />
             ) : (
               <KanbanColumn
-                column={column}
+                stage={column.stage}
+                leads={column.leads}
+                totalValue={column.totalValue}
                 loading={loading}
-                activeLeadId={activeLeadId}
                 onLeadClick={onLeadClick}
                 onPromoteLead={onPromoteLead}
                 onArchiveLead={onArchiveLead}
-                promotingLeadId={promotingLeadId ?? null}
-                archivingLeadId={archivingLeadId ?? null}
                 canArchive={canArchive}
+                onTransition={onTransition}
+                transitioningLeadId={transitioningLeadId}
+                promotingLeadId={promotingLeadId}
+                archivingLeadId={archivingLeadId}
+                stageLookup={stageLookup}
+                stageOrder={stageOrder}
                 canTransition={canTransition}
+                feedbackByLead={feedbackByLead}
               />
             )}
           </Col>
         ))}
       </Row>
-    </DndContext>
+    </>
   );
 };
