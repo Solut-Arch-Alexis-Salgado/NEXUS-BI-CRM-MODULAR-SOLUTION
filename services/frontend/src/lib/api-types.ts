@@ -182,6 +182,7 @@ export interface ArchiveResponse {
 
 export interface PermissionFlags {
   canArchive: boolean;
+  canTransition: boolean;
 }
 
 export interface MembershipResponse {

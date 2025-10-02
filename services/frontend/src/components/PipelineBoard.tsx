@@ -16,6 +16,7 @@ interface PipelineBoardProps {
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
+  canTransition?: boolean;
 }
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
@@ -30,6 +31,7 @@ export const PipelineBoard = ({
   promotingLeadId,
   archivingLeadId,
   canArchive,
+  canTransition = true,
 }: PipelineBoardProps) => {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -42,10 +44,17 @@ export const PipelineBoard = ({
   }
 
   const handleDragStart = (event: DragStartEvent) => {
+    if (!canTransition) {
+      return;
+    }
     setActiveLeadId(event.active.id as string);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (!canTransition) {
+      setActiveLeadId(null);
+      return;
+    }
     setActiveLeadId(null);
     if (!event.over || !onLeadMove) {
       return;
@@ -108,6 +117,7 @@ export const PipelineBoard = ({
                 promotingLeadId={promotingLeadId ?? null}
                 archivingLeadId={archivingLeadId ?? null}
                 canArchive={canArchive}
+                canTransition={canTransition}
               />
             )}
           </Col>

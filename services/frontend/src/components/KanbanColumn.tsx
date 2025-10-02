@@ -16,6 +16,7 @@ interface KanbanColumnProps {
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
+  canTransition?: boolean;
 }
 
 const statusColor: Record<LeadStatus, string> = {
@@ -81,16 +82,19 @@ const DraggableLead = ({
   isActive,
   onClick,
   actions,
+  canTransition = true,
 }: {
   lead: Lead;
   fallbackProbability: number;
   isActive: boolean;
   onClick?: (leadId: string) => void;
   actions?: ReactNode;
+  canTransition?: boolean;
 }) => {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: lead.id,
     data: { status: lead.status },
+    disabled: !canTransition,
   });
 
   const style = transform
@@ -107,7 +111,7 @@ const DraggableLead = ({
       style={{
         ...style,
         opacity: isDragging ? 0.4 : 1,
-        cursor: 'grab',
+        cursor: canTransition ? 'grab' : 'default',
         borderRadius: 8,
         background: isActive ? '#f0f5ff' : '#f7f7f9',
         padding: '12px 16px',
@@ -139,9 +143,10 @@ export const KanbanColumn = ({
   promotingLeadId,
   archivingLeadId,
   canArchive,
+  canTransition = true,
 }: KanbanColumnProps) => {
-  const { setNodeRef, isOver } = useDroppable({ id: column.stage.status });
-  const dropzoneClassName = ['kanban-dropzone', isOver ? 'kanban-dropzone--active' : null]
+  const { setNodeRef, isOver } = useDroppable({ id: column.stage.status, disabled: !canTransition });
+  const dropzoneClassName = ['kanban-dropzone', isOver && canTransition ? 'kanban-dropzone--active' : null]
     .filter(Boolean)
     .join(' ');
 
@@ -218,6 +223,7 @@ export const KanbanColumn = ({
                 isActive={activeLeadId === lead.id}
                 onClick={onLeadClick}
                 actions={actions}
+                canTransition={canTransition}
               />
             );
           })
