@@ -1,33 +1,37 @@
-import { Card, Col, Empty, Progress, Row, Space, Tag, Typography } from 'antd';
+import { Button, Col, Empty, Progress, Row, Select, Space, Tag, Typography, Card } from 'antd';
 import type {
-  PullPipelineItem,
+  PullPipelineColumn,
   PullPipelineMetricsSnapshot,
+  PullPipelineStatus,
   PullPipelineSummary,
+  PullPipelineItem,
 } from '../types';
-import type { PullBoardColumn } from '../hooks/usePullPipelineBoard';
-import { PipelineActionMenu } from './pipeline/ActionMenu';
-import { PULL_STAGE_MAP } from '../domain/pipeline/adapters';
 
-interface PullPipelineBoardProps {
-  columns: PullBoardColumn[];
-  summary?: PullPipelineSummary;
-  metrics?: PullPipelineMetricsSnapshot[];
-  loading?: boolean;
-  onItemClick?: (itemId: string) => void;
-  onArchiveItem?: (item: PullPipelineItem) => void;
-  canArchive?: boolean;
-  archivingItemId?: string | null;
-  onTransition: (item: PullPipelineItem, targetStageId: string) => void;
-  transitioningItemId?: string | null;
-  feedbackByItem?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
-}
+const statusLabel: Record<PullPipelineStatus, string> = {
+  NUOVO_ORDINE: 'Nuovo ordine',
+  IN_LAVORAZIONE: 'In lavorazione',
+  EVASO: 'Evaso',
+  NON_EVASO: 'Non evaso',
+};
 
-const statusColor: Record<string, string> = {
+const statusColor: Record<PullPipelineStatus, string> = {
   NUOVO_ORDINE: 'blue',
   IN_LAVORAZIONE: 'gold',
   EVASO: 'green',
   NON_EVASO: 'red',
 };
+
+interface PullPipelineBoardProps {
+  columns: PullPipelineColumn[];
+  summary?: PullPipelineSummary;
+  metrics?: PullPipelineMetricsSnapshot[];
+  loading?: boolean;
+  onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
+  onItemClick?: (itemId: string) => void;
+  onArchiveItem?: (item: PullPipelineItem) => void;
+  canArchive?: boolean;
+  archivingItemId?: string | null;
+}
 
 const formatCurrency = (value?: number) =>
   `€${(value ?? 0).toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
@@ -46,110 +50,98 @@ const FulfillmentProgress = ({ summary }: { summary: PullPipelineSummary }) => (
 
 const PullPipelineCard = ({
   column,
+  onStageChange,
   onItemClick,
   onArchiveItem,
   canArchive,
   archivingItemId,
-  onTransition,
-  transitioningItemId,
-  feedbackByItem,
 }: {
-  column: PullBoardColumn;
+  column: PullPipelineColumn;
+  onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
   onItemClick?: (itemId: string) => void;
   onArchiveItem?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
-  onTransition: (item: PullPipelineItem, targetStageId: string) => void;
-  transitioningItemId?: string | null;
-  feedbackByItem?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
-}) => {
-  const stageLookup = PULL_STAGE_MAP.byId;
-  const stageOrder = PULL_STAGE_MAP.order;
-  return (
-    <Card
-      title={
-        <Space direction="vertical" size={4} style={{ width: '100%' }}>
-          <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-            <Typography.Text strong>{column.stage.label}</Typography.Text>
-            <Tag color={statusColor[column.stage.status]}>{column.stage.label}</Tag>
-          </Space>
-          <Typography.Text type="secondary">{column.stage.description}</Typography.Text>
+}) => (
+  <Card
+    title={
+      <Space direction="vertical" size={4} style={{ width: '100%' }}>
+        <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
+          <Typography.Text strong>{column.label}</Typography.Text>
+          <Tag color={statusColor[column.status]}>{statusLabel[column.status]}</Tag>
         </Space>
-      }
-      bordered
-      style={{ minHeight: 360 }}
-    >
-      <Space direction="vertical" size={12} style={{ width: '100%' }}>
-        {column.items.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nessun cliente" />
-        ) : (
-          column.items.map((item) => {
-            const feedback = feedbackByItem?.[item.id];
-            const itemStage = stageLookup[item.status];
-            return (
-              <Card key={item.id} size="small" bordered style={{ background: '#fafafa' }}>
-                <Space direction="vertical" size={10} style={{ width: '100%' }}>
-                  <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-                    <Typography.Link
-                      style={{ fontWeight: 600 }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onItemClick?.(item.id);
-                      }}
-                    >
-                      {item.contactName ?? item.contactId}
-                    </Typography.Link>
-                    <Tag>{item.ownerName ?? item.ownerId}</Tag>
-                  </Space>
-                  <Space size={12} wrap>
-                    <Typography.Text type="secondary">Valore atteso:</Typography.Text>
-                    <Typography.Text>{formatCurrency(item.expectedValue)}</Typography.Text>
-                  </Space>
-                  <Typography.Text type="secondary">
-                    Ultimo ordine:{' '}
-                    {item.lastOrderDate
-                      ? new Date(item.lastOrderDate).toLocaleDateString('it-IT')
-                      : '—'}
-                  </Typography.Text>
-                  {itemStage ? (
-                    <PipelineActionMenu
-                      stage={itemStage}
-                      stageLookup={stageLookup}
-                      stageOrder={stageOrder}
-                      entityName={item.contactName ?? item.contactId}
-                      onTransition={(targetStageId) => onTransition(item, targetStageId)}
-                      transitionInProgress={transitioningItemId === item.id}
-                      onArchive={
-                        canArchive && onArchiveItem && (item.status === 'EVASO' || item.status === 'NON_EVASO')
-                          ? () => onArchiveItem(item)
-                          : undefined
-                      }
-                      archiveDisabled={archivingItemId === item.id || transitioningItemId === item.id}
-                      feedback={feedback}
-                    />
-                  ) : null}
-                </Space>
-              </Card>
-            );
-          })
-        )}
+        <Typography.Text type="secondary">{column.description}</Typography.Text>
       </Space>
-    </Card>
-  );
-};
+    }
+    bordered
+    style={{ minHeight: 360 }}
+  >
+    <Space direction="vertical" size={12} style={{ width: '100%' }}>
+      {column.items.length === 0 ? (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nessun cliente" />
+      ) : (
+        column.items.map((item) => (
+          <Card key={item.id} size="small" bordered style={{ background: '#fafafa' }}>
+            <Space direction="vertical" size={6} style={{ width: '100%' }}>
+              <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
+                <Typography.Link
+                  style={{ fontWeight: 600 }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onItemClick?.(item.id);
+                  }}
+                >
+                  {item.contactName ?? item.contactId}
+                </Typography.Link>
+                <Tag>{item.ownerName ?? item.ownerId}</Tag>
+              </Space>
+              <Space size={12} wrap>
+                <Typography.Text type="secondary">Valore atteso:</Typography.Text>
+                <Typography.Text>{formatCurrency(item.expectedValue)}</Typography.Text>
+              </Space>
+              <Typography.Text type="secondary">
+                Ultimo ordine: {item.lastOrderDate ? new Date(item.lastOrderDate).toLocaleDateString('it-IT') : '—'}
+              </Typography.Text>
+              {onStageChange ? (
+                <Select<PullPipelineStatus>
+                  size="small"
+                  value={item.status}
+                  onChange={(value) => onStageChange(item.id, value)}
+                  options={Object.entries(statusLabel).map(([value, label]) => ({ value, label }))}
+                />
+              ) : null}
+              {canArchive && (item.status === 'EVASO' || item.status === 'NON_EVASO') ? (
+                <Button
+                  size="small"
+                  danger
+                  ghost
+                  loading={archivingItemId === item.id}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onArchiveItem?.(item);
+                  }}
+                >
+                  Archivia
+                </Button>
+              ) : null}
+            </Space>
+          </Card>
+        ))
+      )}
+    </Space>
+  </Card>
+);
 
 export const PullPipelineBoard = ({
   columns,
   summary,
   metrics,
   loading,
+  onStageChange,
   onItemClick,
   onArchiveItem,
   canArchive,
   archivingItemId,
-  onTransition,
-  transitioningItemId,
-  feedbackByItem,
 }: PullPipelineBoardProps) => {
   if (loading) {
     return <Typography.Text>Caricamento pipeline clienti attivi…</Typography.Text>;
@@ -183,21 +175,15 @@ export const PullPipelineBoard = ({
 
       <Row gutter={[16, 16]}>
         {columns.map((column) => (
-          <Col key={column.stage.status} xs={24} sm={12} lg={6}>
-            {column.query.isLoading ? (
-              <Card loading bordered style={{ minHeight: 360 }} />
-            ) : (
-              <PullPipelineCard
-                column={column}
-                onItemClick={onItemClick}
-                onArchiveItem={onArchiveItem}
-                canArchive={canArchive}
-                archivingItemId={archivingItemId}
-                onTransition={onTransition}
-                transitioningItemId={transitioningItemId}
-                feedbackByItem={feedbackByItem}
-              />
-            )}
+          <Col key={column.status} xs={24} sm={12} lg={6}>
+            <PullPipelineCard
+              column={column}
+              onStageChange={onStageChange}
+              onItemClick={onItemClick}
+              onArchiveItem={onArchiveItem}
+              canArchive={canArchive}
+              archivingItemId={archivingItemId}
+            />
           </Col>
         ))}
       </Row>

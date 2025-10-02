@@ -17,7 +17,6 @@ import type {
   PullPipelineItem,
   PullPipelineMetricsSnapshot,
   PullPipelineSummary,
-  PullPipelineStatus,
   PipelineType,
   KpiValue,
   TrendPoint,
@@ -51,8 +50,6 @@ import type {
   ArchiveResponse,
   PermissionFlags,
   MembershipResponse,
-  PipelineTransitionRequest,
-  PipelineTransitionResponse,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -83,12 +80,11 @@ interface RequestConfig<TBody = unknown> {
   url: string;
   params?: QueryRecord | WithMetricKeys;
   data?: TBody;
-  headers?: Record<string, string>;
 }
 
 async function request<TResponse, TBody = unknown>(config: RequestConfig<TBody>): Promise<TResponse> {
-  const { method, url, params, data, headers } = config;
-  const response = await httpClient.request<TResponse>({ method, url, params, data, headers });
+  const { method, url, params, data } = config;
+  const response = await httpClient.request<TResponse>({ method, url, params, data });
   return response.data;
 }
 
@@ -97,14 +93,6 @@ const call = async <T>(mockFn: () => Promise<T> | T, httpFn: () => Promise<T>): 
     return await mockFn();
   }
   return await httpFn();
-};
-
-const generateIdempotencyKey = (): string => {
-  const cryptoRef = globalThis.crypto;
-  if (cryptoRef && typeof cryptoRef.randomUUID === 'function') {
-    return cryptoRef.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 };
 
 const normalizeTerritory = (territory?: string) => (territory === 'ALL' ? undefined : territory);
@@ -306,14 +294,13 @@ export const Api = {
         });
       },
     ),
-  getPullPipelineItems: (params?: { status?: PullPipelineStatus }) =>
+  getPullPipelineItems: () =>
     call<PullPipelineItem[]>(
-      () => mockApi.getPullPipelineItems(params),
+      () => mockApi.getPullPipelineItems(),
       () =>
         request<PullPipelineItem[]>({
           method: 'get',
           url: '/crm/pipeline/pull',
-          params: params?.status ? { status: params.status } : undefined,
         }),
     ),
   updatePullPipelineStage: (payload: UpdatePullPipelineStagePayload) =>
@@ -364,17 +351,6 @@ export const Api = {
           method: 'post',
           url: '/crm/pipeline/archive',
           data: payload,
-        }),
-    ),
-  transitionPipelineStage: (payload: PipelineTransitionRequest) =>
-    call<PipelineTransitionResponse>(
-      () => mockApi.transitionPipelineStage(payload),
-      () =>
-        request<PipelineTransitionResponse, PipelineTransitionRequest>({
-          method: 'post',
-          url: '/pipeline/transition',
-          data: payload,
-          headers: { 'Idempotency-Key': generateIdempotencyKey() },
         }),
     ),
   getOrders: () =>
