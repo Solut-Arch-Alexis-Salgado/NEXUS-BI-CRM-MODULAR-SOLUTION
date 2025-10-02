@@ -13,44 +13,51 @@ datasource db {
 // --- ENTITÀ CORE ---
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  password     String
-  
-  contacts     Contact[]
-  leads        Lead[]
-  orders       Order[]
-  visits       Visit[]
-  proposals    Proposal[]
-  interactions Interaction[]
-  pullPipeline PipelinePull[]
-  statusChanges ContactStatusHistory[]
+  id             String        @id @default(cuid())
+  email          String        @unique
+  password       String
+  role           UserRole      @default(AGENTE)
 
-  deletedAt    DateTime?
+  contacts       Contact[]
+  leads          Lead[]
+  orders         Order[]
+  visits         Visit[]
+  proposals      Proposal[]
+  interactions   Interaction[]
+  pullPipeline   PipelinePull[]
+  statusChanges  ContactStatusHistory[]
+  pipelineEvents PipelineHistory[] @relation("PipelineHistoryPerformedBy")
+  auditLogs      AuditLog[]
+  archiveRequestsRequested ArchiveRequest[] @relation("ArchiveRequestedBy")
+  archiveRequestsDecided   ArchiveRequest[] @relation("ArchiveDecidedBy")
+
+  deletedAt      DateTime?
 }
 
 model Contact {
-  id                   String        @id @default(cuid())
+  id                   String          @id @default(cuid())
   firstName            String
   lastName             String
-  email                String        @unique
+  email                String          @unique
   phone                String?
   company              String?
-  
+
   ownerId              String
-  owner                User          @relation(fields: [ownerId], references: [id])
-  
+  owner                User            @relation(fields: [ownerId], references: [id])
+
   leads                Lead[]
   orders               Order[]
   visits               Visit[]
   interactions         Interaction[]
   pullPipeline         PipelinePull[]
-  memberships          PipelineMembership[]
   statusHistory        ContactStatusHistory[]
+  pipelineStates       PipelineState[]
+  pipelineHistory      PipelineHistory[]
+  archiveRequests      ArchiveRequest[]
 
-  isActive             Boolean       @default(false)
-  newsletterSubscribed Boolean       @default(false)
-  whatsappOptIn        Boolean       @default(false)
+  isActive             Boolean         @default(false)
+  newsletterSubscribed Boolean         @default(false)
+  whatsappOptIn        Boolean         @default(false)
 
   deletedAt            DateTime?
 }
@@ -184,19 +191,84 @@ model PipelinePull {
   updatedAt     DateTime           @updatedAt
 }
 
-model PipelineMembership {
-  id            String        @id @default(cuid())
-  contactId     String
-  contact       Contact       @relation(fields: [contactId], references: [id])
-  pipelineType  PipelineType
-  stage         String
-  isActive      Boolean       @default(true)
-  activatedAt   DateTime      @default(now())
-  deactivatedAt DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+model PipelineState {
+  id           String        @id @default(uuid()) @db.Uuid
+  contactId    String        @map("contact_id")
+  contact      Contact       @relation(fields: [contactId], references: [id])
+  pipelineType PipelineType  @map("pipeline_type")
+  stageKey     String        @map("stage_key") @db.Text
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
 
-  @@unique([contactId, pipelineType])
+  @@unique([contactId, pipelineType], name: "pipeline_state_contact_pipeline_unique")
+  @@index([pipelineType, stageKey], name: "pipeline_state_pipeline_stage_idx")
+  @@map("pipeline_state")
+}
+
+model PipelineHistory {
+  id            String        @id @default(uuid()) @db.Uuid
+  contactId     String        @map("contact_id")
+  contact       Contact       @relation(fields: [contactId], references: [id])
+  fromPipeline  PipelineType? @map("from_pipeline")
+  fromStage     String?       @map("from_stage") @db.Text
+  toPipeline    PipelineType? @map("to_pipeline")
+  toStage       String?       @map("to_stage") @db.Text
+  performedById String?       @map("performed_by")
+  performedBy   User?         @relation("PipelineHistoryPerformedBy", fields: [performedById], references: [id])
+  note          String?       @db.Text
+  occurredAt    DateTime      @default(now()) @map("at")
+
+  @@index([contactId, occurredAt], name: "pipeline_history_contact_at_idx")
+  @@map("pipeline_history")
+}
+
+model AuditLog {
+  id        String          @id @default(uuid()) @db.Uuid
+  actorId   String?         @map("actor_id")
+  actor     User?           @relation(fields: [actorId], references: [id])
+  eventType AuditEventType  @map("event_type")
+  payload   Json
+  createdAt DateTime        @default(now()) @map("at")
+
+  @@map("audit_log")
+}
+
+model ArchiveRequest {
+  id            String               @id @default(uuid()) @db.Uuid
+  contactId     String               @map("contact_id")
+  contact       Contact              @relation(fields: [contactId], references: [id])
+  requestedById String               @map("requested_by")
+  requestedBy   User                 @relation("ArchiveRequestedBy", fields: [requestedById], references: [id])
+  reason        String               @db.Text
+  status        ArchiveRequestStatus @default(PENDING)
+  decidedById   String?              @map("decided_by")
+  decidedBy     User?                @relation("ArchiveDecidedBy", fields: [decidedById], references: [id])
+  decidedAt     DateTime?            @map("decided_at")
+  createdAt     DateTime             @default(now()) @map("created_at")
+
+  @@index([contactId, status], name: "archive_request_contact_status_idx")
+  @@map("archive_request")
+}
+
+model DataFixJournal {
+  id              String         @id @default(uuid()) @db.Uuid
+  action          DataFixAction
+  targetContactId String         @map("target_contact_id")
+  details         Json
+  createdAt       DateTime       @default(now()) @map("at")
+
+  @@map("data_fix_journal")
+}
+
+model IdempotencyKey {
+  id         String          @id @default(uuid()) @db.Uuid
+  key        String          @unique
+  eventType  AuditEventType  @map("event_type")
+  resourceId String          @map("resource_id")
+  response   Json
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  @@map("idempotency_key")
 }
 
 model ContactStatusHistory {
@@ -211,15 +283,6 @@ model ContactStatusHistory {
   stage            String?
   note             String?       @db.Text
   createdAt        DateTime      @default(now())
-}
-
-model ArchivePermission {
-  id        String         @id @default(cuid())
-  role      ArchiveRole
-  feature   ArchiveFeature
-  createdAt DateTime       @default(now())
-
-  @@unique([role, feature])
 }
 
 model Interaction {
@@ -304,12 +367,32 @@ enum PipelineType {
   PULL
 }
 
-enum ArchiveRole {
+enum UserRole {
+  ADMIN
+  SUPERVISORE
+  AGENTE
   BACKOFFICE
   CEO
   OWNER
 }
 
-enum ArchiveFeature {
-  ARCHIVE_LEAD
+enum AuditEventType {
+  PROMOTION
+  TRANSITION
+  ARCHIVE_REQUESTED
+  ARCHIVE_APPROVED
+  ARCHIVE_REJECTED
+  DATA_FIX
+}
+
+enum ArchiveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DataFixAction {
+  REMOVE_DUPLICATE
+  MERGE_STATE
+  NORMALIZE_STAGE
 }

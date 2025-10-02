@@ -305,7 +305,7 @@ _status_history: list[ContactStatusHistoryEntry] = [
     for item in _load_fixture("crm_status_history")
 ]
 
-_pipeline_memberships: list[_MembershipState] = _bootstrap_memberships()
+_pipeline_memberships: list[_MembershipState] = []
 
 _PUSH_STAGE_ORDER: list[LeadStage] = [
     "NUOVI",
@@ -418,6 +418,9 @@ def _bootstrap_memberships() -> list[_MembershipState]:
             push_membership.isActive = False
             push_membership.deactivatedAt = item.createdAt
     return list(registry.values())
+
+
+_pipeline_memberships = _bootstrap_memberships()
 
 
 def _get_membership(contact_id: str, pipeline: PipelineTypeLiteral) -> Optional[_MembershipState]:
