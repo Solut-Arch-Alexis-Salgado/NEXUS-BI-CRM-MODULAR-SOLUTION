@@ -72,6 +72,13 @@ const snapshotsStore: AccountSnapshot[] = [...mockSnapshots];
 const pullPipelineStore: PullPipelineItem[] = [...mockPullPipelineItems];
 const journalStore: JournalEntry[] = [...mockJournalEntries];
 
+const ARCHIVE_ENABLED_ROLES = new Set(['BACKOFFICE', 'CEO', 'OWNER']);
+let activeMockUserRole: string | null = null;
+
+export const setMockUserRole = (role: string | null | undefined) => {
+  activeMockUserRole = role ? role.toUpperCase() : null;
+};
+
 const PUSH_STAGE_ORDER: LeadStatus[] = [
   'NUOVI',
   'QUALIFICATI',
@@ -777,7 +784,15 @@ export const mockApi = {
     };
   },
   async getMyPermissions(): Promise<PermissionFlags> {
-    return { canArchive: true, canTransition: true };
+    const role = activeMockUserRole ?? '';
+    const canArchive = ARCHIVE_ENABLED_ROLES.has(role);
+    const canTransition = true;
+    return {
+      canArchive,
+      archive: canArchive,
+      canTransition,
+      transition: canTransition,
+    } satisfies PermissionFlags;
   },
   async getMembership(contactId: string): Promise<MembershipResponse> {
     const memberships: MembershipInfo[] = [];
