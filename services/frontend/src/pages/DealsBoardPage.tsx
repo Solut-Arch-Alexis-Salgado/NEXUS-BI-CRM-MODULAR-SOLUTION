@@ -21,7 +21,7 @@ const DealsBoardPage = () => {
   const pullBoard = usePullPipelineBoard();
   const { message } = AntApp.useApp();
   const queryClient = useQueryClient();
-  const { canArchive } = useAuth();
+  const { canArchive, canTransition } = useAuth();
   const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
   const [promotionLead, setPromotionLead] = useState<Lead | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
@@ -237,7 +237,7 @@ const DealsBoardPage = () => {
         <PipelineBoard
           columns={pushBoard.columns}
           summary={pushBoard.summary}
-          onLeadMove={pushBoard.onLeadMove}
+          onLeadMove={canTransition ? pushBoard.onLeadMove : undefined}
           loading={pushBoard.isLoading}
           onLeadClick={handleLeadClick}
           onPromoteLead={(lead) => {
@@ -247,6 +247,7 @@ const DealsBoardPage = () => {
           promotingLeadId={promotingLeadId}
           archivingLeadId={archiveTarget?.type === 'PUSH' ? archivingEntityId : null}
           canArchive={canArchive}
+          canTransition={canTransition}
         />
       ) : (
         <PullPipelineBoard
@@ -254,11 +255,12 @@ const DealsBoardPage = () => {
           summary={pullBoard.summary}
           metrics={pullBoard.metrics}
           loading={pullBoard.isLoading}
-          onStageChange={pullBoard.onStageChange}
+          onStageChange={canTransition ? pullBoard.onStageChange : undefined}
           onItemClick={handlePullItemClick}
           onArchiveItem={canArchive ? (item) => setArchiveTarget({ type: 'PULL', item }) : undefined}
           archivingItemId={archiveTarget?.type === 'PULL' ? archivingEntityId : null}
           canArchive={canArchive}
+          canTransition={canTransition}
         />
       )}
 

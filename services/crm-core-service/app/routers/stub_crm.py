@@ -1206,7 +1206,10 @@ def get_pipeline_membership(contactId: str = Query(...)):
 @router.get("/permissions/me", response_model=PermissionFlags)
 def get_my_permissions(x_role: Optional[str] = Header(default=None, alias="X-Role")):
     role = (x_role or "").upper()
-    return PermissionFlags(canArchive=role in _ALLOWED_ARCHIVE_ROLES)
+    return PermissionFlags(
+        canArchive=role in _ALLOWED_ARCHIVE_ROLES,
+        canTransition=True,
+    )
 
 
 @router.get("/journal", response_model=list[JournalEntry])

@@ -24,6 +24,7 @@ interface AuthContextValue {
   setActiveTerritory: (territory: TerritoryFilter) => void;
   allowedTerritories: Territory[];
   canArchive: boolean;
+  canTransition: boolean;
 }
 
 const AUTH_USERS: AuthenticatedUser[] = [
@@ -68,7 +69,10 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export const AuthProvider = ({ children }: PropsWithChildren) => {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [activeTerritory, setActiveTerritory] = useState<TerritoryFilter>('ALL');
-  const [permissions, setPermissions] = useState<PermissionFlags>({ canArchive: false });
+  const [permissions, setPermissions] = useState<PermissionFlags>({
+    canArchive: false,
+    canTransition: false,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -94,7 +98,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
   useEffect(() => {
     if (!user) {
-      setPermissions({ canArchive: false });
+      setPermissions({ canArchive: false, canTransition: false });
       return;
     }
     let cancelled = false;
@@ -107,7 +111,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       .catch((error) => {
         console.warn('Impossibile recuperare i permessi utente', error);
         if (!cancelled) {
-          setPermissions({ canArchive: false });
+          setPermissions({ canArchive: false, canTransition: false });
         }
       });
     return () => {
@@ -133,7 +137,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   const logout = useCallback(() => {
     setUser(null);
     setActiveTerritory('ALL');
-    setPermissions({ canArchive: false });
+    setPermissions({ canArchive: false, canTransition: false });
     setApiUserRole(null);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(storageKey);
@@ -181,6 +185,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       setActiveTerritory: setTerritory,
       allowedTerritories,
       canArchive: permissions.canArchive,
+      canTransition: permissions.canTransition,
     }),
     [
       activeTerritory,
@@ -189,6 +194,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       login,
       logout,
       permissions.canArchive,
+      permissions.canTransition,
       setTerritory,
       user,
     ]

@@ -86,3 +86,4 @@ class PermissionFlags(BaseModel):
     """Feature flags derived from the authenticated role."""
 
     canArchive: bool = False
+    canTransition: bool = False

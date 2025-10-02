@@ -777,7 +777,7 @@ export const mockApi = {
     };
   },
   async getMyPermissions(): Promise<PermissionFlags> {
-    return { canArchive: true };
+    return { canArchive: true, canTransition: true };
   },
   async getMembership(contactId: string): Promise<MembershipResponse> {
     const memberships: MembershipInfo[] = [];

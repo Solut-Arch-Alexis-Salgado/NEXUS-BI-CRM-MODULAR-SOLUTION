@@ -31,6 +31,7 @@ interface PullPipelineBoardProps {
   onArchiveItem?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
+  canTransition?: boolean;
 }
 
 const formatCurrency = (value?: number) =>
@@ -55,6 +56,7 @@ const PullPipelineCard = ({
   onArchiveItem,
   canArchive,
   archivingItemId,
+  canTransition = true,
 }: {
   column: PullPipelineColumn;
   onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
@@ -62,6 +64,7 @@ const PullPipelineCard = ({
   onArchiveItem?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
+  canTransition?: boolean;
 }) => (
   <Card
     title={
@@ -102,12 +105,13 @@ const PullPipelineCard = ({
               <Typography.Text type="secondary">
                 Ultimo ordine: {item.lastOrderDate ? new Date(item.lastOrderDate).toLocaleDateString('it-IT') : '—'}
               </Typography.Text>
-              {onStageChange ? (
+              {onStageChange && canTransition ? (
                 <Select<PullPipelineStatus>
                   size="small"
                   value={item.status}
                   onChange={(value) => onStageChange(item.id, value)}
                   options={Object.entries(statusLabel).map(([value, label]) => ({ value, label }))}
+                  disabled={!canTransition}
                 />
               ) : null}
               {canArchive && (item.status === 'EVASO' || item.status === 'NON_EVASO') ? (
@@ -142,6 +146,7 @@ export const PullPipelineBoard = ({
   onArchiveItem,
   canArchive,
   archivingItemId,
+  canTransition = true,
 }: PullPipelineBoardProps) => {
   if (loading) {
     return <Typography.Text>Caricamento pipeline clienti attivi…</Typography.Text>;
@@ -183,6 +188,7 @@ export const PullPipelineBoard = ({
               onArchiveItem={onArchiveItem}
               canArchive={canArchive}
               archivingItemId={archivingItemId}
+              canTransition={canTransition}
             />
           </Col>
         ))}
