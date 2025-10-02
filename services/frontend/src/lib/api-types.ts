@@ -175,8 +175,13 @@ export interface ArchiveResponse {
   historyEntry: ContactStatusHistoryEntry;
 }
 
-export interface PermissionFlags {
-  canArchive: boolean;
+export type PermissionFlags = Record<string, boolean>;
+
+export interface PermissionsResponse {
+  userId: string;
+  role: string;
+  canonicalRole: string;
+  permissions: PermissionFlags;
 }
 
 export interface MembershipResponse {

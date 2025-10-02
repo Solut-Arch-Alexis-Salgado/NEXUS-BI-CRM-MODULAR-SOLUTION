@@ -57,7 +57,7 @@ import type {
   PromotionResponse,
   ArchiveRequest,
   ArchiveResponse,
-  PermissionFlags,
+  PermissionsResponse,
   MembershipResponse,
   MembershipInfo,
   ContactStatusHistoryEntry,
@@ -757,8 +757,20 @@ export const mockApi = {
       query: params.query,
     };
   },
-  async getMyPermissions(): Promise<PermissionFlags> {
-    return { canArchive: true };
+  async getMyPermissions(): Promise<PermissionsResponse> {
+    return {
+      userId: 'mock-user',
+      role: 'BACKOFFICE',
+      canonicalRole: 'BACKOFFICE',
+      permissions: {
+        promote: true,
+        transition: true,
+        archive_immediate: true,
+        archive_request: true,
+        approve_archive: false,
+        reject_archive: false,
+      },
+    };
   },
   async getMembership(contactId: string): Promise<MembershipResponse> {
     const memberships: MembershipInfo[] = [];

@@ -15,7 +15,8 @@ import { Api } from '../lib';
 import type { ArchiveRequest, ArchiveResponse, PromotionRequest, PromotionResponse } from '../lib';
 import type { PaginatedContacts } from '../lib';
 import { useAuth } from '../context/AuthContext';
-import { buildPullStageConfig, buildPushStageConfig } from '../domain/pipeline/types';
+import { buildPushStageConfig } from '../domain/pipeline/pushStageMap';
+import { buildPullStageConfig } from '../domain/pipeline/pullStageMap';
 
 const DealsBoardPage = () => {
   const [pipeline, setPipeline] = useState<PipelineType>('PUSH');

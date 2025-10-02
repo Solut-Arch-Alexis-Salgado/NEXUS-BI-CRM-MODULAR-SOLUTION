@@ -10,6 +10,7 @@ import { archiveContact, promote, transition } from '../../lib/api/pipeline';
 import { usePermissions } from '../../state/permissions';
 import type { UnifiedPipelineStageConfig } from '../../domain/pipeline/types';
 import { getUnifiedStageName } from '../../domain/pipeline/types';
+import { getAllowedTransitions } from '../../domain/pipeline/getAllowedTransitions';
 
 interface ActionMenuProps {
   entityId: string;
@@ -73,6 +74,7 @@ export const ActionMenu = ({
     canArchiveRequest,
     canTransitionForward,
     canTransitionBackward,
+    isLoading: permissionsLoading,
   } = usePermissions();
   const [modalState, setModalState] = useState<ModalState | null>(null);
 
@@ -92,8 +94,8 @@ export const ActionMenu = ({
   const previousStageId = currentIndex > 0 ? orderedStageIds[currentIndex - 1] : undefined;
 
   const allowedTransitions = useMemo(
-    () => new Set(stageConfig.stages[currentStageId]?.allowedTransitions ?? []),
-    [currentStageId, stageConfig.stages],
+    () => new Set(getAllowedTransitions(stageConfig, currentStageId)),
+    [currentStageId, stageConfig],
   );
 
   const moveToOptions = useMemo(() => {
@@ -113,13 +115,24 @@ export const ActionMenu = ({
       : 'Archivia';
 
   const items = useMemo<MenuProps['items']>(() => {
+    const isReady = !permissionsLoading;
     const canMoveForward =
-      Boolean(nextStageId) && nextStageId !== undefined && allowedTransitions.has(nextStageId) && canTransitionForward;
+      isReady &&
+      Boolean(nextStageId) &&
+      nextStageId !== undefined &&
+      allowedTransitions.has(nextStageId) &&
+      canTransitionForward;
     const canMoveBackward =
+      isReady &&
       Boolean(previousStageId) &&
       previousStageId !== undefined &&
       allowedTransitions.has(previousStageId) &&
       canTransitionBackward;
+    const canShowMoveTo =
+      isReady && (canTransitionForward || canTransitionBackward) && moveToOptions.length > 0;
+    const canPromoteLead = isReady && canPromote;
+    const canArchiveAction =
+      isReady && canArchiveOverride && (canArchiveImmediate || canArchiveRequest);
 
     const menuItems: MenuProps['items'] = [
       {
@@ -136,8 +149,7 @@ export const ActionMenu = ({
         ? {
             key: 'move_to',
             label: 'Sposta a…',
-            disabled:
-              (!canTransitionForward && !canTransitionBackward) || moveToOptions.length === 0,
+            disabled: !canShowMoveTo,
             children: moveToOptions,
           }
         : null,
@@ -145,13 +157,13 @@ export const ActionMenu = ({
         ? {
             key: 'promote',
             label: 'Promuovi a PULL',
-            disabled: !canPromote,
+            disabled: !canPromoteLead,
           }
         : null,
       {
         key: 'archive',
         label: archiveLabel,
-        disabled: !(canArchiveImmediate || canArchiveRequest) || !canArchiveOverride,
+        disabled: !canArchiveAction,
       },
     ];
 
@@ -169,6 +181,7 @@ export const ActionMenu = ({
     moveToOptions,
     nextStageId,
     pipelineType,
+    permissionsLoading,
     previousStageId,
   ]);
 
@@ -228,6 +241,10 @@ export const ActionMenu = ({
 
   const handleMenuClick: MenuProps['onClick'] = ({ key, domEvent }) => {
     domEvent.stopPropagation();
+    if (permissionsLoading) {
+      return;
+    }
+
     if (key === 'move_forward' && nextStageId && allowedTransitions.has(nextStageId)) {
       setModalState({ kind: 'transition', targetStageId: nextStageId });
       return;
@@ -236,11 +253,22 @@ export const ActionMenu = ({
       setModalState({ kind: 'transition', targetStageId: previousStageId });
       return;
     }
-    if (key === 'promote' && pipelineType === 'PUSH' && currentStageId === 'CONFERMA' && canPromote) {
+    if (
+      key === 'promote' &&
+      pipelineType === 'PUSH' &&
+      currentStageId === 'CONFERMA' &&
+      canPromote &&
+      !permissionsLoading
+    ) {
       setModalState({ kind: 'promote' });
       return;
     }
-    if (key === 'archive' && (canArchiveImmediate || canArchiveRequest) && canArchiveOverride) {
+    if (
+      key === 'archive' &&
+      (canArchiveImmediate || canArchiveRequest) &&
+      canArchiveOverride &&
+      !permissionsLoading
+    ) {
       setModalState({
         kind: 'archive',
         mode: canArchiveImmediate ? 'immediate' : 'request',
@@ -267,6 +295,8 @@ export const ActionMenu = ({
           size="small"
           type="text"
           icon={<EllipsisOutlined />}
+          loading={permissionsLoading}
+          disabled={permissionsLoading}
           onClick={(event) => event.stopPropagation()}
         />
       </Dropdown>
