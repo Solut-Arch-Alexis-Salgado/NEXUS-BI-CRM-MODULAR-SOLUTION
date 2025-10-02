@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Api } from '../lib';
 import { PIPELINE_PUSH_STAGES } from '../types';
-import type { Lead, LeadStatus, PipelineColumn, PipelineMetricSnapshot, PipelineSummary } from '../types';
+import type { Lead, PipelineColumn, PipelineMetricSnapshot, PipelineSummary } from '../types';
 import { useLeads } from './useLeads';
-import { useAuth } from '../context/AuthContext';
 
 type LeadsQueryResult = ReturnType<typeof useLeads>;
 
@@ -16,20 +15,10 @@ export type UsePipelineBoardResult = Omit<LeadsQueryResult, 'isLoading'> & {
   summaryQuery: UseQueryResult<PipelineSummary, unknown>;
   pipelineMetrics: PipelineMetricSnapshot[] | undefined;
   metricsQuery: UseQueryResult<PipelineMetricSnapshot[], unknown>;
-  onLeadMove: (leadId: string, newStatus: LeadStatus) => void;
-  moveMutation: UseMutationResult<
-    Lead,
-    unknown,
-    { leadId: string; stage: LeadStatus; previousStage?: LeadStatus },
-    unknown
-  >;
 };
 
 export const usePushPipelineBoard = (): UsePipelineBoardResult => {
   const leadsQuery = useLeads();
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const actorName = user ? `${user.firstName} ${user.lastName}` : 'Operatore CRM';
   const summaryQuery = useQuery<PipelineSummary>({
     queryKey: ['pipeline', 'summary', 'PUSH'],
     queryFn: async () => (await Api.getPipelineSummary('PUSH')) as PipelineSummary,
@@ -37,31 +26,6 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
   const metricsQuery = useQuery<PipelineMetricSnapshot[]>({
     queryKey: ['pipeline', 'metrics', 'PUSH'],
     queryFn: async () => (await Api.getPipelineMetrics('PUSH')) as PipelineMetricSnapshot[],
-  });
-
-  const moveMutation = useMutation<
-    Lead,
-    unknown,
-    { leadId: string; stage: LeadStatus; previousStage?: LeadStatus }
-  >({
-    mutationFn: ({ leadId, stage }: { leadId: string; stage: LeadStatus }) =>
-      Api.updateLeadStage(leadId, stage),
-    onSuccess: (updatedLead, variables) => {
-      queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
-        current ? current.map((lead) => (lead.id === updatedLead.id ? updatedLead : lead)) : current,
-      );
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
-      void Api.postJournalEvent({
-        contactId: updatedLead.contactId,
-        pipeline: 'PUSH',
-        kind: 'STAGE_CHANGE',
-        performedAt: new Date().toISOString(),
-        actor: actorName,
-        fromStage: variables?.previousStage,
-        toStage: variables?.stage ?? updatedLead.status,
-      }).catch(() => undefined);
-    },
   });
 
   const columns = useMemo<PipelineColumn[]>(() => {
@@ -77,13 +41,7 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
     });
   }, [leadsQuery.data]);
 
-  const onLeadMove = (leadId: string, newStatus: LeadStatus) => {
-    const previousStage = leadsQuery.data?.find((lead) => lead.id === leadId)?.status;
-    moveMutation.mutate({ leadId, stage: newStatus, previousStage });
-  };
-
-  const isLoading =
-    leadsQuery.isLoading || summaryQuery.isLoading || metricsQuery.isLoading || moveMutation.isPending;
+  const isLoading = leadsQuery.isLoading || summaryQuery.isLoading || metricsQuery.isLoading;
 
   return {
     ...leadsQuery,
@@ -93,7 +51,5 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
     summaryQuery,
     pipelineMetrics: metricsQuery.data,
     metricsQuery,
-    onLeadMove,
-    moveMutation,
   };
 };
