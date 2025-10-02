@@ -11,6 +11,22 @@ from .pipeline import (
     PromoteRequest,
     PromoteResponse,
 )
+from .pipeline_domain import (
+    ArchiveActionResponse,
+    ArchiveDecisionPayload,
+    ArchiveRequestOut,
+    ArchiveRequestPayload,
+    AuditLogOut,
+    ContactSummary,
+    IdempotencyMeta,
+    PermissionsResponse,
+    PipelineHistoryOut,
+    PipelineStateOut,
+    PromotionRequest,
+    PromotionResponse as DomainPromotionResponse,
+    TransitionRequest,
+    TransitionResponse,
+)
 
 __all__ = [
     "ArchiveRequest",
@@ -22,4 +38,18 @@ __all__ = [
     "PipelineTypeLiteral",
     "PromoteRequest",
     "PromoteResponse",
+    "ArchiveActionResponse",
+    "ArchiveDecisionPayload",
+    "ArchiveRequestOut",
+    "ArchiveRequestPayload",
+    "AuditLogOut",
+    "ContactSummary",
+    "IdempotencyMeta",
+    "PermissionsResponse",
+    "PipelineHistoryOut",
+    "PipelineStateOut",
+    "PromotionRequest",
+    "DomainPromotionResponse",
+    "TransitionRequest",
+    "TransitionResponse",
 ]

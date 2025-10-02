@@ -5,7 +5,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -27,6 +27,7 @@ else:  # pragma: no cover - stub mode evita Prisma
 # --- Configurazione ---
 app = FastAPI(title="Nexus CRM Core API - v3.2 (Soft-Delete Ready)")
 prisma = Prisma(auto_register=True) if not STUB_MODE and Prisma is not None else None
+app.state.prisma = prisma
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Stub routers for mock mode
@@ -36,6 +37,14 @@ if STUB_MODE:
 
     app.include_router(stub_crm_router)
     app.include_router(stub_analytics_router)
+else:
+    from app.routers.contacts_archive import router as contacts_archive_router
+    from app.routers.permissions import router as permissions_router
+    from app.routers.pipeline_api import router as pipeline_router
+
+    app.include_router(pipeline_router, dependencies=[Depends(get_current_user)])
+    app.include_router(contacts_archive_router, dependencies=[Depends(get_current_user)])
+    app.include_router(permissions_router, dependencies=[Depends(get_current_user)])
 
 # --- Configurazione Sicurezza (JWT) ---
 SECRET_KEY = "la-tua-chiave-segreta-super-difficile"
@@ -61,6 +70,7 @@ if not STUB_MODE:
 class UserOut(BaseModel):
     id: str
     email: EmailStr
+    role: str
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -97,7 +107,7 @@ def create_access_token(data: dict):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
-async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> User:
+async def get_current_user(request: Request, token: Annotated[str, Depends(oauth2_scheme)]) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -114,6 +124,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Use
     user = await User.prisma().find_unique(where={"email": email, "deletedAt": None}) # Aggiunto controllo soft-delete
     if user is None:
         raise credentials_exception
+    request.state.user = user
     return user
 
 
@@ -138,8 +149,8 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     user = await User.prisma().find_first(where={"email": form_data.username, "deletedAt": None}) # Aggiunto controllo soft-delete
     if not user or not verify_password(form_data.password, user.password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email o password non corretti", headers={"WWW-Authenticate": "Bearer"})
-    access_token = create_access_token(data={"sub": user.email})
-    return {"access_token": access_token, "token_type": "bearer"}
+    access_token = create_access_token(data={"sub": user.email, "role": user.role})
+    return {"access_token": access_token, "token_type": "bearer", "role": user.role}
 
 @app.get("/users/me", response_model=UserOut, tags=["Users"])
 async def read_users_me(current_user: Annotated[User, Depends(get_current_user)]):

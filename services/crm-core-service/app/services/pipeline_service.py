@@ -1,0 +1,679 @@
+"""Transactional pipeline operations on the CRM pipelines."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+from fastapi.encoders import jsonable_encoder
+from prisma import Prisma
+from prisma.enums import ArchiveRequestStatus, AuditEventType, PipelineType
+from prisma.errors import UniqueViolationError
+from prisma.models import ArchiveRequest, AuditLog, Contact, PipelineHistory, PipelineState
+
+from .permissions import ActorContext
+
+
+@dataclass(slots=True)
+class PromotionResult:
+    payload: dict[str, Any]
+    idempotency_key: Optional[str]
+    replayed: bool = False
+
+
+@dataclass(slots=True)
+class TransitionResult:
+    payload: dict[str, Any]
+
+
+@dataclass(slots=True)
+class ArchiveResult:
+    payload: dict[str, Any]
+
+
+class PipelineServiceError(Exception):
+    """Domain level exception raised for pipeline service violations."""
+
+    def __init__(self, status_code: int, detail: str):
+        self.status_code = status_code
+        self.detail = detail
+        super().__init__(detail)
+
+
+class PipelineService:
+    """Encapsulates the transactional workflows for pipeline operations."""
+
+    def __init__(self, client: Prisma):
+        self._client = client
+
+    async def promote_push_to_pull(
+        self,
+        *,
+        contact_id: str,
+        from_pipeline: PipelineType,
+        from_stage: str,
+        to_pipeline: PipelineType,
+        to_stage: str,
+        note: Optional[str],
+        actor: ActorContext,
+        idempotency_key: Optional[str],
+    ) -> PromotionResult:
+        if not actor.permissions.promote:
+            raise PipelineServiceError(403, "L'utente non ha i permessi per promuovere contatti.")
+
+        if from_pipeline != PipelineType.PUSH or to_pipeline != PipelineType.PULL:
+            raise PipelineServiceError(422, "La promozione supporta esclusivamente PUSH → PULL.")
+
+        normalized_from = _normalize_stage(from_stage)
+        normalized_to = _normalize_stage(to_stage)
+
+        if not normalized_from:
+            raise PipelineServiceError(422, "Stage di origine non valido.")
+        if not normalized_to:
+            raise PipelineServiceError(422, "Stage di destinazione non valido.")
+
+        key = idempotency_key.strip() if idempotency_key else None
+        if key:
+            existing = await self._client.idempotencykey.find_unique(where={"key": key})
+            if existing is not None:
+                payload = existing.response
+                payload.setdefault("idempotency", {"key": key, "replayed": True})
+                payload["idempotency"]["replayed"] = True
+                return PromotionResult(payload=payload, idempotency_key=key, replayed=True)
+
+        async with self._client.tx() as prisma:
+            contact = await prisma.contact.find_unique(where={"id": contact_id})
+            if contact is None or contact.deletedAt is not None:
+                raise PipelineServiceError(404, "Contatto non trovato o già archiviato.")
+
+            pull_state = await prisma.pipelinestate.find_first(
+                where={"contactId": contact_id, "pipelineType": PipelineType.PULL}
+            )
+            if pull_state is not None:
+                raise PipelineServiceError(409, "Il contatto è già presente nella pipeline PULL.")
+
+            push_state = await prisma.pipelinestate.find_first(
+                where={"contactId": contact_id, "pipelineType": PipelineType.PUSH}
+            )
+            if push_state is None:
+                raise PipelineServiceError(422, "Nessuno stato PUSH attivo trovato per il contatto.")
+
+            current_push_stage = _normalize_stage(push_state.stageKey)
+            if current_push_stage != normalized_from:
+                raise PipelineServiceError(
+                    422,
+                    "Lo stage corrente della pipeline PUSH non corrisponde alla richiesta.",
+                )
+
+            await prisma.pipelinestate.delete(where={"id": push_state.id})
+
+            new_state = await prisma.pipelinestate.create(
+                data={
+                    "contactId": contact_id,
+                    "pipelineType": PipelineType.PULL,
+                    "stageKey": normalized_to,
+                }
+            )
+
+            history = await prisma.pipelinehistory.create(
+                data={
+                    "contactId": contact_id,
+                    "fromPipeline": PipelineType.PUSH,
+                    "fromStage": current_push_stage,
+                    "toPipeline": PipelineType.PULL,
+                    "toStage": normalized_to,
+                    "performedById": actor.id,
+                    "note": note,
+                }
+            )
+
+            tag_applied = False
+            tag_update_status: str = "not_applicable"
+            contact_update_data: dict[str, Any] = {"isActive": True}
+            existing_tags = getattr(contact, "tags", None)
+            if isinstance(existing_tags, list):
+                if "CLIENTE_ATTIVO" not in existing_tags:
+                    contact_update_data["tags"] = existing_tags + ["CLIENTE_ATTIVO"]
+                    tag_applied = True
+                    tag_update_status = "applied"
+                else:
+                    tag_update_status = "already_present"
+            else:
+                tag_update_status = "missing_field"
+
+            updated_contact = await prisma.contact.update(
+                where={"id": contact_id},
+                data=contact_update_data,
+            )
+
+            audit_payload = {
+                "contactId": contact_id,
+                "from": {
+                    "pipeline": from_pipeline.value,
+                    "stage": current_push_stage,
+                },
+                "to": {
+                    "pipeline": to_pipeline.value,
+                    "stage": normalized_to,
+                },
+                "note": note,
+                "tagUpdate": tag_update_status,
+            }
+            if key:
+                audit_payload["idempotencyKey"] = key
+
+            audit = await prisma.auditlog.create(
+                data={
+                    "actorId": actor.id,
+                    "eventType": AuditEventType.PROMOTION,
+                    "payload": audit_payload,
+                }
+            )
+
+            payload = {
+                "pipeline_state": _serialize_state(new_state),
+                "history_entry": _serialize_history(history),
+                "audit_log": _serialize_audit(audit),
+                "contact": _serialize_contact(updated_contact),
+                "tag_applied": tag_applied,
+                "idempotency": {"key": key, "replayed": False} if key else None,
+            }
+
+            encoded_payload = jsonable_encoder(payload)
+
+            if key:
+                try:
+                    await prisma.idempotencykey.create(
+                        data={
+                            "key": key,
+                            "eventType": AuditEventType.PROMOTION,
+                            "resourceId": contact_id,
+                            "response": encoded_payload,
+                        }
+                    )
+                except UniqueViolationError:
+                    existing = await prisma.idempotencykey.find_unique(where={"key": key})
+                    if existing is not None:
+                        return PromotionResult(
+                            payload=existing.response,
+                            idempotency_key=key,
+                            replayed=True,
+                        )
+                    raise
+
+        return PromotionResult(payload=payload, idempotency_key=key)
+
+    async def transition(
+        self,
+        *,
+        contact_id: str,
+        pipeline_type: PipelineType,
+        to_stage: str,
+        note: Optional[str],
+        actor: ActorContext,
+    ) -> TransitionResult:
+        if not actor.permissions.transition:
+            raise PipelineServiceError(403, "L'utente non ha i permessi per modificare lo stage.")
+
+        normalized_stage = _normalize_stage(to_stage)
+        if not normalized_stage:
+            raise PipelineServiceError(422, "Stage di destinazione non valido.")
+
+        async with self._client.tx() as prisma:
+            state = await prisma.pipelinestate.find_first(
+                where={"contactId": contact_id, "pipelineType": pipeline_type}
+            )
+            if state is None:
+                raise PipelineServiceError(404, "Stato della pipeline non trovato.")
+
+            update_result = await prisma.pipelinestate.update_many(
+                where={"id": state.id, "updatedAt": state.updatedAt},
+                data={"stageKey": normalized_stage},
+            )
+            if update_result.count == 0:
+                raise PipelineServiceError(
+                    409, "Lo stato della pipeline è stato aggiornato da un'altra operazione."
+                )
+
+            updated_state = await prisma.pipelinestate.find_unique(where={"id": state.id})
+
+            history = await prisma.pipelinehistory.create(
+                data={
+                    "contactId": contact_id,
+                    "fromPipeline": pipeline_type,
+                    "fromStage": _normalize_stage(state.stageKey),
+                    "toPipeline": pipeline_type,
+                    "toStage": normalized_stage,
+                    "performedById": actor.id,
+                    "note": note,
+                }
+            )
+
+            audit = await prisma.auditlog.create(
+                data={
+                    "actorId": actor.id,
+                    "eventType": AuditEventType.TRANSITION,
+                    "payload": {
+                        "contactId": contact_id,
+                        "pipeline": pipeline_type.value,
+                        "fromStage": state.stageKey,
+                        "toStage": normalized_stage,
+                        "note": note,
+                    },
+                }
+            )
+
+            payload = {
+                "pipeline_state": _serialize_state(updated_state),
+                "history_entry": _serialize_history(history),
+                "audit_log": _serialize_audit(audit),
+            }
+
+        return TransitionResult(payload=payload)
+
+    async def archive_contact(
+        self,
+        *,
+        contact_id: str,
+        reason: str,
+        actor: ActorContext,
+    ) -> ArchiveResult:
+        if not reason or not reason.strip():
+            raise PipelineServiceError(422, "La motivazione di archiviazione è obbligatoria.")
+
+        async with self._client.tx() as prisma:
+            contact = await prisma.contact.find_unique(where={"id": contact_id})
+            if contact is None:
+                raise PipelineServiceError(404, "Contatto non trovato.")
+
+            pull_state = await prisma.pipelinestate.find_first(
+                where={"contactId": contact_id, "pipelineType": PipelineType.PULL}
+            )
+            push_state = await prisma.pipelinestate.find_first(
+                where={"contactId": contact_id, "pipelineType": PipelineType.PUSH}
+            )
+            state = pull_state or push_state
+            if state is None:
+                raise PipelineServiceError(422, "Il contatto non ha uno stato di pipeline attivo.")
+
+            if actor.permissions.archive_immediate:
+                updated_state = await self._archive_immediately(
+                    prisma=prisma,
+                    state=state,
+                    contact=contact,
+                    actor=actor,
+                    reason=reason,
+                )
+                payload = updated_state
+            elif actor.permissions.archive_request:
+                payload = await self._request_archive(
+                    prisma=prisma,
+                    state=state,
+                    contact=contact,
+                    actor=actor,
+                    reason=reason,
+                )
+            else:
+                raise PipelineServiceError(403, "L'utente non ha i permessi per archiviare il contatto.")
+
+        return ArchiveResult(payload=payload)
+
+    async def approve_archive(
+        self,
+        *,
+        contact_id: str,
+        request_id: Optional[str],
+        actor: ActorContext,
+        note: Optional[str] = None,
+    ) -> ArchiveResult:
+        if not actor.permissions.approve_archive:
+            raise PipelineServiceError(403, "Permessi insufficienti per approvare la richiesta di archiviazione.")
+
+        async with self._client.tx() as prisma:
+            archive_request = await self._fetch_pending_request(prisma, contact_id, request_id)
+            contact = await prisma.contact.find_unique(where={"id": contact_id})
+            if contact is None:
+                raise PipelineServiceError(404, "Contatto non trovato.")
+
+            state = await prisma.pipelinestate.find_first(
+                where={"contactId": contact_id, "pipelineType": PipelineType.PULL}
+            )
+            if state is None:
+                state = await prisma.pipelinestate.find_first(
+                    where={"contactId": contact_id, "pipelineType": PipelineType.PUSH}
+                )
+
+            payload = await self._complete_archive(
+                prisma=prisma,
+                state=state,
+                contact=contact,
+                actor=actor,
+                archive_request=archive_request,
+                approved=True,
+                note=note,
+            )
+
+        return ArchiveResult(payload=payload)
+
+    async def reject_archive(
+        self,
+        *,
+        contact_id: str,
+        request_id: Optional[str],
+        actor: ActorContext,
+        note: Optional[str] = None,
+    ) -> ArchiveResult:
+        if not actor.permissions.reject_archive:
+            raise PipelineServiceError(403, "Permessi insufficienti per rifiutare la richiesta di archiviazione.")
+
+        async with self._client.tx() as prisma:
+            archive_request = await self._fetch_pending_request(prisma, contact_id, request_id)
+            contact = await prisma.contact.find_unique(where={"id": contact_id})
+            if contact is None:
+                raise PipelineServiceError(404, "Contatto non trovato.")
+
+            state = await prisma.pipelinestate.find_first(
+                where={"contactId": contact_id, "pipelineType": PipelineType.PULL}
+            )
+            if state is None:
+                state = await prisma.pipelinestate.find_first(
+                    where={"contactId": contact_id, "pipelineType": PipelineType.PUSH}
+                )
+
+            await prisma.archiverequest.update(
+                where={"id": archive_request.id},
+                data={
+                    "status": ArchiveRequestStatus.REJECTED,
+                    "decidedById": actor.id,
+                    "decidedAt": datetime.now(timezone.utc),
+                },
+            )
+
+            audit = await prisma.auditlog.create(
+                data={
+                    "actorId": actor.id,
+                    "eventType": AuditEventType.ARCHIVE_REJECTED,
+                    "payload": {
+                        "contactId": contact_id,
+                        "requestId": archive_request.id,
+                        "decision": "REJECTED",
+                        "note": note,
+                    },
+                }
+            )
+
+            history = await prisma.pipelinehistory.create(
+                data={
+                    "contactId": contact_id,
+                    "fromPipeline": state.pipelineType if state else None,
+                    "fromStage": _normalize_stage(state.stageKey) if state else None,
+                    "toPipeline": state.pipelineType if state else None,
+                    "toStage": "ARCHIVE_REJECTED",
+                    "performedById": actor.id,
+                    "note": note,
+                }
+            )
+
+            payload = {
+                "archive_request": _serialize_archive_request(archive_request, status_override="REJECTED"),
+                "history_entry": _serialize_history(history),
+                "audit_log": _serialize_audit(audit),
+                "contact": _serialize_contact(contact),
+                "mode": "REJECTION",
+            }
+
+        return ArchiveResult(payload=payload)
+
+    async def _archive_immediately(
+        self,
+        *,
+        prisma: Prisma,
+        state: PipelineState,
+        contact: Contact,
+        actor: ActorContext,
+        reason: str,
+    ) -> dict[str, Any]:
+        normalized_stage = _normalize_stage(state.stageKey)
+        update_result = await prisma.pipelinestate.update_many(
+            where={"id": state.id, "updatedAt": state.updatedAt},
+            data={"stageKey": "ARCHIVED"},
+        )
+        if update_result.count == 0:
+            raise PipelineServiceError(409, "Lo stato della pipeline è cambiato, riprovare.")
+
+        updated_state = await prisma.pipelinestate.find_unique(where={"id": state.id})
+
+        history = await prisma.pipelinehistory.create(
+            data={
+                "contactId": contact.id,
+                "fromPipeline": state.pipelineType,
+                "fromStage": normalized_stage,
+                "toPipeline": state.pipelineType,
+                "toStage": "ARCHIVED",
+                "performedById": actor.id,
+                "note": reason,
+            }
+        )
+
+        updated_contact = await prisma.contact.update(
+            where={"id": contact.id},
+            data={
+                "deletedAt": datetime.now(timezone.utc),
+                "isActive": False,
+            },
+        )
+
+        audit = await prisma.auditlog.create(
+            data={
+                "actorId": actor.id,
+                "eventType": AuditEventType.ARCHIVE_APPROVED,
+                "payload": {
+                    "contactId": contact.id,
+                    "reason": reason,
+                    "mode": "IMMEDIATE",
+                    "pipeline": state.pipelineType.value,
+                    "fromStage": normalized_stage,
+                },
+            }
+        )
+
+        return {
+            "pipeline_state": _serialize_state(updated_state),
+            "history_entry": _serialize_history(history),
+            "audit_log": _serialize_audit(audit),
+            "contact": _serialize_contact(updated_contact),
+            "archive_request": None,
+            "mode": "IMMEDIATE",
+        }
+
+    async def _request_archive(
+        self,
+        *,
+        prisma: Prisma,
+        state: PipelineState,
+        contact: Contact,
+        actor: ActorContext,
+        reason: str,
+    ) -> dict[str, Any]:
+        normalized_stage = _normalize_stage(state.stageKey)
+
+        archive_request = await prisma.archiverequest.create(
+            data={
+                "contactId": contact.id,
+                "requestedById": actor.id,
+                "reason": reason,
+            }
+        )
+
+        history = await prisma.pipelinehistory.create(
+            data={
+                "contactId": contact.id,
+                "fromPipeline": state.pipelineType,
+                "fromStage": normalized_stage,
+                "toPipeline": state.pipelineType,
+                "toStage": "ARCHIVE_REQUESTED",
+                "performedById": actor.id,
+                "note": reason,
+            }
+        )
+
+        audit = await prisma.auditlog.create(
+            data={
+                "actorId": actor.id,
+                "eventType": AuditEventType.ARCHIVE_REQUESTED,
+                "payload": {
+                    "contactId": contact.id,
+                    "requestId": archive_request.id,
+                    "reason": reason,
+                    "pipeline": state.pipelineType.value,
+                    "stage": normalized_stage,
+                },
+            }
+        )
+
+        return {
+            "pipeline_state": _serialize_state(state),
+            "history_entry": _serialize_history(history),
+            "audit_log": _serialize_audit(audit),
+            "archive_request": _serialize_archive_request(archive_request),
+            "contact": _serialize_contact(contact),
+            "mode": "REQUEST",
+        }
+
+    async def _complete_archive(
+        self,
+        *,
+        prisma: Prisma,
+        state: Optional[PipelineState],
+        contact: Contact,
+        actor: ActorContext,
+        archive_request: ArchiveRequest,
+        approved: bool,
+        note: Optional[str],
+    ) -> dict[str, Any]:
+        decision_time = datetime.now(timezone.utc)
+
+        await prisma.archiverequest.update(
+            where={"id": archive_request.id},
+            data={
+                "status": ArchiveRequestStatus.APPROVED if approved else ArchiveRequestStatus.REJECTED,
+                "decidedById": actor.id,
+                "decidedAt": decision_time,
+            },
+        )
+
+        if state is None:
+            raise PipelineServiceError(422, "Nessuno stato di pipeline disponibile per il contatto.")
+
+        payload = await self._archive_immediately(
+            prisma=prisma,
+            state=state,
+            contact=contact,
+            actor=actor,
+            reason=note or archive_request.reason,
+        )
+
+        payload["archive_request"] = _serialize_archive_request(
+            archive_request,
+            status_override="APPROVED" if approved else "REJECTED",
+            decided_by=actor.id,
+            decided_at=decision_time,
+        )
+        payload["mode"] = "APPROVAL"
+        return payload
+
+    async def _fetch_pending_request(
+        self,
+        prisma: Prisma,
+        contact_id: str,
+        request_id: Optional[str],
+    ) -> ArchiveRequest:
+        if request_id:
+            archive_request = await prisma.archiverequest.find_first(
+                where={
+                    "id": request_id,
+                    "contactId": contact_id,
+                    "status": ArchiveRequestStatus.PENDING,
+                }
+            )
+            if archive_request is None:
+                raise PipelineServiceError(404, "Richiesta di archiviazione non trovata o già gestita.")
+            return archive_request
+
+        archive_request = await prisma.archiverequest.find_first(
+            where={"contactId": contact_id, "status": ArchiveRequestStatus.PENDING},
+            order={"createdAt": "desc"},
+        )
+        if archive_request is None:
+            raise PipelineServiceError(404, "Non ci sono richieste di archiviazione pendenti per il contatto.")
+        return archive_request
+
+
+def _normalize_stage(stage: Optional[str]) -> str:
+    return " ".join(stage.strip().upper().split()) if stage else ""
+
+
+def _serialize_state(state: PipelineState) -> dict[str, Any]:
+    return {
+        "id": state.id,
+        "contact_id": state.contactId,
+        "pipeline_type": state.pipelineType.value,
+        "stage_key": state.stageKey,
+        "created_at": state.createdAt,
+        "updated_at": state.updatedAt,
+    }
+
+
+def _serialize_history(history: PipelineHistory) -> dict[str, Any]:
+    return {
+        "id": history.id,
+        "contact_id": history.contactId,
+        "from_pipeline": history.fromPipeline.value if history.fromPipeline else None,
+        "from_stage": history.fromStage,
+        "to_pipeline": history.toPipeline.value if history.toPipeline else None,
+        "to_stage": history.toStage,
+        "performed_by": history.performedById,
+        "note": history.note,
+        "at": history.occurredAt,
+    }
+
+
+def _serialize_audit(audit: AuditLog) -> dict[str, Any]:
+    return {
+        "id": audit.id,
+        "actor_id": audit.actorId,
+        "event_type": audit.eventType.value,
+        "payload": audit.payload,
+        "created_at": audit.createdAt,
+    }
+
+
+def _serialize_contact(contact: Contact) -> dict[str, Any]:
+    return {
+        "id": contact.id,
+        "first_name": contact.firstName,
+        "last_name": contact.lastName,
+        "email": contact.email,
+        "is_active": contact.isActive,
+        "deleted_at": contact.deletedAt,
+    }
+
+
+def _serialize_archive_request(
+    archive_request: ArchiveRequest,
+    *,
+    status_override: Optional[str] = None,
+    decided_by: Optional[str] = None,
+    decided_at: Optional[datetime] = None,
+) -> dict[str, Any]:
+    return {
+        "id": archive_request.id,
+        "contact_id": archive_request.contactId,
+        "requested_by": archive_request.requestedById,
+        "reason": archive_request.reason,
+        "status": status_override or archive_request.status.value,
+        "decided_by": decided_by or archive_request.decidedById,
+        "decided_at": decided_at or archive_request.decidedAt,
+        "created_at": archive_request.createdAt,
+    }
