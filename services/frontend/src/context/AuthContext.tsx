@@ -6,6 +6,16 @@ import type { PermissionFlags } from '../lib';
 
 const isSuperUser = (role: UserRole) => role === 'BACKOFFICE' || role === 'CEO';
 
+type NormalizedPermissions = {
+  canArchive: boolean;
+  canTransition: boolean;
+};
+
+const normalizePermissionFlags = (flags?: PermissionFlags | null): NormalizedPermissions => ({
+  canArchive: Boolean(flags?.archive ?? flags?.canArchive),
+  canTransition: Boolean(flags?.transition ?? flags?.canTransition),
+});
+
 export type AuthenticatedUser = User & {
   role: NonNullable<UserRole>;
   territories: Territory[];
@@ -69,10 +79,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export const AuthProvider = ({ children }: PropsWithChildren) => {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [activeTerritory, setActiveTerritory] = useState<TerritoryFilter>('ALL');
-  const [permissions, setPermissions] = useState<PermissionFlags>({
-    canArchive: false,
-    canTransition: false,
-  });
+  const [permissions, setPermissions] = useState<NormalizedPermissions>(() =>
+    normalizePermissionFlags(),
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -98,20 +107,20 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
   useEffect(() => {
     if (!user) {
-      setPermissions({ canArchive: false, canTransition: false });
+      setPermissions(normalizePermissionFlags());
       return;
     }
     let cancelled = false;
     Api.getMyPermissions()
       .then((flags) => {
         if (!cancelled) {
-          setPermissions(flags);
+          setPermissions(normalizePermissionFlags(flags));
         }
       })
       .catch((error) => {
         console.warn('Impossibile recuperare i permessi utente', error);
         if (!cancelled) {
-          setPermissions({ canArchive: false, canTransition: false });
+          setPermissions(normalizePermissionFlags());
         }
       });
     return () => {
@@ -137,7 +146,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   const logout = useCallback(() => {
     setUser(null);
     setActiveTerritory('ALL');
-    setPermissions({ canArchive: false, canTransition: false });
+    setPermissions(normalizePermissionFlags());
     setApiUserRole(null);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(storageKey);

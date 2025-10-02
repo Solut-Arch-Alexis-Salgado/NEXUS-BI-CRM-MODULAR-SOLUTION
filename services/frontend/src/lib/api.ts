@@ -1,31 +1,32 @@
 import axios from 'axios';
 import type { AxiosInstance } from 'axios';
-import { mockApi } from './mock';
+import { mockApi, setMockUserRole } from './mock';
 import type {
   AccountSnapshot,
+  CategoryMixRow,
+  CohortRetentionRow,
   Contact,
   Interaction,
+  JournalEntry,
+  KpiValue,
   Lead,
   LeadStatus,
   Order,
+  PipelineMetricSnapshot,
   PipelineSummary,
+  PipelineType,
   PivotQuery,
   PivotResult,
-  Territory,
-  TerritoryPerformance,
-  PipelineMetricSnapshot,
   PullPipelineItem,
   PullPipelineMetricsSnapshot,
   PullPipelineSummary,
-  PipelineType,
-  KpiValue,
-  TrendPoint,
-  SeasonalityEntry,
-  CategoryMixRow,
-  RfmMixSegment,
-  CohortRetentionRow,
-  JournalEntry,
   Recommendation,
+  RfmMixSegment,
+  SeasonalityEntry,
+  Territory,
+  TerritoryPerformance,
+  TrendPoint,
+  UserRole,
 } from '../types';
 import type {
   AnalyticsFilterParams,
@@ -61,12 +62,13 @@ const httpClient: AxiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-export const setApiUserRole = (role: string | null | undefined) => {
+export const setApiUserRole = (role: UserRole | null | undefined) => {
   if (role) {
     httpClient.defaults.headers.common['X-Role'] = role.toUpperCase();
-    return;
+  } else {
+    delete httpClient.defaults.headers.common['X-Role'];
   }
-  delete httpClient.defaults.headers.common['X-Role'];
+  setMockUserRole(role ?? null);
 };
 
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
