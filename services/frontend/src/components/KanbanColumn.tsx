@@ -1,7 +1,8 @@
 import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { Card, Empty, Progress, Space, Tag, Typography } from 'antd';
-import type { Lead, LeadStatus, PipelineColumn, PipelineType, SalesStageDefinition } from '../types';
+import type { Lead, LeadStatus, PipelineColumn, PipelineType } from '../types';
+import type { UnifiedPipelineStageConfig } from '../domain/pipeline/types';
 import '../styles/kanban.css';
 import { ActionMenu } from './pipeline/ActionMenu';
 
@@ -14,8 +15,10 @@ interface KanbanColumnProps {
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
-  stageOptions: SalesStageDefinition[];
   pipelineType: PipelineType;
+  stageConfig: UnifiedPipelineStageConfig;
+  recentlyTransitioned?: Set<string>;
+  onTransitionSuccess?: (entityId: string, stageId: string) => void;
 }
 
 const statusColor: Record<LeadStatus, string> = {
@@ -38,23 +41,32 @@ const LeadCard = ({
   fallbackProbability,
   actionMenu,
   onOpen,
+  showBadge,
 }: {
   lead: Lead;
   fallbackProbability: number;
   actionMenu?: ReactNode;
   onOpen?: () => void;
+  showBadge?: boolean;
 }) => (
   <Space direction="vertical" size={8} style={{ width: '100%' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-      <Typography.Link
-        style={{ fontWeight: 600 }}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpen?.();
-        }}
-      >
-        {lead.title}
-      </Typography.Link>
+      <Space size={4} align="center" wrap>
+        <Typography.Link
+          style={{ fontWeight: 600 }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen?.();
+          }}
+        >
+          {lead.title}
+        </Typography.Link>
+        {showBadge ? (
+          <Tag color="processing" style={{ marginInlineStart: 0 }}>
+            Stato aggiornato
+          </Tag>
+        ) : null}
+      </Space>
       {actionMenu}
     </div>
     <Space size="small">
@@ -82,8 +94,10 @@ export const KanbanColumn = ({
   loading,
   onLeadClick,
   canArchive,
-  stageOptions,
   pipelineType,
+  stageConfig,
+  recentlyTransitioned,
+  onTransitionSuccess,
 }: KanbanColumnProps) => (
   <Card
     title={
@@ -110,11 +124,14 @@ export const KanbanColumn = ({
         column.leads.map((lead) => {
           const actionMenu = (
             <ActionMenu
-              lead={lead}
-              currentStage={column.stage}
-              stageOptions={stageOptions}
+              entityId={lead.id}
+              entityName={lead.title}
+              contactId={lead.contactId}
+              currentStageId={column.stage.status}
               pipelineType={pipelineType}
+              stageConfig={stageConfig}
               canArchiveOverride={Boolean(canArchive)}
+              onTransitionSuccess={onTransitionSuccess}
             />
           );
 
@@ -133,6 +150,7 @@ export const KanbanColumn = ({
                 fallbackProbability={column.stage.probability}
                 actionMenu={actionMenu}
                 onOpen={() => onLeadClick?.(lead.id)}
+                showBadge={recentlyTransitioned?.has(lead.id)}
               />
             </div>
           );

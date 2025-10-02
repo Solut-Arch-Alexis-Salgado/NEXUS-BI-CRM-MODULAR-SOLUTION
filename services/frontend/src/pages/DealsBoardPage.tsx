@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import { App as AntApp, Card, Select, Space, Typography } from 'antd';
@@ -10,11 +10,12 @@ import { ArchiveModal, type ArchiveTarget } from '../components/ArchiveModal';
 import { usePushPipelineBoard } from '../hooks/usePushPipelineBoard';
 import { usePullPipelineBoard } from '../hooks/usePullPipelineBoard';
 import type { Lead, PipelineType, PullPipelineItem } from '../types';
-import { PIPELINE_PUSH_STAGES } from '../types';
+import { PIPELINE_PULL_COLUMNS, PIPELINE_PUSH_STAGES } from '../types';
 import { Api } from '../lib';
 import type { ArchiveRequest, ArchiveResponse, PromotionRequest, PromotionResponse } from '../lib';
 import type { PaginatedContacts } from '../lib';
 import { useAuth } from '../context/AuthContext';
+import { buildPullStageConfig, buildPushStageConfig } from '../domain/pipeline/types';
 
 const DealsBoardPage = () => {
   const [pipeline, setPipeline] = useState<PipelineType>('PUSH');
@@ -26,6 +27,35 @@ const DealsBoardPage = () => {
   const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
   const [promotionLead, setPromotionLead] = useState<Lead | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
+  const [recentTransitions, setRecentTransitions] = useState<Record<PipelineType, Set<string>>>(
+    () => ({
+      PUSH: new Set<string>(),
+      PULL: new Set<string>(),
+    }),
+  );
+
+  const pushStageConfig = useMemo(() => buildPushStageConfig(PIPELINE_PUSH_STAGES), []);
+  const pullStageConfig = useMemo(() => buildPullStageConfig(PIPELINE_PULL_COLUMNS), []);
+
+  const markTransition = useCallback((pipelineType: PipelineType, entityId: string) => {
+    setRecentTransitions((previous) => {
+      const updated = { ...previous, [pipelineType]: new Set(previous[pipelineType]) };
+      updated[pipelineType].add(entityId);
+      return updated;
+    });
+
+    setTimeout(() => {
+      setRecentTransitions((previous) => {
+        const currentSet = previous[pipelineType];
+        if (!currentSet.has(entityId)) {
+          return previous;
+        }
+        const updatedSet = new Set(currentSet);
+        updatedSet.delete(entityId);
+        return { ...previous, [pipelineType]: updatedSet };
+      });
+    }, 3000);
+  }, []);
 
   const parseErrorMessage = (error: unknown, fallback: string) => {
     if ((error as AxiosError)?.isAxiosError) {
@@ -186,8 +216,8 @@ const DealsBoardPage = () => {
 
   const combinedError =
     pipeline === 'PUSH'
-      ? pushBoard.error ?? pushBoard.summaryQuery.error ?? pushBoard.metricsQuery.error ?? pushBoard.moveMutation.error
-      : pullBoard.error ?? pullBoard.summaryQuery.error ?? pullBoard.metricsQuery.error ?? pullBoard.updateStage.error;
+      ? pushBoard.error ?? pushBoard.summaryQuery.error ?? pushBoard.metricsQuery.error
+      : pullBoard.error ?? pullBoard.summaryQuery.error ?? pullBoard.metricsQuery.error;
 
   if (combinedError) {
     return (
@@ -238,7 +268,6 @@ const DealsBoardPage = () => {
         <PipelineBoard
           columns={pushBoard.columns}
           summary={pushBoard.summary}
-          onLeadMove={pushBoard.onLeadMove}
           loading={pushBoard.isLoading}
           onLeadClick={handleLeadClick}
           onPromoteLead={(lead) => {
@@ -248,8 +277,10 @@ const DealsBoardPage = () => {
           promotingLeadId={promotingLeadId}
           archivingLeadId={archiveTarget?.type === 'PUSH' ? archivingEntityId : null}
           canArchive={canArchive}
-          stageOptions={PIPELINE_PUSH_STAGES}
           pipelineType="PUSH"
+          stageConfig={pushStageConfig}
+          recentlyTransitioned={recentTransitions.PUSH}
+          onTransitionSuccess={(entityId) => markTransition('PUSH', entityId)}
         />
       ) : (
         <PullPipelineBoard
@@ -257,11 +288,13 @@ const DealsBoardPage = () => {
           summary={pullBoard.summary}
           metrics={pullBoard.metrics}
           loading={pullBoard.isLoading}
-          onStageChange={pullBoard.onStageChange}
           onItemClick={handlePullItemClick}
           onArchiveItem={canArchive ? (item) => setArchiveTarget({ type: 'PULL', item }) : undefined}
           archivingItemId={archiveTarget?.type === 'PULL' ? archivingEntityId : null}
           canArchive={canArchive}
+          stageConfig={pullStageConfig}
+          recentlyTransitioned={recentTransitions.PULL}
+          onTransitionSuccess={(entityId) => markTransition('PULL', entityId)}
         />
       )}
 

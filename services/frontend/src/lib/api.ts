@@ -40,7 +40,6 @@ import type {
   OrderCreatePayload,
   PaginatedContacts,
   PromoteLeadPayload,
-  UpdatePullPipelineStagePayload,
   PostJournalEventPayload,
   GetJournalParams,
   GetRecommendationsParams,
@@ -248,16 +247,6 @@ export const Api = {
           data: payload,
         }),
     ),
-  updateLeadStage: (leadId: string, stage: LeadStatus) =>
-    call<Lead>(
-      () => mockApi.updateLeadStage(leadId, stage),
-      () =>
-        request<Lead, { stage: LeadStatus }>({
-          method: 'patch',
-          url: `/crm/leads/${leadId}/stage`,
-          data: { stage },
-        }),
-    ),
   getPipelineSummary: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
     call<PipelineSummary | PullPipelineSummary>(
       () => mockApi.getPipelineSummary(arg as any),
@@ -301,16 +290,6 @@ export const Api = {
         request<PullPipelineItem[]>({
           method: 'get',
           url: '/crm/pipeline/pull',
-        }),
-    ),
-  updatePullPipelineStage: (payload: UpdatePullPipelineStagePayload) =>
-    call<PullPipelineItem>(
-      () => mockApi.updatePullPipelineStage(payload),
-      () =>
-        request<PullPipelineItem, UpdatePullPipelineStagePayload>({
-          method: 'patch',
-          url: `/crm/pipeline/pull/${payload.itemId}`,
-          data: payload,
         }),
     ),
   createPipelineEntry: (payload: CreatePipelineEntryPayload) =>

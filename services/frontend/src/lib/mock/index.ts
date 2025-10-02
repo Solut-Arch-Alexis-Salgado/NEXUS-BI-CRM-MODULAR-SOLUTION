@@ -50,7 +50,6 @@ import type {
   LeadPatchPayload,
   PromoteLeadPayload,
   OrderCreatePayload,
-  UpdatePullPipelineStagePayload,
   PaginatedContacts,
   GetJournalParams,
   GetRecommendationsParams,
@@ -412,25 +411,8 @@ export const mockApi = {
     }
     return updated;
   },
-  async updateLeadStage(leadId: string, stage: LeadStatus): Promise<Lead> {
-    return this.updateLead(leadId, { stage });
-  },
   async getPullPipelineItems(): Promise<PullPipelineItem[]> {
     return [...pullPipelineStore];
-  },
-  async updatePullPipelineStage({ itemId, status }: UpdatePullPipelineStagePayload): Promise<PullPipelineItem> {
-    const index = pullPipelineStore.findIndex((item) => item.id === itemId);
-    if (index === -1) {
-      throw new Error('Pipeline item non trovato');
-    }
-    const current = pullPipelineStore[index];
-    const updated: PullPipelineItem = {
-      ...current,
-      status,
-      updatedAt: new Date().toISOString(),
-    };
-    pullPipelineStore[index] = updated;
-    return updated;
   },
   async createPipelineEntry(payload: CreatePipelineEntryPayload) {
     const contact = contactsStore.find((item) => item.id === payload.contactId);
@@ -475,7 +457,7 @@ export const mockApi = {
     return { pipeline: 'PUSH' as const, lead };
   },
   async promoteLead(payload: PromoteLeadPayload) {
-    const lead = await this.updateLeadStage(payload.leadId, 'ATTIVO');
+    const lead = await this.updateLead(payload.leadId, { stage: 'ATTIVO', status: 'ATTIVO' });
     const contact = contactsStore.find((item) => item.id === lead.contactId);
     const now = new Date().toISOString();
     const pullItem: PullPipelineItem = {

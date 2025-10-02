@@ -1,4 +1,4 @@
-import { Button, Col, Empty, Progress, Row, Select, Space, Tag, Typography, Card } from 'antd';
+import { Button, Col, Empty, Progress, Row, Space, Tag, Typography, Card } from 'antd';
 import type {
   PullPipelineColumn,
   PullPipelineMetricsSnapshot,
@@ -6,6 +6,8 @@ import type {
   PullPipelineSummary,
   PullPipelineItem,
 } from '../types';
+import type { UnifiedPipelineStageConfig } from '../domain/pipeline/types';
+import { ActionMenu } from './pipeline/ActionMenu';
 
 const statusLabel: Record<PullPipelineStatus, string> = {
   NUOVO_ORDINE: 'Nuovo ordine',
@@ -26,11 +28,13 @@ interface PullPipelineBoardProps {
   summary?: PullPipelineSummary;
   metrics?: PullPipelineMetricsSnapshot[];
   loading?: boolean;
-  onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
   onItemClick?: (itemId: string) => void;
   onArchiveItem?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
+  stageConfig: UnifiedPipelineStageConfig;
+  recentlyTransitioned?: Set<string>;
+  onTransitionSuccess?: (entityId: string, stageId: string) => void;
 }
 
 const formatCurrency = (value?: number) =>
@@ -50,18 +54,22 @@ const FulfillmentProgress = ({ summary }: { summary: PullPipelineSummary }) => (
 
 const PullPipelineCard = ({
   column,
-  onStageChange,
   onItemClick,
   onArchiveItem,
   canArchive,
   archivingItemId,
+  stageConfig,
+  recentlyTransitioned,
+  onTransitionSuccess,
 }: {
   column: PullPipelineColumn;
-  onStageChange?: (itemId: string, status: PullPipelineStatus) => void;
   onItemClick?: (itemId: string) => void;
   onArchiveItem?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
+  stageConfig: UnifiedPipelineStageConfig;
+  recentlyTransitioned?: Set<string>;
+  onTransitionSuccess?: (entityId: string, stageId: string) => void;
 }) => (
   <Card
     title={
@@ -80,53 +88,70 @@ const PullPipelineCard = ({
       {column.items.length === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nessun cliente" />
       ) : (
-        column.items.map((item) => (
-          <Card key={item.id} size="small" bordered style={{ background: '#fafafa' }}>
-            <Space direction="vertical" size={6} style={{ width: '100%' }}>
-              <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-                <Typography.Link
-                  style={{ fontWeight: 600 }}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onItemClick?.(item.id);
-                  }}
-                >
-                  {item.contactName ?? item.contactId}
-                </Typography.Link>
-                <Tag>{item.ownerName ?? item.ownerId}</Tag>
+        column.items.map((item) => {
+          const actionMenu = (
+            <ActionMenu
+              entityId={item.id}
+              entityName={item.contactName ?? item.contactId}
+              contactId={item.contactId}
+              currentStageId={item.status}
+              pipelineType="PULL"
+              stageConfig={stageConfig}
+              canArchiveOverride={Boolean(canArchive && (item.status === 'EVASO' || item.status === 'NON_EVASO'))}
+              onTransitionSuccess={onTransitionSuccess}
+            />
+          );
+
+          return (
+            <Card key={item.id} size="small" bordered style={{ background: '#fafafa' }}>
+              <Space direction="vertical" size={6} style={{ width: '100%' }}>
+                <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
+                  <Space size={4} align="center" wrap>
+                    <Typography.Link
+                      style={{ fontWeight: 600 }}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onItemClick?.(item.id);
+                      }}
+                    >
+                      {item.contactName ?? item.contactId}
+                    </Typography.Link>
+                    {recentlyTransitioned?.has(item.id) ? (
+                      <Tag color="processing" style={{ marginInlineStart: 0 }}>
+                        Stato aggiornato
+                      </Tag>
+                    ) : null}
+                  </Space>
+                  <Space size={8} align="center">
+                    <Tag>{item.ownerName ?? item.ownerId}</Tag>
+                    {actionMenu}
+                  </Space>
+                </Space>
+                <Space size={12} wrap>
+                  <Typography.Text type="secondary">Valore atteso:</Typography.Text>
+                  <Typography.Text>{formatCurrency(item.expectedValue)}</Typography.Text>
+                </Space>
+                <Typography.Text type="secondary">
+                  Ultimo ordine: {item.lastOrderDate ? new Date(item.lastOrderDate).toLocaleDateString('it-IT') : '—'}
+                </Typography.Text>
+                {canArchive && (item.status === 'EVASO' || item.status === 'NON_EVASO') ? (
+                  <Button
+                    size="small"
+                    danger
+                    ghost
+                    loading={archivingItemId === item.id}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onArchiveItem?.(item);
+                    }}
+                  >
+                    Archivia
+                  </Button>
+                ) : null}
               </Space>
-              <Space size={12} wrap>
-                <Typography.Text type="secondary">Valore atteso:</Typography.Text>
-                <Typography.Text>{formatCurrency(item.expectedValue)}</Typography.Text>
-              </Space>
-              <Typography.Text type="secondary">
-                Ultimo ordine: {item.lastOrderDate ? new Date(item.lastOrderDate).toLocaleDateString('it-IT') : '—'}
-              </Typography.Text>
-              {onStageChange ? (
-                <Select<PullPipelineStatus>
-                  size="small"
-                  value={item.status}
-                  onChange={(value) => onStageChange(item.id, value)}
-                  options={Object.entries(statusLabel).map(([value, label]) => ({ value, label }))}
-                />
-              ) : null}
-              {canArchive && (item.status === 'EVASO' || item.status === 'NON_EVASO') ? (
-                <Button
-                  size="small"
-                  danger
-                  ghost
-                  loading={archivingItemId === item.id}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onArchiveItem?.(item);
-                  }}
-                >
-                  Archivia
-                </Button>
-              ) : null}
-            </Space>
-          </Card>
-        ))
+            </Card>
+          );
+        })
       )}
     </Space>
   </Card>
@@ -137,11 +162,13 @@ export const PullPipelineBoard = ({
   summary,
   metrics,
   loading,
-  onStageChange,
   onItemClick,
   onArchiveItem,
   canArchive,
   archivingItemId,
+  stageConfig,
+  recentlyTransitioned,
+  onTransitionSuccess,
 }: PullPipelineBoardProps) => {
   if (loading) {
     return <Typography.Text>Caricamento pipeline clienti attivi…</Typography.Text>;
@@ -178,11 +205,13 @@ export const PullPipelineBoard = ({
           <Col key={column.status} xs={24} sm={12} lg={6}>
             <PullPipelineCard
               column={column}
-              onStageChange={onStageChange}
               onItemClick={onItemClick}
               onArchiveItem={onArchiveItem}
               canArchive={canArchive}
               archivingItemId={archivingItemId}
+              stageConfig={stageConfig}
+              recentlyTransitioned={recentlyTransitioned}
+              onTransitionSuccess={onTransitionSuccess}
             />
           </Col>
         ))}

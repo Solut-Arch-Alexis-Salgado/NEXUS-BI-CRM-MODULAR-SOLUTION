@@ -116,11 +116,6 @@ export interface CreatePipelineEntryPayload {
   expectedValue?: number;
 }
 
-export interface UpdatePullPipelineStagePayload {
-  itemId: string;
-  status: PullPipelineStatus;
-}
-
 export interface PromoteLeadPayload {
   leadId: string;
   targetStatus?: PullPipelineStatus;
