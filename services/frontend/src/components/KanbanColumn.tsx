@@ -1,7 +1,7 @@
 import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { Card, Empty, Progress, Space, Tag, Typography } from 'antd';
-import type { Lead, LeadStatus, PipelineColumn } from '../types';
+import type { Lead, LeadStatus, PipelineColumn, PipelineType, SalesStageDefinition } from '../types';
 import '../styles/kanban.css';
 import { ActionMenu } from './pipeline/ActionMenu';
 
@@ -14,6 +14,8 @@ interface KanbanColumnProps {
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
+  stageOptions: SalesStageDefinition[];
+  pipelineType: PipelineType;
 }
 
 const statusColor: Record<LeadStatus, string> = {
@@ -80,6 +82,8 @@ export const KanbanColumn = ({
   loading,
   onLeadClick,
   canArchive,
+  stageOptions,
+  pipelineType,
 }: KanbanColumnProps) => (
   <Card
     title={
@@ -108,7 +112,9 @@ export const KanbanColumn = ({
             <ActionMenu
               lead={lead}
               currentStage={column.stage}
-              canArchive={Boolean(canArchive)}
+              stageOptions={stageOptions}
+              pipelineType={pipelineType}
+              canArchiveOverride={Boolean(canArchive)}
             />
           );
 
