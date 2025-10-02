@@ -1,44 +1,48 @@
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { Api } from '../lib';
 import {
   PIPELINE_PULL_COLUMNS,
-  type PullPipelineColumn,
   type PullPipelineItem,
   type PullPipelineMetricsSnapshot,
-  type PullPipelineStatus,
   type PullPipelineSummary,
 } from '../types';
-import type { UpdatePullPipelineStagePayload } from '../lib/api-types';
-import { useAuth } from '../context/AuthContext';
+import type { PipelineTransitionRequest, PipelineTransitionResponse } from '../lib';
+
+type PullStageDefinition = (typeof PIPELINE_PULL_COLUMNS)[number];
+
+export interface PullBoardColumn {
+  stage: PullStageDefinition;
+  items: PullPipelineItem[];
+  query: UseQueryResult<PullPipelineItem[], unknown>;
+}
+
+type PullTransitionMutation = UseMutationResult<
+  PipelineTransitionResponse,
+  unknown,
+  PipelineTransitionRequest,
+  unknown
+>;
 
 interface UsePullPipelineBoardResult {
-  itemsQuery: UseQueryResult<PullPipelineItem[], unknown>;
-  summaryQuery: UseQueryResult<PullPipelineSummary, unknown>;
-  metricsQuery: UseQueryResult<PullPipelineMetricsSnapshot[], unknown>;
-  columns: PullPipelineColumn[];
+  columns: PullBoardColumn[];
+  items: PullPipelineItem[];
   summary?: PullPipelineSummary;
   metrics?: PullPipelineMetricsSnapshot[];
+  summaryQuery: UseQueryResult<PullPipelineSummary, unknown>;
+  metricsQuery: UseQueryResult<PullPipelineMetricsSnapshot[], unknown>;
   isLoading: boolean;
   error: unknown;
-  updateStage: UseMutationResult<
-    PullPipelineItem,
-    unknown,
-    UpdatePullPipelineStagePayload & { previousStatus?: PullPipelineStatus },
-    unknown
-  >;
-  onStageChange: (itemId: string, status: PullPipelineStatus) => void;
+  transitionMutation: PullTransitionMutation;
+  transitionItem: (
+    params: { item: PullPipelineItem; toStage: string },
+    options?: Parameters<PullTransitionMutation['mutate']>[1],
+  ) => void;
 }
 
 export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const actorName = user ? `${user.firstName} ${user.lastName}` : 'Operatore CRM';
-  const itemsQuery = useQuery<PullPipelineItem[]>({
-    queryKey: ['pipeline', 'items', 'PULL'],
-    queryFn: () => Api.getPullPipelineItems(),
-  });
   const summaryQuery = useQuery<PullPipelineSummary>({
     queryKey: ['pipeline', 'summary', 'PULL'],
     queryFn: async () => (await Api.getPipelineSummary('PULL')) as PullPipelineSummary,
@@ -48,56 +52,76 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
     queryFn: async () => (await Api.getPipelineMetrics('PULL')) as PullPipelineMetricsSnapshot[],
   });
 
-  const updateStage = useMutation<
-    PullPipelineItem,
+  const stageQueries = useQueries({
+    queries: PIPELINE_PULL_COLUMNS.map((stage) => ({
+      queryKey: ['pipeline', 'column', stage.status],
+      queryFn: () => Api.getPullPipelineItems({ status: stage.status }),
+      staleTime: 30_000,
+    })),
+  });
+
+  const transitionMutation = useMutation<
+    PipelineTransitionResponse,
     unknown,
-    UpdatePullPipelineStagePayload & { previousStatus?: PullPipelineStatus }
+    PipelineTransitionRequest
   >({
-    mutationFn: (payload: UpdatePullPipelineStagePayload) => Api.updatePullPipelineStage(payload),
-    onSuccess: (updated, variables) => {
-      queryClient.setQueryData<PullPipelineItem[] | undefined>(['pipeline', 'items', 'PULL'], (current) =>
-        current ? current.map((item) => (item.id === updated.id ? updated : item)) : current,
-      );
+    mutationFn: (payload: PipelineTransitionRequest) => Api.transitionPipelineStage(payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', variables.fromStage] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', variables.toStage] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
-      void Api.postJournalEvent({
-        contactId: updated.contactId,
-        pipeline: 'PULL',
-        kind: 'STAGE_CHANGE',
-        performedAt: new Date().toISOString(),
-        actor: actorName,
-        fromStage: variables?.previousStatus,
-        toStage: variables?.status ?? updated.status,
-      }).catch(() => undefined);
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
     },
   });
 
-  const columns = useMemo<PullPipelineColumn[]>(() => {
-    const items = itemsQuery.data ?? [];
-    return PIPELINE_PULL_COLUMNS.map((column) => ({
-      ...column,
-      items: items.filter((item) => item.status === column.status),
-    }));
-  }, [itemsQuery.data]);
+  const columns = useMemo<PullBoardColumn[]>(() => {
+    return PIPELINE_PULL_COLUMNS.map((stage, index) => {
+      const query = stageQueries[index];
+      const items = query?.data ?? [];
+      return { stage, items, query } satisfies PullBoardColumn;
+    });
+  }, [stageQueries]);
 
-  const onStageChange = (itemId: string, status: PullPipelineStatus) => {
-    const previousStatus = itemsQuery.data?.find((item) => item.id === itemId)?.status;
-    updateStage.mutate({ itemId, status, previousStatus });
+  const items = useMemo<PullPipelineItem[]>(() => columns.flatMap((column) => column.items), [columns]);
+
+  const transitionItem = (
+    { item, toStage }: { item: PullPipelineItem; toStage: string },
+    options?: Parameters<typeof transitionMutation.mutate>[1],
+  ) => {
+    transitionMutation.mutate(
+      {
+        entityId: item.id,
+        pipeline: 'PULL',
+        fromStage: item.status,
+        toStage,
+      },
+      options,
+    );
   };
 
   const isLoading =
-    itemsQuery.isLoading || summaryQuery.isLoading || metricsQuery.isLoading || updateStage.isPending;
+    stageQueries.some((query) => query.isLoading) ||
+    summaryQuery.isLoading ||
+    metricsQuery.isLoading ||
+    transitionMutation.isPending;
+
+  const error =
+    stageQueries.find((query) => query.error)?.error ??
+    summaryQuery.error ??
+    metricsQuery.error ??
+    transitionMutation.error;
 
   return {
-    itemsQuery,
-    summaryQuery,
-    metricsQuery,
     columns,
+    items,
     summary: summaryQuery.data,
     metrics: metricsQuery.data,
+    summaryQuery,
+    metricsQuery,
     isLoading,
-    error: itemsQuery.error ?? summaryQuery.error ?? metricsQuery.error ?? updateStage.error,
-    updateStage,
-    onStageChange,
+    error,
+    transitionMutation,
+    transitionItem,
   };
 };

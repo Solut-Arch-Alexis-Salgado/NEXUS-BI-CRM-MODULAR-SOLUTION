@@ -180,6 +180,21 @@ export interface ArchiveResponse {
   historyEntry: ContactStatusHistoryEntry;
 }
 
+export interface PipelineTransitionRequest {
+  entityId: string;
+  pipeline: PipelineType;
+  fromStage: string;
+  toStage: string;
+  note?: string;
+}
+
+export interface PipelineTransitionResponse {
+  entityId: string;
+  pipeline: PipelineType;
+  stage: string;
+  updatedAt?: string;
+}
+
 export interface PermissionFlags {
   canArchive: boolean;
 }

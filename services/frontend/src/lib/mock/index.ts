@@ -60,6 +60,8 @@ import type {
   ArchiveResponse,
   PermissionFlags,
   MembershipResponse,
+  PipelineTransitionRequest,
+  PipelineTransitionResponse,
   MembershipInfo,
   ContactStatusHistoryEntry,
 } from '../api-types';
@@ -220,7 +222,7 @@ const createHistoryEntry = ({
 });
 
 const buildMembership = ({
-  contactId,
+  contactId: _contactId,
   pipeline,
   stage,
   isActive,
@@ -416,8 +418,11 @@ export const mockApi = {
   async updateLeadStage(leadId: string, stage: LeadStatus): Promise<Lead> {
     return this.updateLead(leadId, { stage });
   },
-  async getPullPipelineItems(): Promise<PullPipelineItem[]> {
-    return [...pullPipelineStore];
+  async getPullPipelineItems(params?: { status?: PullPipelineStatus }): Promise<PullPipelineItem[]> {
+    if (!params?.status) {
+      return [...pullPipelineStore];
+    }
+    return pullPipelineStore.filter((item) => item.status === params.status);
   },
   async updatePullPipelineStage({ itemId, status }: UpdatePullPipelineStagePayload): Promise<PullPipelineItem> {
     const index = pullPipelineStore.findIndex((item) => item.id === itemId);
@@ -877,5 +882,29 @@ export const mockApi = {
       membership,
       historyEntry,
     } satisfies ArchiveResponse;
+  },
+  async transitionPipelineStage(
+    payload: PipelineTransitionRequest,
+  ): Promise<PipelineTransitionResponse> {
+    if (payload.pipeline === 'PUSH') {
+      const updated = await this.updateLeadStage(payload.entityId, payload.toStage as LeadStatus);
+      return {
+        entityId: updated.id,
+        pipeline: 'PUSH',
+        stage: updated.status,
+        updatedAt: updated.updatedAt,
+      } satisfies PipelineTransitionResponse;
+    }
+
+    const updated = await this.updatePullPipelineStage({
+      itemId: payload.entityId,
+      status: payload.toStage as PullPipelineStatus,
+    });
+    return {
+      entityId: updated.id,
+      pipeline: 'PULL',
+      stage: updated.status,
+      updatedAt: updated.updatedAt,
+    } satisfies PipelineTransitionResponse;
   },
 };
