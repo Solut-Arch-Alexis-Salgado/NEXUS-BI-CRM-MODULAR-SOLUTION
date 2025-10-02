@@ -40,7 +40,6 @@ import type {
   OrderCreatePayload,
   PaginatedContacts,
   PromoteLeadPayload,
-  UpdatePullPipelineStagePayload,
   PostJournalEventPayload,
   GetJournalParams,
   GetRecommendationsParams,
@@ -49,6 +48,7 @@ import type {
   ArchiveRequest,
   ArchiveResponse,
   PermissionFlags,
+  PermissionsResponse,
   MembershipResponse,
 } from './api-types';
 
@@ -93,6 +93,42 @@ const call = async <T>(mockFn: () => Promise<T> | T, httpFn: () => Promise<T>): 
     return await mockFn();
   }
   return await httpFn();
+};
+
+type ApiPermissionsResponse = {
+  user_id?: string;
+  role?: string;
+  canonical_role?: string;
+  permissions?: Record<string, boolean> | null;
+};
+
+const DEFAULT_PERMISSION_FLAGS: PermissionFlags = {
+  promote: false,
+  transition: false,
+  archive_immediate: false,
+  archive_request: false,
+  approve_archive: false,
+  reject_archive: false,
+};
+
+const mapPermissionsResponse = (
+  payload: ApiPermissionsResponse | PermissionsResponse,
+): PermissionsResponse => {
+  if ('userId' in payload) {
+    return {
+      userId: payload.userId,
+      role: payload.role,
+      canonicalRole: payload.canonicalRole,
+      permissions: { ...DEFAULT_PERMISSION_FLAGS, ...payload.permissions },
+    } satisfies PermissionsResponse;
+  }
+
+  return {
+    userId: payload.user_id ?? '',
+    role: payload.role ?? '',
+    canonicalRole: payload.canonical_role ?? payload.role ?? '',
+    permissions: { ...DEFAULT_PERMISSION_FLAGS, ...(payload.permissions ?? {}) },
+  } satisfies PermissionsResponse;
 };
 
 const normalizeTerritory = (territory?: string) => (territory === 'ALL' ? undefined : territory);
@@ -248,16 +284,6 @@ export const Api = {
           data: payload,
         }),
     ),
-  updateLeadStage: (leadId: string, stage: LeadStatus) =>
-    call<Lead>(
-      () => mockApi.updateLeadStage(leadId, stage),
-      () =>
-        request<Lead, { stage: LeadStatus }>({
-          method: 'patch',
-          url: `/crm/leads/${leadId}/stage`,
-          data: { stage },
-        }),
-    ),
   getPipelineSummary: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
     call<PipelineSummary | PullPipelineSummary>(
       () => mockApi.getPipelineSummary(arg as any),
@@ -301,16 +327,6 @@ export const Api = {
         request<PullPipelineItem[]>({
           method: 'get',
           url: '/crm/pipeline/pull',
-        }),
-    ),
-  updatePullPipelineStage: (payload: UpdatePullPipelineStagePayload) =>
-    call<PullPipelineItem>(
-      () => mockApi.updatePullPipelineStage(payload),
-      () =>
-        request<PullPipelineItem, UpdatePullPipelineStagePayload>({
-          method: 'patch',
-          url: `/crm/pipeline/pull/${payload.itemId}`,
-          data: payload,
         }),
     ),
   createPipelineEntry: (payload: CreatePipelineEntryPayload) =>
@@ -507,9 +523,12 @@ export const Api = {
         }),
     ),
   getMyPermissions: () =>
-    call<PermissionFlags>(
-      () => mockApi.getMyPermissions(),
-      () => request<PermissionFlags>({ method: 'get', url: '/crm/permissions/me' }),
+    call<PermissionsResponse>(
+      async () => mapPermissionsResponse(await mockApi.getMyPermissions()),
+      async () =>
+        mapPermissionsResponse(
+          await request<ApiPermissionsResponse>({ method: 'get', url: '/crm/permissions/me' }),
+        ),
     ),
   getMembership: (contactId: string) =>
     call<MembershipResponse>(

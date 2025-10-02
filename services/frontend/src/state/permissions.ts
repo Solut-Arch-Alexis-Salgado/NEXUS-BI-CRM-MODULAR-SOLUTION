@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import type { PermissionsResponse } from '../lib/api/permissions';
+import type { PermissionFlags, PermissionsResponse } from '../lib/api-types';
 import { getMyPermissions, EMPTY_PERMISSIONS } from '../lib/api/permissions';
-
-export type PermissionFlags = PermissionsResponse;
 
 const QUERY_KEY = ['permissions', 'me'] as const;
 
@@ -12,11 +10,17 @@ export interface UsePermissionsOptions {
 
 export interface UsePermissionsResult {
   permissions: PermissionFlags;
+  userId: string;
+  role: string;
+  canonicalRole: string;
   canPromote: boolean;
   canArchiveImmediate: boolean;
   canArchiveRequest: boolean;
+  canTransition: boolean;
   canTransitionForward: boolean;
   canTransitionBackward: boolean;
+  canApproveArchive: boolean;
+  canRejectArchive: boolean;
   isLoading: boolean;
   isError: boolean;
   error: Error | null;
@@ -32,15 +36,23 @@ export const usePermissions = (options?: UsePermissionsOptions): UsePermissionsR
     enabled: options?.enabled ?? true,
   });
 
-  const permissions = query.data ?? EMPTY_PERMISSIONS;
+  const response = query.data ?? EMPTY_PERMISSIONS;
+  const permissions = response.permissions;
+  const canTransition = Boolean(permissions.transition);
 
   return {
     permissions,
-    canPromote: permissions.canPromote,
-    canArchiveImmediate: permissions.canArchiveImmediate,
-    canArchiveRequest: permissions.canArchiveRequest,
-    canTransitionForward: permissions.canTransitionForward,
-    canTransitionBackward: permissions.canTransitionBackward,
+    userId: response.userId,
+    role: response.role,
+    canonicalRole: response.canonicalRole,
+    canPromote: Boolean(permissions.promote),
+    canArchiveImmediate: Boolean(permissions.archive_immediate),
+    canArchiveRequest: Boolean(permissions.archive_request),
+    canTransition,
+    canTransitionForward: canTransition,
+    canTransitionBackward: canTransition,
+    canApproveArchive: Boolean(permissions.approve_archive),
+    canRejectArchive: Boolean(permissions.reject_archive),
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error ?? null,

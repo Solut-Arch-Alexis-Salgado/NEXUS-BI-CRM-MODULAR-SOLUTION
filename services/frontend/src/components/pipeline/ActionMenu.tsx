@@ -4,21 +4,27 @@ import type { MenuProps } from 'antd';
 import { App as AntApp, Button, Dropdown } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import type { Lead, PipelineType, SalesStageDefinition } from '../../types';
+import type { PipelineType } from '../../types';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { archiveContact, promote, transition } from '../../lib/api/pipeline';
 import { usePermissions } from '../../state/permissions';
+import type { UnifiedPipelineStageConfig } from '../../domain/pipeline/types';
+import { getUnifiedStageName } from '../../domain/pipeline/types';
+import { getAllowedTransitions } from '../../domain/pipeline/getAllowedTransitions';
 
 interface ActionMenuProps {
-  lead: Lead;
-  currentStage: SalesStageDefinition;
-  stageOptions: SalesStageDefinition[];
+  entityId: string;
+  entityName: string;
+  contactId: string;
+  currentStageId: string;
   pipelineType: PipelineType;
+  stageConfig: UnifiedPipelineStageConfig;
   canArchiveOverride?: boolean;
+  onTransitionSuccess?: (entityId: string, stageId: string) => void;
 }
 
 type ModalState =
-  | { kind: 'transition'; targetStage: SalesStageDefinition }
+  | { kind: 'transition'; targetStageId: string }
   | { kind: 'promote' }
   | { kind: 'archive'; mode: 'immediate' | 'request' };
 
@@ -48,12 +54,17 @@ const mapErrorMessage = (error: unknown) => {
 const filterLeadsQuery = (queryKey: unknown) =>
   Array.isArray(queryKey) && queryKey[0] === 'leads';
 
+const sortByOrder = (order: string[]) => (a: string, b: string) => order.indexOf(a) - order.indexOf(b);
+
 export const ActionMenu = ({
-  lead,
-  currentStage,
-  stageOptions,
+  entityId,
+  entityName,
+  contactId,
+  currentStageId,
   pipelineType,
+  stageConfig,
   canArchiveOverride = true,
+  onTransitionSuccess,
 }: ActionMenuProps) => {
   const { message } = AntApp.useApp();
   const queryClient = useQueryClient();
@@ -63,31 +74,39 @@ export const ActionMenu = ({
     canArchiveRequest,
     canTransitionForward,
     canTransitionBackward,
+    isLoading: permissionsLoading,
   } = usePermissions();
   const [modalState, setModalState] = useState<ModalState | null>(null);
 
-  const orderedStages = useMemo(() => {
-    if (!stageOptions?.length) {
-      return [currentStage];
+  const orderedStageIds = useMemo(() => {
+    if (!stageConfig.order.length) {
+      return [currentStageId];
     }
-    return stageOptions;
-  }, [currentStage, stageOptions]);
+    return stageConfig.order;
+  }, [currentStageId, stageConfig.order]);
 
   const currentIndex = useMemo(
-    () => orderedStages.findIndex((stage) => stage.status === currentStage.status),
-    [currentStage.status, orderedStages],
+    () => orderedStageIds.findIndex((stage) => stage === currentStageId),
+    [currentStageId, orderedStageIds],
   );
 
-  const nextStage = currentIndex >= 0 ? orderedStages[currentIndex + 1] : undefined;
-  const previousStage = currentIndex > 0 ? orderedStages[currentIndex - 1] : undefined;
+  const nextStageId = currentIndex >= 0 ? orderedStageIds[currentIndex + 1] : undefined;
+  const previousStageId = currentIndex > 0 ? orderedStageIds[currentIndex - 1] : undefined;
 
-  const moveToOptions = useMemo(
-    () =>
-      orderedStages
-        .filter((stage) => stage.status !== currentStage.status)
-        .map((stage) => ({ key: `move_to:${stage.status}`, label: stage.label })),
-    [currentStage.status, orderedStages],
+  const allowedTransitions = useMemo(
+    () => new Set(getAllowedTransitions(stageConfig, currentStageId)),
+    [currentStageId, stageConfig],
   );
+
+  const moveToOptions = useMemo(() => {
+    const available = Array.from(allowedTransitions)
+      .filter((stageId) => stageId !== currentStageId && stageConfig.stages[stageId])
+      .sort(sortByOrder(orderedStageIds));
+    return available.map((stageId) => ({
+      key: `move_to:${stageId}`,
+      label: stageConfig.stages[stageId]?.name ?? stageId,
+    }));
+  }, [allowedTransitions, currentStageId, orderedStageIds, stageConfig.stages]);
 
   const archiveLabel = canArchiveImmediate
     ? 'Archivia'
@@ -96,41 +115,61 @@ export const ActionMenu = ({
       : 'Archivia';
 
   const items = useMemo<MenuProps['items']>(() => {
+    const isReady = !permissionsLoading;
+    const canMoveForward =
+      isReady &&
+      Boolean(nextStageId) &&
+      nextStageId !== undefined &&
+      allowedTransitions.has(nextStageId) &&
+      canTransitionForward;
+    const canMoveBackward =
+      isReady &&
+      Boolean(previousStageId) &&
+      previousStageId !== undefined &&
+      allowedTransitions.has(previousStageId) &&
+      canTransitionBackward;
+    const canShowMoveTo =
+      isReady && (canTransitionForward || canTransitionBackward) && moveToOptions.length > 0;
+    const canPromoteLead = isReady && canPromote;
+    const canArchiveAction =
+      isReady && canArchiveOverride && (canArchiveImmediate || canArchiveRequest);
+
     const menuItems: MenuProps['items'] = [
       {
         key: 'move_forward',
         label: 'Sposta avanti',
-        disabled: !nextStage || !canTransitionForward,
+        disabled: !canMoveForward,
       },
       {
         key: 'move_backward',
         label: 'Sposta indietro',
-        disabled: !previousStage || !canTransitionBackward,
+        disabled: !canMoveBackward,
       },
       moveToOptions.length
         ? {
             key: 'move_to',
             label: 'Sposta a…',
-            disabled: !canTransitionForward && !canTransitionBackward,
+            disabled: !canShowMoveTo,
             children: moveToOptions,
           }
         : null,
-      currentStage.status === 'CONFERMA'
+      pipelineType === 'PUSH' && currentStageId === 'CONFERMA'
         ? {
             key: 'promote',
             label: 'Promuovi a PULL',
-            disabled: !canPromote,
+            disabled: !canPromoteLead,
           }
         : null,
       {
         key: 'archive',
         label: archiveLabel,
-        disabled: !(canArchiveImmediate || canArchiveRequest) || !canArchiveOverride,
+        disabled: !canArchiveAction,
       },
     ];
 
     return menuItems.filter(Boolean) as MenuProps['items'];
   }, [
+    allowedTransitions,
     archiveLabel,
     canArchiveImmediate,
     canArchiveOverride,
@@ -138,30 +177,40 @@ export const ActionMenu = ({
     canPromote,
     canTransitionBackward,
     canTransitionForward,
-    currentStage.status,
+    currentStageId,
     moveToOptions,
-    nextStage,
-    previousStage,
+    nextStageId,
+    pipelineType,
+    permissionsLoading,
+    previousStageId,
   ]);
 
   const refreshPipelineData = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ predicate: ({ queryKey }) => filterLeadsQuery(queryKey) }),
+    const tasks = [
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', pipelineType] }),
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', pipelineType] }),
-    ]);
+    ];
+    if (pipelineType === 'PUSH') {
+      tasks.push(
+        queryClient.invalidateQueries({ predicate: ({ queryKey }) => filterLeadsQuery(queryKey) }),
+      );
+    } else {
+      tasks.push(queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', pipelineType] }));
+    }
+
+    await Promise.all(tasks);
   };
 
-  const handleTransitionConfirm = async (note: string, targetStage: SalesStageDefinition) => {
+  const handleTransitionConfirm = async (note: string, targetStageId: string) => {
     try {
       await transition({
-        contactId: lead.contactId,
+        contactId,
         pipelineType,
-        toStage: targetStage.status,
+        toStage: targetStageId,
         note: note || undefined,
       });
       await refreshPipelineData();
-      message.success('Operazione completata');
+      onTransitionSuccess?.(entityId, targetStageId);
       setModalState(null);
     } catch (error) {
       throw new Error(mapErrorMessage(error));
@@ -170,7 +219,7 @@ export const ActionMenu = ({
 
   const handlePromoteConfirm = async (note: string) => {
     try {
-      await promote({ contactId: lead.contactId, note: note || undefined });
+      await promote({ contactId, note: note || undefined });
       await refreshPipelineData();
       message.success('Operazione completata');
       setModalState(null);
@@ -181,7 +230,7 @@ export const ActionMenu = ({
 
   const handleArchiveConfirm = async (reason: string) => {
     try {
-      await archiveContact({ contactId: lead.contactId, reason });
+      await archiveContact({ contactId, reason });
       await refreshPipelineData();
       message.success('Operazione completata');
       setModalState(null);
@@ -192,19 +241,34 @@ export const ActionMenu = ({
 
   const handleMenuClick: MenuProps['onClick'] = ({ key, domEvent }) => {
     domEvent.stopPropagation();
-    if (key === 'move_forward' && nextStage && canTransitionForward) {
-      setModalState({ kind: 'transition', targetStage: nextStage });
+    if (permissionsLoading) {
       return;
     }
-    if (key === 'move_backward' && previousStage && canTransitionBackward) {
-      setModalState({ kind: 'transition', targetStage: previousStage });
+
+    if (key === 'move_forward' && nextStageId && allowedTransitions.has(nextStageId)) {
+      setModalState({ kind: 'transition', targetStageId: nextStageId });
       return;
     }
-    if (key === 'promote' && currentStage.status === 'CONFERMA' && canPromote) {
+    if (key === 'move_backward' && previousStageId && allowedTransitions.has(previousStageId)) {
+      setModalState({ kind: 'transition', targetStageId: previousStageId });
+      return;
+    }
+    if (
+      key === 'promote' &&
+      pipelineType === 'PUSH' &&
+      currentStageId === 'CONFERMA' &&
+      canPromote &&
+      !permissionsLoading
+    ) {
       setModalState({ kind: 'promote' });
       return;
     }
-    if (key === 'archive' && (canArchiveImmediate || canArchiveRequest) && canArchiveOverride) {
+    if (
+      key === 'archive' &&
+      (canArchiveImmediate || canArchiveRequest) &&
+      canArchiveOverride &&
+      !permissionsLoading
+    ) {
       setModalState({
         kind: 'archive',
         mode: canArchiveImmediate ? 'immediate' : 'request',
@@ -213,12 +277,16 @@ export const ActionMenu = ({
     }
     if (typeof key === 'string' && key.startsWith('move_to:')) {
       const [, status] = key.split(':');
-      const targetStage = orderedStages.find((stage) => stage.status === status);
-      if (targetStage && (canTransitionForward || canTransitionBackward)) {
-        setModalState({ kind: 'transition', targetStage });
+      if (status && allowedTransitions.has(status)) {
+        setModalState({ kind: 'transition', targetStageId: status });
       }
     }
   };
+
+  const targetStageName =
+    modalState?.kind === 'transition'
+      ? getUnifiedStageName(stageConfig, modalState.targetStageId)
+      : undefined;
 
   return (
     <>
@@ -227,6 +295,8 @@ export const ActionMenu = ({
           size="small"
           type="text"
           icon={<EllipsisOutlined />}
+          loading={permissionsLoading}
+          disabled={permissionsLoading}
           onClick={(event) => event.stopPropagation()}
         />
       </Dropdown>
@@ -236,13 +306,13 @@ export const ActionMenu = ({
         title="Conferma spostamento"
         description={
           modalState?.kind === 'transition'
-            ? `Confermi lo spostamento di "${lead.title}" nello stage "${modalState.targetStage.label}"?`
+            ? `Confermi lo spostamento di "${entityName}" nello stage "${targetStageName}"?`
             : undefined
         }
         textareaLabel="Nota (opzionale)"
         onConfirm={(value) =>
           modalState?.kind === 'transition'
-            ? handleTransitionConfirm(value, modalState.targetStage)
+            ? handleTransitionConfirm(value, modalState.targetStageId)
             : Promise.resolve()
         }
         onClose={() => setModalState(null)}
@@ -252,7 +322,7 @@ export const ActionMenu = ({
       <ConfirmModal
         open={modalState?.kind === 'promote'}
         title="Promuovi a PULL"
-        description={`Confermi la promozione di "${lead.title}" alla pipeline PULL?`}
+        description={`Confermi la promozione di "${entityName}" alla pipeline PULL?`}
         textareaLabel="Nota (opzionale)"
         onConfirm={(value) => (modalState?.kind === 'promote' ? handlePromoteConfirm(value) : Promise.resolve())}
         onClose={() => setModalState(null)}
@@ -265,8 +335,8 @@ export const ActionMenu = ({
         description={
           modalState?.kind === 'archive'
             ? modalState.mode === 'immediate'
-              ? `Confermi l’archiviazione di "${lead.title}"?`
-              : `Inviare la richiesta di archiviazione per "${lead.title}"?`
+              ? `Confermi l’archiviazione di "${entityName}"?`
+              : `Inviare la richiesta di archiviazione per "${entityName}"?`
             : undefined
         }
         textareaLabel="Motivazione"

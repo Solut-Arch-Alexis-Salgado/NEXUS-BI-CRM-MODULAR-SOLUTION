@@ -5,8 +5,8 @@ import type {
   PipelineColumn,
   PipelineSummary,
   PipelineType,
-  SalesStageDefinition,
 } from '../types';
+import type { UnifiedPipelineStageConfig } from '../domain/pipeline/types';
 import { KanbanColumn } from './KanbanColumn';
 
 interface PipelineBoardProps {
@@ -20,8 +20,10 @@ interface PipelineBoardProps {
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
-  stageOptions: SalesStageDefinition[];
   pipelineType: PipelineType;
+  stageConfig: UnifiedPipelineStageConfig;
+  recentlyTransitioned?: Set<string>;
+  onTransitionSuccess?: (entityId: string, stageId: string) => void;
 }
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
@@ -35,8 +37,10 @@ export const PipelineBoard = ({
   promotingLeadId,
   archivingLeadId,
   canArchive,
-  stageOptions,
   pipelineType,
+  stageConfig,
+  recentlyTransitioned,
+  onTransitionSuccess,
 }: PipelineBoardProps) => {
   if (!loading && columns.every((column) => column.leads.length === 0)) {
     return <Empty description="Nessun lead in pipeline" />;
@@ -86,8 +90,10 @@ export const PipelineBoard = ({
                 promotingLeadId={promotingLeadId ?? null}
                 archivingLeadId={archivingLeadId ?? null}
                 canArchive={canArchive}
-                stageOptions={stageOptions}
                 pipelineType={pipelineType}
+                stageConfig={stageConfig}
+                recentlyTransitioned={recentlyTransitioned}
+                onTransitionSuccess={onTransitionSuccess}
               />
             )}
           </Col>

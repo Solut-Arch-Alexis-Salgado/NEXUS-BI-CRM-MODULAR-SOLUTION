@@ -13,6 +13,7 @@ from prisma.errors import UniqueViolationError
 from prisma.models import ArchiveRequest, AuditLog, Contact, PipelineHistory, PipelineState
 
 from .permissions import ActorContext
+from .pipeline_rules import get_stage_config
 
 
 @dataclass(slots=True)
@@ -217,7 +218,8 @@ class PipelineService:
             raise PipelineServiceError(403, "L'utente non ha i permessi per modificare lo stage.")
 
         normalized_stage = _normalize_stage(to_stage)
-        if not normalized_stage:
+        stage_config = get_stage_config(pipeline_type.value)
+        if not normalized_stage or normalized_stage not in stage_config:
             raise PipelineServiceError(422, "Stage di destinazione non valido.")
 
         async with self._client.tx() as prisma:
@@ -226,6 +228,19 @@ class PipelineService:
             )
             if state is None:
                 raise PipelineServiceError(404, "Stato della pipeline non trovato.")
+
+            current_stage_key = _normalize_stage(state.stageKey)
+            if normalized_stage == current_stage_key:
+                raise PipelineServiceError(422, "Il contatto è già nello stage selezionato.")
+
+            allowed_transitions = stage_config.get(current_stage_key)
+            if (
+                allowed_transitions is not None
+                and normalized_stage not in allowed_transitions.allowed_transitions
+            ):
+                raise PipelineServiceError(
+                    422, "La transizione richiesta non è consentita per lo stage corrente."
+                )
 
             update_result = await prisma.pipelinestate.update_many(
                 where={"id": state.id, "updatedAt": state.updatedAt},
@@ -242,7 +257,7 @@ class PipelineService:
                 data={
                     "contactId": contact_id,
                     "fromPipeline": pipeline_type,
-                    "fromStage": _normalize_stage(state.stageKey),
+                    "fromStage": current_stage_key,
                     "toPipeline": pipeline_type,
                     "toStage": normalized_stage,
                     "performedById": actor.id,
