@@ -1,0 +1,13 @@
+export type StageId = string;
+
+export interface UnifiedPipelineStage {
+  id: StageId;
+  name: string;
+  pipelineType: 'PUSH' | 'PULL';
+  allowedTransitions: StageId[];
+}
+
+export interface UnifiedPipelineStageMap {
+  byId: Record<StageId, UnifiedPipelineStage>;
+  order: StageId[];
+}

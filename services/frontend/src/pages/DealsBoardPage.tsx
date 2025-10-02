@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AxiosError } from 'axios';
-import { App as AntApp, Card, Select, Space, Typography } from 'antd';
+import { AxiosError, isAxiosError } from 'axios';
+import { Alert, App as AntApp, Card, Select, Space, Typography } from 'antd';
 import { PipelineBoard } from '../components/PipelineBoard';
 import { PullPipelineBoard } from '../components/PullPipelineBoard';
 import { LeadQuickModal, type QuickViewTarget } from '../components/LeadQuickModal';
@@ -15,6 +15,12 @@ import type { ArchiveRequest, ArchiveResponse, PromotionRequest, PromotionRespon
 import type { PaginatedContacts } from '../lib';
 import { useAuth } from '../context/AuthContext';
 
+type FeedbackEntry = { type: 'success' | 'error'; message: string };
+
+type FeedbackMap = Record<string, FeedbackEntry>;
+
+const makeFeedbackKey = (pipeline: PipelineType, id: string) => `${pipeline}:${id}`;
+
 const DealsBoardPage = () => {
   const [pipeline, setPipeline] = useState<PipelineType>('PUSH');
   const pushBoard = usePushPipelineBoard();
@@ -25,19 +31,79 @@ const DealsBoardPage = () => {
   const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
   const [promotionLead, setPromotionLead] = useState<Lead | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
+  const [transitioningLeadId, setTransitioningLeadId] = useState<string | null>(null);
+  const [transitioningItemId, setTransitioningItemId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackMap>({});
+  const feedbackTimers = useRef<Record<string, number>>({});
+  const pipelineDndEnabled = import.meta.env.VITE_PIPELINE_DND === 'true';
+
+  useEffect(() => {
+    return () => {
+      Object.values(feedbackTimers.current).forEach((timer) => window.clearTimeout(timer));
+    };
+  }, []);
+
+  const scheduleFeedbackClear = (key: string, delay: number) => {
+    if (feedbackTimers.current[key]) {
+      window.clearTimeout(feedbackTimers.current[key]);
+    }
+    feedbackTimers.current[key] = window.setTimeout(() => {
+      setFeedback((current) => {
+        const { [key]: _removed, ...rest } = current;
+        return rest;
+      });
+      delete feedbackTimers.current[key];
+    }, delay);
+  };
+
+  const setFeedbackEntry = (pipelineType: PipelineType, id: string, entry: FeedbackEntry, duration: number) => {
+    const key = makeFeedbackKey(pipelineType, id);
+    setFeedback((current) => ({ ...current, [key]: entry }));
+    scheduleFeedbackClear(key, duration);
+  };
 
   const parseErrorMessage = (error: unknown, fallback: string) => {
-    if ((error as AxiosError)?.isAxiosError) {
+    if (isAxiosError(error)) {
       const axiosError = error as AxiosError<{ detail?: string }>;
       const detail = axiosError.response?.data?.detail;
       if (detail) {
         return detail;
+      }
+      const status = axiosError.response?.status;
+      if (status === 403) {
+        return 'Non hai i permessi per questa azione.';
+      }
+      if (status === 404) {
+        return 'Elemento non trovato.';
       }
     }
     if (error instanceof Error) {
       return error.message;
     }
     return fallback;
+  };
+
+  const parseTransitionError = (error: unknown) => {
+    if (isAxiosError(error)) {
+      const status = error.response?.status;
+      const detail = (error.response?.data as { detail?: string } | undefined)?.detail;
+      if (detail) {
+        return detail;
+      }
+      if (status === 403) {
+        return 'Non puoi eseguire questa transizione.';
+      }
+      if (status === 409) {
+        return 'Lo stage è già aggiornato.';
+      }
+      if (status === 422) {
+        return 'Transizione non valida per questo stage.';
+      }
+    }
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return 'Impossibile aggiornare lo stage.';
   };
 
   const promotionMutation = useMutation<PromotionResponse, unknown, { lead: Lead; note?: string }>({
@@ -166,7 +232,7 @@ const DealsBoardPage = () => {
       setArchiveTarget(null);
     },
     onError: (error) => {
-      const errorMessage = parseErrorMessage(error, 'Impossibile archiviare l\'elemento');
+      const errorMessage = parseErrorMessage(error, "Impossibile archiviare l'elemento");
       message.error(errorMessage);
     },
   });
@@ -185,15 +251,67 @@ const DealsBoardPage = () => {
 
   const combinedError =
     pipeline === 'PUSH'
-      ? pushBoard.error ?? pushBoard.summaryQuery.error ?? pushBoard.metricsQuery.error ?? pushBoard.moveMutation.error
-      : pullBoard.error ?? pullBoard.summaryQuery.error ?? pullBoard.metricsQuery.error ?? pullBoard.updateStage.error;
+      ? pushBoard.error ?? pushBoard.summaryQuery.error ?? pushBoard.metricsQuery.error ?? pushBoard.transitionMutation.error
+      : pullBoard.error ?? pullBoard.summaryQuery.error ?? pullBoard.metricsQuery.error ?? pullBoard.transitionMutation.error;
+
+  const feedbackByLead = useMemo(() => {
+    return Object.entries(feedback).reduce<Record<string, FeedbackEntry>>((acc, [key, value]) => {
+      if (key.startsWith('PUSH:')) {
+        acc[key.slice(5)] = value;
+      }
+      return acc;
+    }, {});
+  }, [feedback]);
+
+  const feedbackByItem = useMemo(() => {
+    return Object.entries(feedback).reduce<Record<string, FeedbackEntry>>((acc, [key, value]) => {
+      if (key.startsWith('PULL:')) {
+        acc[key.slice(5)] = value;
+      }
+      return acc;
+    }, {});
+  }, [feedback]);
+
+  const handlePushTransition = (lead: Lead, targetStageId: string) => {
+    setTransitioningLeadId(lead.id);
+    pushBoard.transitionLead(
+      { lead, toStage: targetStageId },
+      {
+        onSuccess: () => {
+          setFeedbackEntry('PUSH', lead.id, { type: 'success', message: 'Stato aggiornato' }, 3000);
+        },
+        onError: (error: unknown) => {
+          setFeedbackEntry('PUSH', lead.id, { type: 'error', message: parseTransitionError(error) }, 5000);
+        },
+        onSettled: () => {
+          setTransitioningLeadId((current) => (current === lead.id ? null : current));
+        },
+      },
+    );
+  };
+
+  const handlePullTransition = (item: PullPipelineItem, targetStageId: string) => {
+    setTransitioningItemId(item.id);
+    pullBoard.transitionItem(
+      { item, toStage: targetStageId },
+      {
+        onSuccess: () => {
+          setFeedbackEntry('PULL', item.id, { type: 'success', message: 'Stato aggiornato' }, 3000);
+        },
+        onError: (error: unknown) => {
+          setFeedbackEntry('PULL', item.id, { type: 'error', message: parseTransitionError(error) }, 5000);
+        },
+        onSettled: () => {
+          setTransitioningItemId((current) => (current === item.id ? null : current));
+        },
+      },
+    );
+  };
 
   if (combinedError) {
     return (
       <Card>
-        <Typography.Text type="danger">
-          Errore nel caricamento pipeline: {String(combinedError)}
-        </Typography.Text>
+        <Typography.Text type="danger">Errore nel caricamento pipeline: {String(combinedError)}</Typography.Text>
       </Card>
     );
   }
@@ -203,14 +321,14 @@ const DealsBoardPage = () => {
   };
 
   const handleLeadClick = (leadId: string) => {
-    const lead = (pushBoard.data ?? []).find((item) => item.id === leadId);
+    const lead = pushBoard.leads.find((item) => item.id === leadId);
     if (lead) {
       openQuickView({ type: 'lead', entity: lead });
     }
   };
 
   const handlePullItemClick = (itemId: string) => {
-    const item = (pullBoard.itemsQuery.data ?? []).find((entry) => entry.id === itemId);
+    const item = pullBoard.items.find((entry) => entry.id === itemId);
     if (item) {
       openQuickView({ type: 'pull', entity: item });
     }
@@ -233,20 +351,30 @@ const DealsBoardPage = () => {
         />
       </Space>
 
+      {pipelineDndEnabled ? (
+        <Alert
+          type="warning"
+          showIcon
+          message="Il drag & drop della pipeline verrà presto sostituito. Usa il menu azioni per gestire gli stage."
+        />
+      ) : null}
+
       {pipeline === 'PUSH' ? (
         <PipelineBoard
           columns={pushBoard.columns}
           summary={pushBoard.summary}
-          onLeadMove={pushBoard.onLeadMove}
           loading={pushBoard.isLoading}
           onLeadClick={handleLeadClick}
           onPromoteLead={(lead) => {
             setPromotionLead(lead);
           }}
           onArchiveLead={canArchive ? (lead) => setArchiveTarget({ type: 'PUSH', lead }) : undefined}
+          onTransition={handlePushTransition}
+          transitioningLeadId={transitioningLeadId}
           promotingLeadId={promotingLeadId}
           archivingLeadId={archiveTarget?.type === 'PUSH' ? archivingEntityId : null}
           canArchive={canArchive}
+          feedbackByLead={feedbackByLead}
         />
       ) : (
         <PullPipelineBoard
@@ -254,11 +382,13 @@ const DealsBoardPage = () => {
           summary={pullBoard.summary}
           metrics={pullBoard.metrics}
           loading={pullBoard.isLoading}
-          onStageChange={pullBoard.onStageChange}
           onItemClick={handlePullItemClick}
           onArchiveItem={canArchive ? (item) => setArchiveTarget({ type: 'PULL', item }) : undefined}
           archivingItemId={archiveTarget?.type === 'PULL' ? archivingEntityId : null}
           canArchive={canArchive}
+          onTransition={handlePullTransition}
+          transitioningItemId={transitioningItemId}
+          feedbackByItem={feedbackByItem}
         />
       )}
 
