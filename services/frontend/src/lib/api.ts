@@ -561,9 +561,7 @@ export const Api = {
     ),
 };
 
-export const createContactMembership = Api.createContactMembership;
-export const getContactMembership = Api.getContactMembership;
-export const archiveContact = Api.archiveContact;
+export const { createContactMembership, getContactMembership, archiveContact } = Api;
 
 export type {
   ContactFilters,
