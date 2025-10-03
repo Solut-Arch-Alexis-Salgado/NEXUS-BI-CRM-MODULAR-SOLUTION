@@ -13,7 +13,10 @@ if str(SERVICE_ROOT) not in sys.path:
 
 from app.services.pipeline_service import PipelineService, PipelineServiceError
 from app.services.permissions import ActorContext, PermissionMatrix
-from app.models.pipeline_domain import ContactMembershipResponse
+from app.models.pipeline_domain import (
+    ContactMembershipCreateResponse,
+    ContactMembershipResponse,
+)
 
 PipelineType = archive_stubs.PipelineType
 AuditEventType = archive_stubs.AuditEventType
@@ -50,7 +53,9 @@ def test_get_contact_membership_returns_false_when_missing():
 
     parsed = ContactMembershipResponse(**result)
     assert parsed.exists is False
-    assert parsed.state is None
+    assert parsed.pipeline is None
+    assert parsed.stage is None
+    assert parsed.updated_at is None
 
 
 def test_get_contact_membership_raises_on_multiple_states():
@@ -162,16 +167,14 @@ def test_create_membership_reopens_archived_contact_and_logs_events():
         )
     )
 
-    payload = ContactMembershipResponse(**result)
+    payload = ContactMembershipCreateResponse(**result)
     assert payload.exists is True
-    assert payload.state is not None
-    assert payload.state.stage_key == "NUOVI"
-    assert payload.status_history_entry is not None
-    assert payload.status_history_entry.stage == "NUOVI"
-    assert payload.idempotency is not None
-    assert payload.idempotency.key is not None
+    assert payload.pipeline == PipelineType.PUSH.value
+    assert payload.stage == "NUOVI"
+    assert payload.updated_at is not None
+    assert payload.idempotency_key is not None
     # Ensure key is valid UUID string
-    UUID(payload.idempotency.key)
+    UUID(payload.idempotency_key)
 
     update_call = prisma.contact.update.await_args.kwargs
     assert update_call["data"]["deletedAt"] is None

@@ -7,7 +7,11 @@ from prisma import Prisma
 from prisma.enums import PipelineType
 
 from ..dependencies import get_actor_context, get_prisma_client, permissions_bypass
-from ..models.pipeline_domain import ContactMembershipResponse, CreateMembershipRequest
+from ..models.pipeline_domain import (
+    ContactMembershipCreateResponse,
+    ContactMembershipResponse,
+    CreateMembershipRequest,
+)
 from ..services.permissions import ActorContext
 from ..services.pipeline_service import PipelineService, PipelineServiceError
 
@@ -34,7 +38,11 @@ def _parse_pipeline(value: str, field: str) -> PipelineType:
         ) from exc
 
 
-@router.get("", response_model=ContactMembershipResponse)
+@router.get(
+    "",
+    response_model=ContactMembershipResponse,
+    response_model_exclude_none=True,
+)
 async def get_membership(
     contact_id: str,
     service: PipelineService = Depends(get_pipeline_service),
@@ -46,13 +54,18 @@ async def get_membership(
     return ContactMembershipResponse(**payload)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, response_model=ContactMembershipResponse)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ContactMembershipCreateResponse,
+    response_model_exclude_none=True,
+)
 async def create_membership(
     contact_id: str,
     request: CreateMembershipRequest,
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
-) -> ContactMembershipResponse:
+) -> ContactMembershipCreateResponse:
     try:
         pipeline = _parse_pipeline(request.pipeline, "pipeline")
         payload = await service.create_contact_membership(
@@ -65,4 +78,4 @@ async def create_membership(
     except PipelineServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
-    return ContactMembershipResponse(**payload)
+    return ContactMembershipCreateResponse(**payload)
