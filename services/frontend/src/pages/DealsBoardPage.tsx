@@ -172,12 +172,12 @@ const DealsBoardPage = () => {
     { target: ArchiveTarget; reason: ArchiveReason; note?: string | null }
   >({
     mutationFn: ({ target, reason, note }) => {
+      const contactId = target.type === 'PUSH' ? target.lead.contactId : target.item.contactId;
       const payload: ArchiveRequest = {
-        contactId: target.type === 'PUSH' ? target.lead.contactId : target.item.contactId,
         reason,
         note: note ?? null,
       };
-      return Api.archiveLead(payload);
+      return Api.archiveLead(contactId, payload);
     },
     onSuccess: (response, variables) => {
       if (response.requiresApproval) {

@@ -164,10 +164,9 @@ export interface PromotionResponse {
   historyEntry: ContactStatusHistoryEntry;
 }
 
-export type ArchiveReason = 'DUPLICATE' | 'NO_RESPONSE' | 'BUDGET' | 'NOT_INTERESTED' | 'TEST' | 'OTHER';
+export type ArchiveReason = 'NO_RESPONSE' | 'BUDGET' | 'NOT_INTERESTED' | 'TEST' | 'OTHER';
 
 export interface ArchiveRequest {
-  contactId: string;
   reason: ArchiveReason;
   note?: string | null;
 }
@@ -189,8 +188,9 @@ export interface PermissionFlags {
 }
 
 export interface MembershipResponse {
-  contactId: string;
-  memberships: MembershipInfo[];
+  isMember: boolean;
+  pipeline?: PipelineType | null;
+  stage?: string | null;
 }
 
 export interface PostJournalEventPayload {

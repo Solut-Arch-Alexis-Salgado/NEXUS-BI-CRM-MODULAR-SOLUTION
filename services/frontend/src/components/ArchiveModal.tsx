@@ -5,22 +5,19 @@ import type { Lead, PullPipelineItem } from '../types';
 
 export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item: PullPipelineItem };
 
-const ARCHIVE_REASONS = ['DUPLICATE', 'NO_RESPONSE', 'BUDGET', 'NOT_INTERESTED', 'TEST', 'OTHER'] as const satisfies readonly ArchiveReason[];
+const ARCHIVE_REASONS = ['NO_RESPONSE', 'BUDGET', 'NOT_INTERESTED', 'TEST', 'OTHER'] as const satisfies readonly ArchiveReason[];
+
+const ARCHIVE_REASON_LABELS: Record<ArchiveReason, string> = {
+  NO_RESPONSE: 'Nessuna risposta',
+  BUDGET: 'Budget insufficiente',
+  NOT_INTERESTED: 'Non interessato',
+  TEST: 'Test',
+  OTHER: 'Altro',
+};
 
 const ARCHIVE_REASON_OPTIONS = ARCHIVE_REASONS.map((reason) => ({
   value: reason,
-  label:
-    reason === 'DUPLICATE'
-      ? 'Duplicato'
-      : reason === 'NO_RESPONSE'
-        ? 'Nessuna risposta'
-        : reason === 'BUDGET'
-          ? 'Budget insufficiente'
-          : reason === 'NOT_INTERESTED'
-            ? 'Non interessato'
-            : reason === 'TEST'
-              ? 'Test'
-              : 'Altro',
+  label: ARCHIVE_REASON_LABELS[reason],
 }));
 
 interface ArchiveModalProps {
