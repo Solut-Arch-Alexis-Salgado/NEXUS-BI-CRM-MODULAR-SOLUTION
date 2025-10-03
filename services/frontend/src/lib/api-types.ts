@@ -116,10 +116,9 @@ export interface CreatePipelineEntryPayload {
   expectedValue?: number;
 }
 
-export interface AssignRequest {
-  contactId: string;
+export interface CreateContactMembershipPayload {
   pipeline: PipelineType;
-  stage?: string;
+  stage?: string | null;
   note?: string | null;
 }
 
@@ -194,10 +193,15 @@ export interface PermissionFlags {
   transition?: boolean;
 }
 
-export interface MembershipResponse {
-  isMember: boolean;
+export interface ContactMembershipResponse {
+  exists: boolean;
   pipeline?: PipelineType | null;
   stage?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface CreateMembershipResponse extends ContactMembershipResponse {
+  idempotencyKey: string;
 }
 
 export interface PostJournalEventPayload {

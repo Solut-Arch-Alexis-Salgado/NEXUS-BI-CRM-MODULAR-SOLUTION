@@ -6,7 +6,7 @@ import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useContactMembership } from '../hooks';
 import type { Contact, PipelineType } from '../types';
-import { assignToPipeline, stageCodeToLabel } from '../lib';
+import { createContactMembership, stageCodeToLabel } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { formatDateIt, formatEuro } from '../lib/format';
 import styles from './ClientCard.module.css';
@@ -42,7 +42,7 @@ export const ClientCard = ({
   const assignMutation = useMutation({
     mutationFn: async (pipeline: PipelineType) => {
       const stage = DEFAULT_STAGE[pipeline];
-      return await assignToPipeline({ contactId: contact.id, pipeline, stage });
+      return await createContactMembership(contact.id, { pipeline, stage });
     },
     onSuccess: (response, pipeline) => {
       const stage = response.stage ?? DEFAULT_STAGE[pipeline];
@@ -80,7 +80,7 @@ export const ClientCard = ({
     },
   };
 
-  const isMember = Boolean(membership?.isMember && membership.pipeline && membership.stage);
+  const hasActiveMembership = Boolean(membership?.exists && membership.pipeline && membership.stage);
   const activePipelineLabel = membership?.pipeline ? PIPELINE_LABELS[membership.pipeline] : null;
   const activeStageLabel = stageCodeToLabel(membership?.stage ?? undefined);
   const pipelineLink = membership?.pipeline
@@ -97,7 +97,7 @@ export const ClientCard = ({
     : null;
 
   const pipelinePill =
-    isMember && activePipelineLabel && pipelineLink ? (
+    hasActiveMembership && activePipelineLabel && pipelineLink ? (
       <Link
         to={pipelineLink}
         onClick={(event) => {

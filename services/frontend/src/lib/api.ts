@@ -50,8 +50,9 @@ import type {
   ArchiveRequest,
   ArchiveResponse,
   PermissionFlags,
-  MembershipResponse,
-  AssignRequest,
+  ContactMembershipResponse,
+  CreateMembershipResponse,
+  CreateContactMembershipPayload,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -83,13 +84,31 @@ interface RequestConfig<TBody = unknown> {
   url: string;
   params?: QueryRecord | WithMetricKeys;
   data?: TBody;
+  headers?: Record<string, string>;
 }
 
 async function request<TResponse, TBody = unknown>(config: RequestConfig<TBody>): Promise<TResponse> {
-  const { method, url, params, data } = config;
-  const response = await httpClient.request<TResponse>({ method, url, params, data });
+  const { method, url, params, data, headers } = config;
+  const response = await httpClient.request<TResponse>({ method, url, params, data, headers });
   return response.data;
 }
+
+const generateIdempotencyKey = () => {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return Math.random().toString(36).slice(2, 10);
+};
+
+const requestWithIdempotency = async <TResponse, TBody = unknown>(
+  config: RequestConfig<TBody>,
+): Promise<TResponse> => {
+  const headers = {
+    ...(config.headers ?? {}),
+    'Idempotency-Key': generateIdempotencyKey(),
+  };
+  return await request<TResponse, TBody>({ ...config, headers });
+};
 
 const call = async <T>(mockFn: () => Promise<T> | T, httpFn: () => Promise<T>): Promise<T> => {
   if (USE_MOCK) {
@@ -174,10 +193,20 @@ const serializeRecommendationsParams = (params: GetRecommendationsParams): Query
   return query;
 };
 
-const getMembershipRequest = (contactId: string) =>
-  request<MembershipResponse>({
+const getContactMembershipRequest = (contactId: string) =>
+  request<ContactMembershipResponse>({
     method: 'get',
-    url: `/crm/pipeline/membership/${encodeURIComponent(contactId)}`,
+    url: `/crm/contacts/${encodeURIComponent(contactId)}/pipeline-membership`,
+  });
+
+const createContactMembershipRequest = (
+  contactId: string,
+  payload: CreateContactMembershipPayload,
+) =>
+  requestWithIdempotency<CreateMembershipResponse, CreateContactMembershipPayload>({
+    method: 'post',
+    url: `/crm/contacts/${encodeURIComponent(contactId)}/pipeline-membership`,
+    data: payload,
   });
 
 const serializeKpiParams = (params?: GetKpisParams): WithMetricKeys => {
@@ -342,15 +371,10 @@ export const Api = {
           data: payload,
         }),
     ),
-  assignToPipeline: (payload: AssignRequest) =>
-    call<MembershipResponse>(
-      () => mockApi.assignToPipeline(payload),
-      () =>
-        request<MembershipResponse, AssignRequest>({
-          method: 'post',
-          url: '/crm/pipeline/assign',
-          data: payload,
-        }),
+  createContactMembership: (contactId: string, payload: CreateContactMembershipPayload) =>
+    call<CreateMembershipResponse>(
+      () => mockApi.createContactMembership(contactId, payload),
+      () => createContactMembershipRequest(contactId, payload),
     ),
   promoteToPull: (payload: PromotionRequest) =>
     call<PromotionResponse>(
@@ -530,14 +554,15 @@ export const Api = {
       () => mockApi.getMyPermissions(),
       () => request<PermissionFlags>({ method: 'get', url: '/crm/permissions/me' }),
     ),
-  getMembership: (contactId: string) =>
-    call<MembershipResponse>(
-      () => mockApi.getMembership(contactId),
-      () => getMembershipRequest(contactId),
+  getContactMembership: (contactId: string) =>
+    call<ContactMembershipResponse>(
+      () => mockApi.getContactMembership(contactId),
+      () => getContactMembershipRequest(contactId),
     ),
 };
 
-export const assignToPipeline = Api.assignToPipeline;
+export const createContactMembership = Api.createContactMembership;
+export const getContactMembership = Api.getContactMembership;
 export const archiveContact = Api.archiveContact;
 
 export type {
