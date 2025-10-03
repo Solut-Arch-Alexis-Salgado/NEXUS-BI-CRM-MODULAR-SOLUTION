@@ -39,6 +39,14 @@ export default defineConfig([
 ])
 ```
 
+## Nexus CRM diagnostics checklist
+
+When debugging pipeline permissions or transitions, keep the following quick checks in mind:
+
+1. **Permissions payload** — Inspect the response payload returned by the permissions endpoint/fixture to confirm the current user capabilities exposed to the UI.
+2. **Store state** — Review the hydrated state in the store (React Query Devtools in development) to verify that permissions and pipeline data are cached as expected.
+3. **Adapter logging** — In development (or when `VITE_PERMISSIONS_BYPASS` is set to `true`/`1`/`yes`) check the browser console for `allowedTransitions` debug output emitted by `buildStageMap` to confirm which transitions are currently permitted.
+
 You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
 ```js
