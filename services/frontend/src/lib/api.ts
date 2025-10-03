@@ -537,6 +537,9 @@ export const Api = {
     ),
 };
 
+export const assignToPipeline = Api.assignToPipeline;
+export const archiveContact = Api.archiveContact;
+
 export type {
   ContactFilters,
   PaginatedContacts,
