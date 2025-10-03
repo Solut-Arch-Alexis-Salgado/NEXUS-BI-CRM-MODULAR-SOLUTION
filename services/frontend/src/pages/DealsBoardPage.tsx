@@ -175,15 +175,14 @@ const DealsBoardPage = () => {
       const contactId = target.type === 'PUSH' ? target.lead.contactId : target.item.contactId;
       const payload: ArchiveRequest = {
         reason,
-        note: note ?? null,
+        note: note ?? undefined,
       };
       return Api.archiveContact(contactId, payload);
     },
     onSuccess: (response, variables) => {
+      message.success('Contatto archiviato');
       if (response.requiresApproval) {
         message.info('Archiviazione inviata: in attesa di approvazione');
-      } else {
-        message.success('Elemento archiviato correttamente');
       }
 
       const target = variables.target;
@@ -205,6 +204,7 @@ const DealsBoardPage = () => {
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      queryClient.invalidateQueries({ queryKey: ['membership', response.contactId] });
       queryClient.invalidateQueries({
         predicate: ({ queryKey }) => Array.isArray(queryKey) && queryKey[0] === 'journal' && queryKey.includes(response.contactId),
       });
@@ -420,7 +420,7 @@ const DealsBoardPage = () => {
         }}
         onConfirm={({ reason, note }) => {
           if (archiveTarget) {
-            archiveMutation.mutate({ target: archiveTarget, reason, note: note ?? null });
+            archiveMutation.mutate({ target: archiveTarget, reason, note: note ?? undefined });
           }
         }}
       />

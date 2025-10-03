@@ -7,7 +7,7 @@ export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item:
 
 const ARCHIVE_REASONS = ['NO_RESPONSE', 'BUDGET', 'NOT_INTERESTED', 'TEST', 'OTHER'] as const satisfies readonly ArchiveReason[];
 
-const ARCHIVE_REASON_LABELS: Record<ArchiveReason, string> = {
+const ARCHIVE_REASON_LABELS: Record<(typeof ARCHIVE_REASONS)[number], string> = {
   NO_RESPONSE: 'Nessuna risposta',
   BUDGET: 'Budget insufficiente',
   NOT_INTERESTED: 'Non interessato',
