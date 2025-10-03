@@ -50,7 +50,7 @@ import type {
   GetKpisParams,
   LeadPatchPayload,
   PromoteLeadPayload,
-  AssignRequest,
+  CreateContactMembershipPayload,
   OrderCreatePayload,
   UpdatePullPipelineStagePayload,
   PaginatedContacts,
@@ -61,7 +61,8 @@ import type {
   ArchiveRequest,
   ArchiveResponse,
   PermissionFlags,
-  MembershipResponse,
+  ContactMembershipResponse,
+  CreateMembershipResponse,
   MembershipInfo,
   ContactStatusHistoryEntry,
 } from '../api-types';
@@ -484,18 +485,23 @@ export const mockApi = {
     });
     return { pipeline: 'PUSH' as const, lead };
   },
-  async assignToPipeline(payload: AssignRequest): Promise<MembershipResponse> {
-    const contact = contactsStore.find((item) => item.id === payload.contactId);
+  async createContactMembership(
+    contactId: string,
+    payload: CreateContactMembershipPayload,
+  ): Promise<CreateMembershipResponse> {
+    const contact = contactsStore.find((item) => item.id === contactId);
     if (!contact) {
       throw new Error('Contatto non trovato');
     }
     const pipeline = payload.pipeline;
     const stage = payload.stage ?? (pipeline === 'PULL' ? 'NUOVO_ORDINE' : 'NUOVI');
     return {
-      isMember: true,
       pipeline,
       stage,
-    } satisfies MembershipResponse;
+      exists: true,
+      updatedAt: new Date().toISOString(),
+      idempotencyKey: generateId('idem'),
+    } satisfies CreateMembershipResponse;
   },
   async promoteLead(payload: PromoteLeadPayload) {
     const lead = await this.updateLeadStage(payload.leadId, 'ATTIVO');
@@ -809,7 +815,7 @@ export const mockApi = {
       transition: canTransition,
     } satisfies PermissionFlags;
   },
-  async getMembership(contactId: string): Promise<MembershipResponse> {
+  async getContactMembership(contactId: string): Promise<ContactMembershipResponse> {
     const memberships: MembershipInfo[] = [];
     const lead = leadsStore.find((item) => item.contactId === contactId);
     if (lead) {
@@ -839,10 +845,11 @@ export const mockApi = {
     const activeMembership = memberships.find((membership) => membership.isActive) ?? memberships[0] ?? null;
 
     return {
-      isMember: activeMembership?.isActive ?? false,
+      exists: activeMembership?.isActive ?? false,
       pipeline: activeMembership?.pipeline ?? null,
       stage: activeMembership?.stage ?? null,
-    } satisfies MembershipResponse;
+      updatedAt: activeMembership?.activatedAt ?? null,
+    } satisfies ContactMembershipResponse;
   },
   async archiveContact(contactId: string, payload: ArchiveRequest): Promise<ArchiveResponse> {
     const contactIndex = contactsStore.findIndex((item) => item.id === contactId);
