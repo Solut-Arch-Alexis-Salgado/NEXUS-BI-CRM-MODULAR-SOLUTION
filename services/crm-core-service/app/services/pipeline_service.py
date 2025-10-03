@@ -50,7 +50,7 @@ class ArchiveResult:
 class PipelineServiceError(Exception):
     """Domain level exception raised for pipeline service violations."""
 
-    def __init__(self, status_code: int, detail: str):
+    def __init__(self, status_code: int, detail: Any):
         self.status_code = status_code
         self.detail = detail
         super().__init__(detail)
@@ -137,10 +137,7 @@ class PipelineService:
             where={"contactId": contact_id, "pipelineType": pipeline}
         )
         if existing_state is not None:
-            raise PipelineServiceError(
-                409,
-                "Il contatto è già presente nella pipeline selezionata.",
-            )
+            raise PipelineServiceError(409, {"code": "ALREADY_IN_PIPELINE"})
 
         contact = await prisma.contact.find_unique(where={"id": contact_id})
         if contact is None:
@@ -161,10 +158,7 @@ class PipelineService:
                 }
             )
         except UniqueViolationError as exc:
-            raise PipelineServiceError(
-                409,
-                "Il contatto è già presente nella pipeline selezionata.",
-            ) from exc
+            raise PipelineServiceError(409, {"code": "ALREADY_IN_PIPELINE"}) from exc
 
         history = await prisma.pipelinehistory.create(
             data={
