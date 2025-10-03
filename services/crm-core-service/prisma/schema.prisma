@@ -383,6 +383,7 @@ enum AuditEventType {
   ARCHIVE_APPROVED
   ARCHIVE_REJECTED
   DATA_FIX
+  CONTACT_ADDED_TO_PIPELINE
 }
 
 enum ArchiveRequestStatus {

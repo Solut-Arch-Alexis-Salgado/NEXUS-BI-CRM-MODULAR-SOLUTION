@@ -43,6 +43,7 @@ if not hasattr(prisma, "enums"):
         ARCHIVE_APPROVED = "ARCHIVE_APPROVED"
         ARCHIVE_REJECTED = "ARCHIVE_REJECTED"
         DATA_FIX = "DATA_FIX"
+        CONTACT_ADDED_TO_PIPELINE = "CONTACT_ADDED_TO_PIPELINE"
 
     class ArchiveRequestStatus(str, Enum):
         PENDING = "PENDING"
@@ -61,7 +62,14 @@ try:  # pragma: no cover - ensure models module exists for imports
     import prisma.models  # type: ignore
 except ImportError:
     models_module = ModuleType("prisma.models")
-    for name in ("ArchiveRequest", "AuditLog", "Contact", "PipelineHistory", "PipelineState"):
+    for name in (
+        "ArchiveRequest",
+        "AuditLog",
+        "Contact",
+        "ContactStatusHistory",
+        "PipelineHistory",
+        "PipelineState",
+    ):
         setattr(models_module, name, type(name, (), {}))
     sys.modules["prisma.models"] = models_module
     prisma.models = models_module  # type: ignore[attr-defined]

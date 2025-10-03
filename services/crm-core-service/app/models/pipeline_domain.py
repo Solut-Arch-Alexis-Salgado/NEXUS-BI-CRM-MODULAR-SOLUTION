@@ -54,6 +54,18 @@ class AuditLogOut(BaseModel):
     created_at: datetime
 
 
+class ContactStatusHistoryOut(BaseModel):
+    id: str
+    contact_id: str
+    changed_by_user_id: Optional[str] = None
+    from_status: Optional[str] = None
+    to_status: Optional[str] = None
+    pipeline_type: PipelineTypeLiteral
+    stage: Optional[str] = None
+    note: Optional[str] = None
+    created_at: datetime
+
+
 class ContactSummary(BaseModel):
     id: str
     first_name: str
@@ -129,3 +141,43 @@ class PermissionsResponse(BaseModel):
     role: str
     canonical_role: str
     permissions: Dict[str, bool]
+
+
+class ContactMembershipResponse(BaseModel):
+    """Representation of the contact membership for a given pipeline."""
+
+    exists: bool = Field(description="True when an active membership is present for the contact.")
+    state: Optional[PipelineStateOut] = Field(
+        default=None,
+        description="Current pipeline state for the contact when membership exists.",
+    )
+    history_entry: Optional[PipelineHistoryOut] = Field(
+        default=None,
+        description="History entry produced by the latest membership mutation.",
+    )
+    audit_log: Optional[AuditLogOut] = Field(
+        default=None,
+        description="Audit trail emitted for the last membership change.",
+    )
+    status_history_entry: Optional[ContactStatusHistoryOut] = Field(
+        default=None,
+        description="Status history entry recorded alongside the membership change.",
+    )
+    idempotency: Optional[IdempotencyMeta] = Field(
+        default=None,
+        description="Metadata describing the idempotency state of the response.",
+    )
+
+
+class CreateMembershipRequest(BaseModel):
+    """Payload for creating a new pipeline membership for a contact."""
+
+    pipeline: PipelineTypeLiteral = Field(description="Pipeline in which to add the contact.")
+    stage: Optional[str] = Field(
+        default=None,
+        description="Stage to assign to the membership. Defaults to the pipeline canonical stage when omitted.",
+    )
+    note: Optional[str] = Field(
+        default=None,
+        description="Optional note to store alongside the membership creation event.",
+    )

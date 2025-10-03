@@ -5,15 +5,29 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Optional
+from uuid import uuid4
 
 from fastapi.encoders import jsonable_encoder
 from prisma import Prisma
 from prisma.enums import ArchiveRequestStatus, AuditEventType, PipelineType
 from prisma.errors import UniqueViolationError
-from prisma.models import ArchiveRequest, AuditLog, Contact, PipelineHistory, PipelineState
+from prisma.models import (
+    ArchiveRequest,
+    AuditLog,
+    Contact,
+    ContactStatusHistory,
+    PipelineHistory,
+    PipelineState,
+)
 
 from ..models.pipeline_domain import ArchiveReason
 from .permissions import ActorContext
+
+
+_DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
+    PipelineType.PUSH: "NUOVI",
+    PipelineType.PULL: "NUOVO_ORDINE",
+}
 
 
 @dataclass(slots=True)
@@ -48,6 +62,158 @@ class PipelineService:
     def __init__(self, client: Prisma, *, permissions_bypass: bool = False):
         self._client = client
         self._permissions_bypass = permissions_bypass
+
+    async def get_contact_membership(self, contact_id: str) -> dict[str, Any]:
+        """Return the active pipeline membership for a contact if available."""
+
+        states = await self._client.pipelinestate.find_many(
+            where={"contactId": contact_id},
+            order={"updatedAt": "desc"},
+        )
+
+        if not states:
+            return {"exists": False, "state": None}
+
+        if len(states) > 1:
+            raise PipelineServiceError(
+                409,
+                "Sono presenti più membership attive per il contatto. Risolvere il conflitto prima di procedere.",
+            )
+
+        return {"exists": True, "state": _serialize_state(states[0])}
+
+    async def create_contact_membership(
+        self,
+        contact_id: str,
+        pipeline: PipelineType,
+        stage: Optional[str],
+        actor: ActorContext,
+        note: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Create a pipeline membership for the contact enforcing uniqueness."""
+
+        if not self._permissions_bypass and not (
+            actor.permissions.promote or actor.permissions.transition
+        ):
+            raise PipelineServiceError(
+                403,
+                "L'utente non ha i permessi per aggiungere contatti alla pipeline.",
+            )
+
+        normalized_stage = _normalize_stage(stage)
+        if not normalized_stage:
+            default_stage = _DEFAULT_STAGE_BY_PIPELINE.get(pipeline)
+            if not default_stage:
+                raise PipelineServiceError(422, "Stage non valido.")
+            normalized_stage = _normalize_stage(default_stage)
+
+        async with self._client.tx() as prisma:
+            return await self._create_contact_membership(
+                prisma=prisma,
+                contact_id=contact_id,
+                pipeline=pipeline,
+                stage=normalized_stage,
+                actor=actor,
+                note=note,
+            )
+
+    async def _create_contact_membership(
+        self,
+        *,
+        prisma: Prisma,
+        contact_id: str,
+        pipeline: PipelineType,
+        stage: str,
+        actor: ActorContext,
+        note: Optional[str],
+    ) -> dict[str, Any]:
+        existing_state = await prisma.pipelinestate.find_first(
+            where={"contactId": contact_id, "pipelineType": pipeline}
+        )
+        if existing_state is not None:
+            raise PipelineServiceError(
+                409,
+                "Il contatto è già presente nella pipeline selezionata.",
+            )
+
+        contact = await prisma.contact.find_unique(where={"id": contact_id})
+        if contact is None:
+            raise PipelineServiceError(404, "Contatto non trovato.")
+
+        contact_update: dict[str, Any] = {"isActive": True}
+        if getattr(contact, "deletedAt", None) is not None:
+            contact_update["deletedAt"] = None
+
+        await prisma.contact.update(where={"id": contact_id}, data=contact_update)
+
+        try:
+            new_state = await prisma.pipelinestate.create(
+                data={
+                    "contactId": contact_id,
+                    "pipelineType": pipeline,
+                    "stageKey": stage,
+                }
+            )
+        except UniqueViolationError as exc:
+            raise PipelineServiceError(
+                409,
+                "Il contatto è già presente nella pipeline selezionata.",
+            ) from exc
+
+        history = await prisma.pipelinehistory.create(
+            data={
+                "contactId": contact_id,
+                "fromPipeline": None,
+                "fromStage": None,
+                "toPipeline": pipeline,
+                "toStage": stage,
+                "performedById": actor.id,
+                "note": note,
+            }
+        )
+
+        status_history: Optional[ContactStatusHistory] = None
+        if hasattr(prisma, "contactstatushistory"):
+            status_history = await prisma.contactstatushistory.create(
+                data={
+                    "contactId": contact_id,
+                    "changedByUserId": actor.id,
+                    "fromStatus": None,
+                    "toStatus": f"{pipeline.value}:{stage}",
+                    "pipelineType": pipeline,
+                    "stage": stage,
+                    "note": note,
+                }
+            )
+
+        audit_payload = {
+            "contactId": contact_id,
+            "pipeline": pipeline.value,
+            "stage": stage,
+            "note": note,
+        }
+        audit = await prisma.auditlog.create(
+            data={
+                "actorId": actor.id,
+                "eventType": AuditEventType.CONTACT_ADDED_TO_PIPELINE,
+                "payload": audit_payload,
+            }
+        )
+
+        idempotency_key = str(uuid4())
+
+        response: dict[str, Any] = {
+            "exists": True,
+            "state": _serialize_state(new_state),
+            "history_entry": _serialize_history(history),
+            "audit_log": _serialize_audit(audit),
+            "idempotency": {"key": idempotency_key, "replayed": False},
+        }
+
+        if status_history is not None:
+            response["status_history_entry"] = _serialize_status_history(status_history)
+
+        return response
 
     async def promote_push_to_pull(
         self,
@@ -698,4 +864,20 @@ def _serialize_archive_request(
         "decided_by": decided_by or archive_request.decidedById,
         "decided_at": decided_at or archive_request.decidedAt,
         "created_at": archive_request.createdAt,
+    }
+
+
+def _serialize_status_history(entry: ContactStatusHistory) -> dict[str, Any]:
+    return {
+        "id": entry.id,
+        "contact_id": entry.contactId,
+        "changed_by_user_id": entry.changedByUserId,
+        "from_status": entry.fromStatus,
+        "to_status": entry.toStatus,
+        "pipeline_type": entry.pipelineType.value
+        if hasattr(entry.pipelineType, "value")
+        else entry.pipelineType,
+        "stage": entry.stage,
+        "note": entry.note,
+        "created_at": entry.createdAt,
     }
