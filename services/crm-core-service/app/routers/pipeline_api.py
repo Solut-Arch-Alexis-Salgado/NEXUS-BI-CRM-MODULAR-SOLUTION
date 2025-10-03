@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from prisma import Prisma
 from prisma.enums import PipelineType
 
-from ..dependencies import get_prisma_client, get_actor_context
+from ..dependencies import get_prisma_client, get_actor_context, permissions_bypass
 from ..models.pipeline_domain import (
     PromotionRequest,
     PromotionResponse,
@@ -21,8 +21,11 @@ from ..services.pipeline_service import PipelineService, PipelineServiceError
 router = APIRouter(prefix="/pipeline", tags=["Pipeline"])
 
 
-async def get_pipeline_service(prisma: Prisma = Depends(get_prisma_client)) -> PipelineService:
-    return PipelineService(prisma)
+async def get_pipeline_service(
+    prisma: Prisma = Depends(get_prisma_client),
+    bypass: bool = Depends(permissions_bypass),
+) -> PipelineService:
+    return PipelineService(prisma, permissions_bypass=bypass)
 
 
 def _pipeline_type(value: str, field: str) -> PipelineType:

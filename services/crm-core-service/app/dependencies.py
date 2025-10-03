@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from fastapi import HTTPException, Request
 
 from prisma import Prisma
@@ -27,3 +29,11 @@ async def get_actor_context(request: Request) -> ActorContext:
     if not hasattr(user, "role"):
         raise HTTPException(status_code=500, detail="Profilo utente privo di ruolo.")
     return build_actor_context(user.id, user.role)
+
+
+def permissions_bypass() -> bool:
+    """Return whether permission checks should be bypassed."""
+
+    raw_value = os.getenv("PERMISSIONS_BYPASS", "false")
+    normalized = raw_value.strip().lower()
+    return normalized in {"1", "true", "yes", "on"}
