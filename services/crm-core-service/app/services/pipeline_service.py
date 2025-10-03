@@ -44,8 +44,9 @@ class PipelineServiceError(Exception):
 class PipelineService:
     """Encapsulates the transactional workflows for pipeline operations."""
 
-    def __init__(self, client: Prisma):
+    def __init__(self, client: Prisma, *, permissions_bypass: bool = False):
         self._client = client
+        self._permissions_bypass = permissions_bypass
 
     async def promote_push_to_pull(
         self,
@@ -59,7 +60,7 @@ class PipelineService:
         actor: ActorContext,
         idempotency_key: Optional[str],
     ) -> PromotionResult:
-        if not actor.permissions.promote:
+        if not self._permissions_bypass and not actor.permissions.promote:
             raise PipelineServiceError(403, "L'utente non ha i permessi per promuovere contatti.")
 
         if from_pipeline != PipelineType.PUSH or to_pipeline != PipelineType.PULL:
@@ -213,7 +214,7 @@ class PipelineService:
         note: Optional[str],
         actor: ActorContext,
     ) -> TransitionResult:
-        if not actor.permissions.transition:
+        if not self._permissions_bypass and not actor.permissions.transition:
             raise PipelineServiceError(403, "L'utente non ha i permessi per modificare lo stage.")
 
         normalized_stage = _normalize_stage(to_stage)
@@ -297,7 +298,10 @@ class PipelineService:
             if state is None:
                 raise PipelineServiceError(422, "Il contatto non ha uno stato di pipeline attivo.")
 
-            if actor.permissions.archive_immediate:
+            can_archive_immediate = actor.permissions.archive_immediate or self._permissions_bypass
+            can_archive_request = actor.permissions.archive_request or self._permissions_bypass
+
+            if can_archive_immediate:
                 updated_state = await self._archive_immediately(
                     prisma=prisma,
                     state=state,
@@ -306,7 +310,7 @@ class PipelineService:
                     reason=reason,
                 )
                 payload = updated_state
-            elif actor.permissions.archive_request:
+            elif can_archive_request:
                 payload = await self._request_archive(
                     prisma=prisma,
                     state=state,

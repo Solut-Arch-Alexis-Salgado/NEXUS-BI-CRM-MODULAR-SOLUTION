@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-"""Role and permission helpers for pipeline workflows."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass, asdict
 from typing import Dict
 
