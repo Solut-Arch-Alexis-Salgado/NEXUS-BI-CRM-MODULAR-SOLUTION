@@ -51,6 +51,7 @@ import type {
   ArchiveResponse,
   PermissionFlags,
   MembershipResponse,
+  AssignRequest,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -172,6 +173,12 @@ const serializeRecommendationsParams = (params: GetRecommendationsParams): Query
   }
   return query;
 };
+
+const getMembershipRequest = (contactId: string) =>
+  request<MembershipResponse>({
+    method: 'get',
+    url: `/crm/pipeline/membership/${encodeURIComponent(contactId)}`,
+  });
 
 const serializeKpiParams = (params?: GetKpisParams): WithMetricKeys => {
   const base = serializeAnalyticsParams(params);
@@ -335,6 +342,16 @@ export const Api = {
           data: payload,
         }),
     ),
+  assignToPipeline: (payload: AssignRequest) =>
+    call<MembershipResponse>(
+      () => mockApi.assignToPipeline(payload),
+      () =>
+        request<MembershipResponse, AssignRequest>({
+          method: 'post',
+          url: '/crm/pipeline/assign',
+          data: payload,
+        }),
+    ),
   promoteToPull: (payload: PromotionRequest) =>
     call<PromotionResponse>(
       () => mockApi.promoteToPull(payload),
@@ -345,17 +362,14 @@ export const Api = {
           data: payload,
         }),
     ),
-  archiveLead: (contactId: string, payload: ArchiveRequest) =>
+  archiveContact: (contactId: string, payload: ArchiveRequest) =>
     call<ArchiveResponse>(
-      () => mockApi.archiveLead(contactId, payload),
+      () => mockApi.archiveContact(contactId, payload),
       () =>
         request<ArchiveResponse, ArchiveRequest>({
           method: 'post',
-          url: `/crm/contacts/${contactId}/archive`,
-          data: {
-            reason: payload.reason,
-            note: payload.note ?? null,
-          },
+          url: `/crm/contacts/${encodeURIComponent(contactId)}/archive`,
+          data: payload,
         }),
     ),
   getOrders: () =>
@@ -519,12 +533,7 @@ export const Api = {
   getMembership: (contactId: string) =>
     call<MembershipResponse>(
       () => mockApi.getMembership(contactId),
-      () =>
-        request<MembershipResponse>({
-          method: 'get',
-          url: '/crm/pipeline/membership',
-          params: { contactId },
-        }),
+      () => getMembershipRequest(contactId),
     ),
 };
 

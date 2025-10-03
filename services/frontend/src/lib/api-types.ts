@@ -116,6 +116,13 @@ export interface CreatePipelineEntryPayload {
   expectedValue?: number;
 }
 
+export interface AssignRequest {
+  contactId: string;
+  pipeline: PipelineType;
+  stage?: string;
+  note?: string | null;
+}
+
 export interface UpdatePullPipelineStagePayload {
   itemId: string;
   status: PullPipelineStatus;

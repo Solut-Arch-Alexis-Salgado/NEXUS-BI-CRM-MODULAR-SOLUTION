@@ -50,6 +50,7 @@ import type {
   GetKpisParams,
   LeadPatchPayload,
   PromoteLeadPayload,
+  AssignRequest,
   OrderCreatePayload,
   UpdatePullPipelineStagePayload,
   PaginatedContacts,
@@ -483,6 +484,19 @@ export const mockApi = {
     });
     return { pipeline: 'PUSH' as const, lead };
   },
+  async assignToPipeline(payload: AssignRequest): Promise<MembershipResponse> {
+    const contact = contactsStore.find((item) => item.id === payload.contactId);
+    if (!contact) {
+      throw new Error('Contatto non trovato');
+    }
+    const pipeline = payload.pipeline;
+    const stage = payload.stage ?? (pipeline === 'PULL' ? 'NUOVO_ORDINE' : 'NUOVI');
+    return {
+      isMember: true,
+      pipeline,
+      stage,
+    } satisfies MembershipResponse;
+  },
   async promoteLead(payload: PromoteLeadPayload) {
     const lead = await this.updateLeadStage(payload.leadId, 'ATTIVO');
     const contact = contactsStore.find((item) => item.id === lead.contactId);
@@ -830,7 +844,7 @@ export const mockApi = {
       stage: activeMembership?.stage ?? null,
     } satisfies MembershipResponse;
   },
-  async archiveLead(contactId: string, payload: ArchiveRequest): Promise<ArchiveResponse> {
+  async archiveContact(contactId: string, payload: ArchiveRequest): Promise<ArchiveResponse> {
     const contactIndex = contactsStore.findIndex((item) => item.id === contactId);
     if (contactIndex === -1) {
       throw new Error('Contatto non trovato');
