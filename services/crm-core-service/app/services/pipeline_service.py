@@ -12,6 +12,7 @@ from prisma.enums import ArchiveRequestStatus, AuditEventType, PipelineType
 from prisma.errors import UniqueViolationError
 from prisma.models import ArchiveRequest, AuditLog, Contact, PipelineHistory, PipelineState
 
+from ..models.pipeline_domain import ArchiveReason
 from .permissions import ActorContext
 
 
@@ -277,12 +278,10 @@ class PipelineService:
         self,
         *,
         contact_id: str,
-        reason: str,
+        reason: ArchiveReason,
+        note: Optional[str] = None,
         actor: ActorContext,
     ) -> ArchiveResult:
-        if not reason or not reason.strip():
-            raise PipelineServiceError(422, "La motivazione di archiviazione è obbligatoria.")
-
         async with self._client.tx() as prisma:
             contact = await prisma.contact.find_unique(where={"id": contact_id})
             if contact is None:
@@ -308,6 +307,7 @@ class PipelineService:
                     contact=contact,
                     actor=actor,
                     reason=reason,
+                    note=note,
                 )
                 payload = updated_state
             elif can_archive_request:
@@ -317,6 +317,7 @@ class PipelineService:
                     contact=contact,
                     actor=actor,
                     reason=reason,
+                    note=note,
                 )
             else:
                 raise PipelineServiceError(403, "L'utente non ha i permessi per archiviare il contatto.")
@@ -356,6 +357,7 @@ class PipelineService:
                 archive_request=archive_request,
                 approved=True,
                 note=note,
+                reason=_coerce_archive_reason(archive_request.reason),
             )
 
         return ArchiveResult(payload=payload)
@@ -385,6 +387,8 @@ class PipelineService:
                     where={"contactId": contact_id, "pipelineType": PipelineType.PUSH}
                 )
 
+            request_reason = _coerce_archive_reason(archive_request.reason)
+
             await prisma.archiverequest.update(
                 where={"id": archive_request.id},
                 data={
@@ -402,6 +406,7 @@ class PipelineService:
                         "contactId": contact_id,
                         "requestId": archive_request.id,
                         "decision": "REJECTED",
+                        "reason": request_reason.value,
                         "note": note,
                     },
                 }
@@ -436,7 +441,8 @@ class PipelineService:
         state: PipelineState,
         contact: Contact,
         actor: ActorContext,
-        reason: str,
+        reason: ArchiveReason,
+        note: Optional[str],
     ) -> dict[str, Any]:
         normalized_stage = _normalize_stage(state.stageKey)
         update_result = await prisma.pipelinestate.update_many(
@@ -456,7 +462,7 @@ class PipelineService:
                 "toPipeline": state.pipelineType,
                 "toStage": "ARCHIVED",
                 "performedById": actor.id,
-                "note": reason,
+                "note": note,
             }
         )
 
@@ -474,7 +480,8 @@ class PipelineService:
                 "eventType": AuditEventType.ARCHIVE_APPROVED,
                 "payload": {
                     "contactId": contact.id,
-                    "reason": reason,
+                    "reason": reason.value,
+                    "note": note,
                     "mode": "IMMEDIATE",
                     "pipeline": state.pipelineType.value,
                     "fromStage": normalized_stage,
@@ -498,7 +505,8 @@ class PipelineService:
         state: PipelineState,
         contact: Contact,
         actor: ActorContext,
-        reason: str,
+        reason: ArchiveReason,
+        note: Optional[str],
     ) -> dict[str, Any]:
         normalized_stage = _normalize_stage(state.stageKey)
 
@@ -506,7 +514,7 @@ class PipelineService:
             data={
                 "contactId": contact.id,
                 "requestedById": actor.id,
-                "reason": reason,
+                "reason": reason.value,
             }
         )
 
@@ -518,7 +526,7 @@ class PipelineService:
                 "toPipeline": state.pipelineType,
                 "toStage": "ARCHIVE_REQUESTED",
                 "performedById": actor.id,
-                "note": reason,
+                "note": note,
             }
         )
 
@@ -529,7 +537,8 @@ class PipelineService:
                 "payload": {
                     "contactId": contact.id,
                     "requestId": archive_request.id,
-                    "reason": reason,
+                    "reason": reason.value,
+                    "note": note,
                     "pipeline": state.pipelineType.value,
                     "stage": normalized_stage,
                 },
@@ -555,6 +564,7 @@ class PipelineService:
         archive_request: ArchiveRequest,
         approved: bool,
         note: Optional[str],
+        reason: ArchiveReason,
     ) -> dict[str, Any]:
         decision_time = datetime.now(timezone.utc)
 
@@ -575,7 +585,8 @@ class PipelineService:
             state=state,
             contact=contact,
             actor=actor,
-            reason=note or archive_request.reason,
+            reason=reason,
+            note=note,
         )
 
         payload["archive_request"] = _serialize_archive_request(
@@ -616,6 +627,13 @@ class PipelineService:
 
 def _normalize_stage(stage: Optional[str]) -> str:
     return " ".join(stage.strip().upper().split()) if stage else ""
+
+
+def _coerce_archive_reason(value: str) -> ArchiveReason:
+    try:
+        return ArchiveReason(value)
+    except ValueError:
+        return ArchiveReason.OTHER
 
 
 def _serialize_state(state: PipelineState) -> dict[str, Any]:
