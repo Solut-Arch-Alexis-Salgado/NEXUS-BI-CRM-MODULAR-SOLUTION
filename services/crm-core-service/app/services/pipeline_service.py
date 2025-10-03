@@ -133,10 +133,10 @@ class PipelineService:
         actor: ActorContext,
         note: Optional[str],
     ) -> dict[str, Any]:
-        existing_state = await prisma.pipelinestate.find_first(
-            where={"contactId": contact_id, "pipelineType": pipeline}
+        existing_states = await prisma.pipelinestate.find_many(
+            where={"contactId": contact_id}
         )
-        if existing_state is not None:
+        if existing_states:
             raise PipelineServiceError(409, {"code": "ALREADY_IN_PIPELINE"})
 
         contact = await prisma.contact.find_unique(where={"id": contact_id})
