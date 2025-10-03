@@ -249,6 +249,57 @@ const buildMembership = ({
   deactivatedAt: isActive ? null : new Date().toISOString(),
 });
 
+const DEFAULT_MEMBERSHIP_STAGE: Record<PipelineType, string> = {
+  PUSH: 'NUOVI',
+  PULL: 'NUOVO_ORDINE',
+};
+
+const findExistingMembership = (contactId: string, pipeline: PipelineType): MembershipInfo | null => {
+  if (pipeline === 'PUSH') {
+    const lead = leadsStore.find((item) => item.contactId === contactId);
+    if (lead) {
+      return buildMembership({
+        contactId,
+        pipeline: 'PUSH',
+        stage: lead.status,
+        isActive: lead.status !== 'PERSO',
+        activatedAt: lead.createdAt,
+      });
+    }
+  }
+
+  if (pipeline === 'PULL') {
+    const pullItem = pullPipelineStore.find((item) => item.contactId === contactId);
+    if (pullItem) {
+      return buildMembership({
+        contactId,
+        pipeline: 'PULL',
+        stage: pullItem.status,
+        isActive: true,
+        activatedAt: pullItem.createdAt,
+      });
+    }
+  }
+
+  return null;
+};
+
+const throwMembershipConflict = (pipeline: PipelineType) => {
+  const error = new Error(`Contatto già presente nella pipeline ${pipeline}`);
+  const axiosLikeError = error as Error & {
+    status?: number;
+    response?: { status: number; data: { code: string } };
+    isAxiosError?: boolean;
+  };
+  axiosLikeError.status = 409;
+  axiosLikeError.response = {
+    status: 409,
+    data: { code: 'ALREADY_IN_PIPELINE' },
+  };
+  axiosLikeError.isAxiosError = true;
+  throw error;
+};
+
 const normalizeContact = (contact: Contact): Contact => ({
   ...contact,
   company: contact.company ?? contact.companyName,
@@ -494,12 +545,21 @@ export const mockApi = {
       throw new Error('Contatto non trovato');
     }
     const pipeline = payload.pipeline;
-    const stage = payload.stage ?? (pipeline === 'PULL' ? 'NUOVO_ORDINE' : 'NUOVI');
+    const existingMemberships = [
+      findExistingMembership(contactId, 'PUSH'),
+      findExistingMembership(contactId, 'PULL'),
+    ].filter(Boolean) as MembershipInfo[];
+    const activeMembership = existingMemberships.find((membership) => membership.isActive);
+    if (activeMembership) {
+      throwMembershipConflict(activeMembership.pipeline);
+    }
+    const stage = payload.stage ?? DEFAULT_MEMBERSHIP_STAGE[pipeline];
+    const updatedAt = new Date().toISOString();
     return {
+      exists: true,
       pipeline,
       stage,
-      exists: true,
-      updatedAt: new Date().toISOString(),
+      updatedAt,
       idempotencyKey: generateId('idem'),
     } satisfies CreateMembershipResponse;
   },
@@ -816,39 +876,23 @@ export const mockApi = {
     } satisfies PermissionFlags;
   },
   async getContactMembership(contactId: string): Promise<ContactMembershipResponse> {
-    const memberships: MembershipInfo[] = [];
-    const lead = leadsStore.find((item) => item.contactId === contactId);
-    if (lead) {
-      memberships.push(
-        buildMembership({
-          contactId,
-          pipeline: 'PUSH',
-          stage: lead.status,
-          isActive: lead.status !== 'PERSO',
-          activatedAt: lead.createdAt,
-        }),
-      );
-    }
-    const pullItem = pullPipelineStore.find((item) => item.contactId === contactId);
-    if (pullItem) {
-      memberships.push(
-        buildMembership({
-          contactId,
-          pipeline: 'PULL',
-          stage: pullItem.status,
-          isActive: true,
-          activatedAt: pullItem.createdAt,
-        }),
-      );
-    }
+    const memberships = [
+      findExistingMembership(contactId, 'PUSH'),
+      findExistingMembership(contactId, 'PULL'),
+    ].filter(Boolean) as MembershipInfo[];
 
     const activeMembership = memberships.find((membership) => membership.isActive) ?? memberships[0] ?? null;
+    const updatedAt = activeMembership
+      ? activeMembership.isActive
+        ? activeMembership.activatedAt ?? null
+        : activeMembership.deactivatedAt ?? activeMembership.activatedAt ?? null
+      : null;
 
     return {
-      exists: activeMembership?.isActive ?? false,
+      exists: Boolean(activeMembership),
       pipeline: activeMembership?.pipeline ?? null,
       stage: activeMembership?.stage ?? null,
-      updatedAt: activeMembership?.activatedAt ?? null,
+      updatedAt,
     } satisfies ContactMembershipResponse;
   },
   async archiveContact(contactId: string, payload: ArchiveRequest): Promise<ArchiveResponse> {
