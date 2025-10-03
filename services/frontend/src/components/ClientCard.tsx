@@ -1,7 +1,12 @@
 import { PhoneOutlined } from '@ant-design/icons';
-import { Button, Card, Space, Tag, Typography } from 'antd';
+import { Button, Card, Dropdown, Space, Tag, Tooltip, Typography, message, notification } from 'antd';
+import type { MenuProps } from 'antd';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { MouseEvent } from 'react';
-import type { Contact } from '../types';
+import { Link } from 'react-router-dom';
+import { useContactMembership } from '../hooks';
+import type { Contact, PipelineType } from '../types';
+import { assignToPipeline, stageCodeToLabel } from '../lib';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
 import { formatDateIt, formatEuro } from '../lib/format';
 import styles from './ClientCard.module.css';
@@ -13,8 +18,47 @@ interface ClientCardProps {
   onOpenPipeline: (contact: Contact) => void;
 }
 
-export const ClientCard = ({ contact, onClick, onOpenTimeline, onOpenPipeline }: ClientCardProps) => {
+const PIPELINE_LABELS: Record<PipelineType, string> = {
+  PUSH: 'Pipeline PUSH',
+  PULL: 'Pipeline PULL',
+};
+
+const DEFAULT_STAGE: Record<PipelineType, string> = {
+  PUSH: 'NUOVI',
+  PULL: 'NUOVO_ORDINE',
+};
+
+export const ClientCard = ({
+  contact,
+  onClick,
+  onOpenTimeline,
+  onOpenPipeline: _onOpenPipeline,
+}: ClientCardProps) => {
   const qualityBadges = evaluateContactDataQuality(contact).slice(0, 2);
+  const membershipQuery = useContactMembership(contact.id);
+  const membership = membershipQuery.data;
+  const queryClient = useQueryClient();
+
+  const assignMutation = useMutation({
+    mutationFn: async (pipeline: PipelineType) => {
+      const stage = DEFAULT_STAGE[pipeline];
+      return await assignToPipeline({ contactId: contact.id, pipeline, stage });
+    },
+    onSuccess: (response, pipeline) => {
+      const stage = response.stage ?? DEFAULT_STAGE[pipeline];
+      const pipelineLabel = PIPELINE_LABELS[pipeline];
+      const stageLabel = stageCodeToLabel(stage);
+      queryClient.invalidateQueries({ queryKey: ['membership', contact.id] });
+      message.success(`Aggiunto a ${pipelineLabel} • ${stageLabel}`);
+    },
+    onError: (error: unknown) => {
+      const description = error instanceof Error ? error.message : undefined;
+      notification.error({
+        message: 'Impossibile aggiungere alla pipeline',
+        description,
+      });
+    },
+  });
 
   const handleCardClick = () => {
     onClick?.(contact);
@@ -25,10 +69,74 @@ export const ClientCard = ({ contact, onClick, onOpenTimeline, onOpenPipeline }:
     onOpenTimeline(contact);
   };
 
-  const handlePipelineClick = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
-    onOpenPipeline(contact);
+  const pipelineMenu: MenuProps = {
+    items: [
+      { key: 'PUSH', label: 'Prospect PUSH', disabled: assignMutation.isPending },
+      { key: 'PULL', label: 'Clienti attivi PULL', disabled: assignMutation.isPending },
+    ],
+    onClick: ({ key, domEvent }) => {
+      domEvent.stopPropagation();
+      assignMutation.mutate(key as PipelineType);
+    },
   };
+
+  const isMember = Boolean(membership?.isMember && membership.pipeline && membership.stage);
+  const activePipelineLabel = membership?.pipeline ? PIPELINE_LABELS[membership.pipeline] : null;
+  const activeStageLabel = stageCodeToLabel(membership?.stage ?? undefined);
+  const pipelineLink = membership?.pipeline
+    ? (() => {
+        const params = new URLSearchParams({
+          pipeline: membership.pipeline,
+          focus: contact.id,
+        });
+        if (membership.stage) {
+          params.set('stage', membership.stage);
+        }
+        return `/deals?${params.toString()}`;
+      })()
+    : null;
+
+  const pipelinePill =
+    isMember && activePipelineLabel && pipelineLink ? (
+      <Link
+        to={pipelineLink}
+        onClick={(event) => {
+          event.stopPropagation();
+        }}
+      >
+        <Tag color={membership?.pipeline === 'PULL' ? 'green' : 'geekblue'}>
+          {activePipelineLabel} • {activeStageLabel}
+        </Tag>
+      </Link>
+    ) : null;
+
+  const pipelineCta = pipelinePill ?? (
+    <Dropdown menu={pipelineMenu} trigger={['click']}>
+      <Button
+        type="primary"
+        size="small"
+        loading={assignMutation.isPending}
+        disabled={assignMutation.isPending}
+        onClick={(event) => {
+          event.stopPropagation();
+        }}
+      >
+        {contact.isClosed ? 'Riapri pipeline' : 'Aggiungi a pipeline'}
+      </Button>
+    </Dropdown>
+  );
+
+  const closedReasonLabel = contact.closedReason?.replaceAll('_', ' ') ?? 'Senza motivo';
+  const closedBadge = (
+    <Tag color="red" key="closed">
+      CHIUSO — {closedReasonLabel}
+    </Tag>
+  );
+  const closedBadgeWithTooltip = contact.closedNote ? (
+    <Tooltip title={contact.closedNote}>{closedBadge}</Tooltip>
+  ) : (
+    closedBadge
+  );
 
   const lastOrderDateLabel = formatDateIt(contact.lastOrderDate ?? null);
   const lastOrderValueLabel = formatEuro(contact.lastOrderValue ?? null);
@@ -57,6 +165,7 @@ export const ClientCard = ({ contact, onClick, onOpenTimeline, onOpenPipeline }:
               <Tag color="blue">Prospect</Tag>
             )}
             <Tag color="purple">{contact.territory}</Tag>
+            {contact.isClosed ? closedBadgeWithTooltip : null}
           </Space>
         </Space>
         <Space size="small">
@@ -94,9 +203,7 @@ export const ClientCard = ({ contact, onClick, onOpenTimeline, onOpenPipeline }:
             <Button type="default" size="small" onClick={handleTimelineClick}>
               Vedi Timeline
             </Button>
-            <Button type="primary" size="small" onClick={handlePipelineClick}>
-              Aggiungi a Pipeline (PUSH/PULL)
-            </Button>
+            {pipelineCta}
           </div>
         </div>
       </Space>

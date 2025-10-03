@@ -61,6 +61,9 @@ export interface Contact {
   lastOrderDate?: string;
   lastOrderValue?: number;
   isActive?: boolean;
+  isClosed?: boolean;
+  closedReason?: string | null;
+  closedNote?: string | null;
   tags?: string[];
   rfm?: RfmScore;
   clusters?: CustomerClusters;
