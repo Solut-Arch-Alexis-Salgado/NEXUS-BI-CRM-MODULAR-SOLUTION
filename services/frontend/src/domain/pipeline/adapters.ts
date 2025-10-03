@@ -1,6 +1,15 @@
 import { PIPELINE_PULL_COLUMNS, PIPELINE_PUSH_STAGES, type LeadStatus, type PullPipelineStatus } from '../../types';
 import type { UnifiedPipelineStage, UnifiedPipelineStageMap } from './types';
 
+const isPermissionsBypassEnabled = (): boolean => {
+  const raw = import.meta.env?.VITE_PERMISSIONS_BYPASS;
+  if (typeof raw !== 'string') {
+    return false;
+  }
+  const normalized = raw.trim().toLowerCase();
+  return normalized === 'true' || normalized === '1' || normalized === 'yes';
+};
+
 const PUSH_ALLOWED_TRANSITIONS: Record<LeadStatus, LeadStatus[]> = {
   NUOVI: ['QUALIFICATI'],
   QUALIFICATI: ['NUOVI', 'PROPOSTA'],
@@ -23,11 +32,22 @@ const buildStageMap = <TStage extends { status: string; label: string }>(
   pipelineType: UnifiedPipelineStage['pipelineType'],
   allowedTransitionsMap: Record<string, string[]>,
 ): UnifiedPipelineStageMap => {
+  const isBypassLoggingEnabled = isPermissionsBypassEnabled();
   return stages.reduce<UnifiedPipelineStageMap>(
     (acc, stage) => {
       const allowedTransitions = (allowedTransitionsMap[stage.status] ?? []).filter((candidate) =>
         stages.some((entry) => entry.status === candidate),
       );
+      const logPayload = {
+        pipelineType,
+        stageId: stage.status,
+        allowed: allowedTransitions,
+      };
+      if (import.meta.env.DEV) {
+        console.debug('allowedTransitions', logPayload);
+      } else if (isBypassLoggingEnabled) {
+        console.debug('allowedTransitions', logPayload);
+      }
       const unifiedStage: UnifiedPipelineStage = {
         id: stage.status,
         name: stage.label,
