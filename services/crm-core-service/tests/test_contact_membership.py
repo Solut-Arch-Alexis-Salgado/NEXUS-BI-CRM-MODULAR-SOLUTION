@@ -102,7 +102,7 @@ def test_create_membership_reopens_archived_contact_and_logs_events():
 
     prisma = SimpleNamespace()
     prisma.pipelinestate = SimpleNamespace(
-        find_first=archive_stubs.AsyncMock(return_value=None),
+        find_many=archive_stubs.AsyncMock(return_value=[]),
         create=archive_stubs.AsyncMock(
             return_value=SimpleNamespace(
                 id="state-1",
@@ -219,7 +219,45 @@ def test_create_membership_conflict_returns_structured_detail_from_precheck():
 
     prisma = SimpleNamespace(
         pipelinestate=SimpleNamespace(
-            find_first=archive_stubs.AsyncMock(return_value=SimpleNamespace(id="state-1"))
+            find_many=archive_stubs.AsyncMock(
+                return_value=[SimpleNamespace(id="state-1", pipelineType=PipelineType.PUSH)]
+            )
+        )
+    )
+
+    client.tx = archive_stubs.MagicMock(return_value=_AsyncTx(prisma))
+
+    with pytest.raises(PipelineServiceError) as excinfo:
+        asyncio.run(
+            service.create_contact_membership(
+                contact_id="contact-1",
+                pipeline=PipelineType.PUSH,
+                stage=None,
+                actor=actor,
+                note=None,
+            )
+        )
+
+    assert excinfo.value.status_code == 409
+    assert excinfo.value.detail == {"code": "ALREADY_IN_PIPELINE"}
+
+
+def test_create_membership_conflict_when_contact_in_different_pipeline():
+    client = SimpleNamespace()
+    service = PipelineService(client, permissions_bypass=False)
+    actor = _actor_with_permissions(promote=True)
+
+    prisma = SimpleNamespace(
+        pipelinestate=SimpleNamespace(
+            find_many=archive_stubs.AsyncMock(
+                return_value=[
+                    SimpleNamespace(
+                        id="state-2",
+                        pipelineType=PipelineType.PULL,
+                        stageKey="NUOVO_ORDINE",
+                    )
+                ]
+            )
         )
     )
 
@@ -249,7 +287,7 @@ def test_create_membership_conflict_returns_structured_detail_from_unique_violat
 
     prisma = SimpleNamespace(
         pipelinestate=SimpleNamespace(
-            find_first=archive_stubs.AsyncMock(return_value=None),
+            find_many=archive_stubs.AsyncMock(return_value=[]),
             create=archive_stubs.AsyncMock(side_effect=UniqueViolationError(data={})),
         ),
         contact=SimpleNamespace(
