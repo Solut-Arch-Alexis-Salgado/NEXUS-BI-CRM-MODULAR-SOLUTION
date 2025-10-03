@@ -6,7 +6,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Dict, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 PipelineTypeLiteral = Literal["PUSH", "PULL"]
 
@@ -146,26 +146,29 @@ class PermissionsResponse(BaseModel):
 class ContactMembershipResponse(BaseModel):
     """Representation of the contact membership for a given pipeline."""
 
+    model_config = ConfigDict(populate_by_name=True)
+
     exists: bool = Field(description="True when an active membership is present for the contact.")
-    state: Optional[PipelineStateOut] = Field(
+    pipeline: Optional[PipelineTypeLiteral] = Field(
         default=None,
-        description="Current pipeline state for the contact when membership exists.",
+        description="Pipeline in which the contact currently has an active membership.",
     )
-    history_entry: Optional[PipelineHistoryOut] = Field(
+    stage: Optional[str] = Field(
         default=None,
-        description="History entry produced by the latest membership mutation.",
+        description="Stage assigned to the contact within the active pipeline membership.",
     )
-    audit_log: Optional[AuditLogOut] = Field(
+    updated_at: Optional[datetime] = Field(
         default=None,
-        description="Audit trail emitted for the last membership change.",
+        alias="updatedAt",
+        description="Timestamp of the most recent update to the membership state.",
     )
-    status_history_entry: Optional[ContactStatusHistoryOut] = Field(
-        default=None,
-        description="Status history entry recorded alongside the membership change.",
-    )
-    idempotency: Optional[IdempotencyMeta] = Field(
-        default=None,
-        description="Metadata describing the idempotency state of the response.",
+
+class ContactMembershipCreateResponse(ContactMembershipResponse):
+    """Response returned after successfully creating a contact membership."""
+
+    idempotency_key: str = Field(
+        alias="idempotencyKey",
+        description="Idempotency key associated with the creation response.",
     )
 
 

@@ -72,7 +72,7 @@ class PipelineService:
         )
 
         if not states:
-            return {"exists": False, "state": None}
+            return {"exists": False}
 
         if len(states) > 1:
             raise PipelineServiceError(
@@ -80,7 +80,13 @@ class PipelineService:
                 "Sono presenti più membership attive per il contatto. Risolvere il conflitto prima di procedere.",
             )
 
-        return {"exists": True, "state": _serialize_state(states[0])}
+        state = states[0]
+        return {
+            "exists": True,
+            "pipeline": state.pipelineType.value,
+            "stage": state.stageKey,
+            "updatedAt": state.updatedAt,
+        }
 
     async def create_contact_membership(
         self,
@@ -202,18 +208,13 @@ class PipelineService:
 
         idempotency_key = str(uuid4())
 
-        response: dict[str, Any] = {
+        return {
             "exists": True,
-            "state": _serialize_state(new_state),
-            "history_entry": _serialize_history(history),
-            "audit_log": _serialize_audit(audit),
-            "idempotency": {"key": idempotency_key, "replayed": False},
+            "pipeline": new_state.pipelineType.value,
+            "stage": new_state.stageKey,
+            "updatedAt": new_state.updatedAt,
+            "idempotencyKey": idempotency_key,
         }
-
-        if status_history is not None:
-            response["status_history_entry"] = _serialize_status_history(status_history)
-
-        return response
 
     async def promote_push_to_pull(
         self,
