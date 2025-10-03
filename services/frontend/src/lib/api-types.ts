@@ -164,11 +164,12 @@ export interface PromotionResponse {
   historyEntry: ContactStatusHistoryEntry;
 }
 
+export type ArchiveReason = 'DUPLICATE' | 'NO_RESPONSE' | 'BUDGET' | 'NOT_INTERESTED' | 'TEST' | 'OTHER';
+
 export interface ArchiveRequest {
   contactId: string;
-  pipeline: PipelineType;
-  stage: string;
-  reason: string;
+  reason: ArchiveReason;
+  note?: string | null;
 }
 
 export interface ArchiveResponse {

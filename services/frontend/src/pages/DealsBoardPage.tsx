@@ -11,7 +11,13 @@ import { usePushPipelineBoard } from '../hooks/usePushPipelineBoard';
 import { usePullPipelineBoard } from '../hooks/usePullPipelineBoard';
 import type { Lead, PipelineType, PullPipelineItem } from '../types';
 import { Api } from '../lib';
-import type { ArchiveRequest, ArchiveResponse, PromotionRequest, PromotionResponse } from '../lib';
+import type {
+  ArchiveReason,
+  ArchiveRequest,
+  ArchiveResponse,
+  PromotionRequest,
+  PromotionResponse,
+} from '../lib';
 import type { PaginatedContacts } from '../lib';
 import { useAuth } from '../context/AuthContext';
 
@@ -160,22 +166,17 @@ const DealsBoardPage = () => {
     },
   });
 
-  const archiveMutation = useMutation<ArchiveResponse, unknown, { target: ArchiveTarget; reason: string }>({
-    mutationFn: ({ target, reason }) => {
-      const payload: ArchiveRequest =
-        target.type === 'PUSH'
-          ? {
-              contactId: target.lead.contactId,
-              pipeline: 'PUSH',
-              stage: target.lead.status,
-              reason,
-            }
-          : {
-              contactId: target.item.contactId,
-              pipeline: 'PULL',
-              stage: target.item.status,
-              reason,
-            };
+  const archiveMutation = useMutation<
+    ArchiveResponse,
+    unknown,
+    { target: ArchiveTarget; reason: ArchiveReason; note?: string | null }
+  >({
+    mutationFn: ({ target, reason, note }) => {
+      const payload: ArchiveRequest = {
+        contactId: target.type === 'PUSH' ? target.lead.contactId : target.item.contactId,
+        reason,
+        note: note ?? null,
+      };
       return Api.archiveLead(payload);
     },
     onSuccess: (response, variables) => {
@@ -417,9 +418,9 @@ const DealsBoardPage = () => {
           setArchiveTarget(null);
           archiveMutation.reset();
         }}
-        onConfirm={(reason) => {
+        onConfirm={({ reason, note }) => {
           if (archiveTarget) {
-            archiveMutation.mutate({ target: archiveTarget, reason });
+            archiveMutation.mutate({ target: archiveTarget, reason, note: note ?? null });
           }
         }}
       />

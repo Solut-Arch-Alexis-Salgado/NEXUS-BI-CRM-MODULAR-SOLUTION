@@ -27,6 +27,7 @@ import type {
   Lead,
   LeadStatus,
   Order,
+  PipelineType,
   JournalEntry,
   PullPipelineItem,
   PullPipelineMetricsSnapshot,
@@ -828,23 +829,24 @@ export const mockApi = {
       throw new Error('Contatto non trovato');
     }
     const contact = contactsStore[contactIndex];
-    let requiresApproval = false;
+    const requiresApproval = false;
     let membership: MembershipInfo | null = null;
+    let pipeline: PipelineType;
+    let stage: string;
 
-    if (payload.pipeline === 'PUSH') {
-      const leadIndex = leadsStore.findIndex((item) => item.contactId === payload.contactId);
-      if (leadIndex === -1) {
-        throw new Error('Lead non trovato');
-      }
+    const leadIndex = leadsStore.findIndex((item) => item.contactId === payload.contactId);
+    if (leadIndex !== -1) {
+      pipeline = 'PUSH';
       const [removedLead] = leadsStore.splice(leadIndex, 1);
+      stage = removedLead.status;
       membership = buildMembership({
         contactId: payload.contactId,
-        pipeline: 'PUSH',
-        stage: removedLead.status,
+        pipeline,
+        stage,
         isActive: false,
         activatedAt: removedLead.createdAt,
       });
-      if (payload.stage === 'ATTIVO') {
+      if (stage === 'ATTIVO') {
         const updatedTags = new Set(contact.tags ?? []);
         updatedTags.delete('CLIENTE_ATTIVO');
         contactsStore[contactIndex] = normalizeContact({
@@ -858,11 +860,13 @@ export const mockApi = {
       if (pullIndex === -1) {
         throw new Error('Cliente non trovato nella pipeline PULL');
       }
+      pipeline = 'PULL';
       const [removedItem] = pullPipelineStore.splice(pullIndex, 1);
+      stage = removedItem.status;
       membership = buildMembership({
         contactId: payload.contactId,
-        pipeline: 'PULL',
-        stage: removedItem.status,
+        pipeline,
+        stage,
         isActive: false,
         activatedAt: removedItem.createdAt,
       });
@@ -877,17 +881,17 @@ export const mockApi = {
 
     const historyEntry = createHistoryEntry({
       contactId: payload.contactId,
-      pipeline: payload.pipeline,
-      stage: payload.stage,
+      pipeline,
+      stage,
       fromStatus: contact.isActive ? 'CLIENTE_ATTIVO' : null,
       toStatus: requiresApproval ? 'IN_APPROVAZIONE_ARCHIVIAZIONE' : 'ARCHIVIATO',
-      note: payload.reason,
+      note: payload.note ?? payload.reason,
     });
 
     return {
       contactId: payload.contactId,
-      pipeline: payload.pipeline,
-      stage: payload.stage,
+      pipeline,
+      stage,
       requiresApproval,
       membership,
       historyEntry,
