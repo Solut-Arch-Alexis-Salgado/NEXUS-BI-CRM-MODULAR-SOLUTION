@@ -345,13 +345,13 @@ export const Api = {
           data: payload,
         }),
     ),
-  archiveLead: (payload: ArchiveRequest) =>
+  archiveLead: (contactId: string, payload: ArchiveRequest) =>
     call<ArchiveResponse>(
-      () => mockApi.archiveLead(payload),
+      () => mockApi.archiveLead(contactId, payload),
       () =>
-        request<ArchiveResponse, Omit<ArchiveRequest, 'contactId'>>({
+        request<ArchiveResponse, ArchiveRequest>({
           method: 'post',
-          url: `/crm/contacts/${payload.contactId}/archive`,
+          url: `/crm/contacts/${contactId}/archive`,
           data: {
             reason: payload.reason,
             note: payload.note ?? null,

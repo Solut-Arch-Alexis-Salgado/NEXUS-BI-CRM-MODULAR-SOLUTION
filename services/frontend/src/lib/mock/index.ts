@@ -821,10 +821,17 @@ export const mockApi = {
         }),
       );
     }
-    return { contactId, memberships } satisfies MembershipResponse;
+
+    const activeMembership = memberships.find((membership) => membership.isActive) ?? memberships[0] ?? null;
+
+    return {
+      isMember: activeMembership?.isActive ?? false,
+      pipeline: activeMembership?.pipeline ?? null,
+      stage: activeMembership?.stage ?? null,
+    } satisfies MembershipResponse;
   },
-  async archiveLead(payload: ArchiveRequest): Promise<ArchiveResponse> {
-    const contactIndex = contactsStore.findIndex((item) => item.id === payload.contactId);
+  async archiveLead(contactId: string, payload: ArchiveRequest): Promise<ArchiveResponse> {
+    const contactIndex = contactsStore.findIndex((item) => item.id === contactId);
     if (contactIndex === -1) {
       throw new Error('Contatto non trovato');
     }
@@ -834,13 +841,13 @@ export const mockApi = {
     let pipeline: PipelineType;
     let stage: string;
 
-    const leadIndex = leadsStore.findIndex((item) => item.contactId === payload.contactId);
+    const leadIndex = leadsStore.findIndex((item) => item.contactId === contactId);
     if (leadIndex !== -1) {
       pipeline = 'PUSH';
       const [removedLead] = leadsStore.splice(leadIndex, 1);
       stage = removedLead.status;
       membership = buildMembership({
-        contactId: payload.contactId,
+        contactId,
         pipeline,
         stage,
         isActive: false,
@@ -856,7 +863,7 @@ export const mockApi = {
         });
       }
     } else {
-      const pullIndex = pullPipelineStore.findIndex((item) => item.contactId === payload.contactId);
+      const pullIndex = pullPipelineStore.findIndex((item) => item.contactId === contactId);
       if (pullIndex === -1) {
         throw new Error('Cliente non trovato nella pipeline PULL');
       }
@@ -864,7 +871,7 @@ export const mockApi = {
       const [removedItem] = pullPipelineStore.splice(pullIndex, 1);
       stage = removedItem.status;
       membership = buildMembership({
-        contactId: payload.contactId,
+        contactId,
         pipeline,
         stage,
         isActive: false,
@@ -880,7 +887,7 @@ export const mockApi = {
     }
 
     const historyEntry = createHistoryEntry({
-      contactId: payload.contactId,
+      contactId,
       pipeline,
       stage,
       fromStatus: contact.isActive ? 'CLIENTE_ATTIVO' : null,
@@ -889,7 +896,7 @@ export const mockApi = {
     });
 
     return {
-      contactId: payload.contactId,
+      contactId,
       pipeline,
       stage,
       requiresApproval,
