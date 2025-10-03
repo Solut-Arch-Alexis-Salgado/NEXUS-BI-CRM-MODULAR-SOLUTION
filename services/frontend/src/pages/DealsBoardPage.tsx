@@ -177,7 +177,7 @@ const DealsBoardPage = () => {
         reason,
         note: note ?? null,
       };
-      return Api.archiveLead(contactId, payload);
+      return Api.archiveContact(contactId, payload);
     },
     onSuccess: (response, variables) => {
       if (response.requiresApproval) {
