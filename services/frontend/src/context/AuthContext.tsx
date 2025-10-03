@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react';
 import type { Territory, TerritoryFilter, User, UserRole } from '../types';
 import { Api, setApiUserRole } from '../lib';
 import type { PermissionFlags } from '../lib';
+import { canArchive, canTransition } from './permissions';
 
 const isSuperUser = (role: UserRole) => role === 'BACKOFFICE' || role === 'CEO';
 
@@ -12,8 +13,8 @@ type NormalizedPermissions = {
 };
 
 const normalizePermissionFlags = (flags?: PermissionFlags | null): NormalizedPermissions => ({
-  canArchive: Boolean(flags?.archive ?? flags?.canArchive),
-  canTransition: Boolean(flags?.transition ?? flags?.canTransition),
+  canArchive: canArchive(flags),
+  canTransition: canTransition(flags),
 });
 
 export type AuthenticatedUser = User & {

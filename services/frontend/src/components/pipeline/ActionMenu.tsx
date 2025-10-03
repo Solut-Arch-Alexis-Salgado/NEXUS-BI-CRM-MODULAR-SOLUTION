@@ -4,6 +4,7 @@ import type { MenuProps } from 'antd';
 import { MoreOutlined } from '@ant-design/icons';
 import type { UnifiedPipelineStage } from '../../domain/pipeline/types';
 import { ConfirmModal } from '../ConfirmModal';
+import { canTransition as resolveCanTransition } from '../../context/permissions';
 
 interface PipelineActionMenuProps {
   stage: UnifiedPipelineStage;
@@ -40,7 +41,7 @@ export const PipelineActionMenu = ({
   promoteDisabled,
   archiveDisabled,
   feedback,
-  canTransition = true,
+  canTransition = resolveCanTransition(),
 }: PipelineActionMenuProps) => {
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [moveTarget, setMoveTarget] = useState<string | null>(null);
@@ -49,7 +50,7 @@ export const PipelineActionMenu = ({
     return stage.allowedTransitions.filter((stageId) => stageOrder.includes(stageId));
   }, [stage.allowedTransitions, stageOrder]);
 
-  const movementAllowed = canTransition && orderedTransitions.length > 0;
+  const transitionsAvailable = orderedTransitions.length > 0;
   const hasAlternativeActions = Boolean(onPromote) || Boolean(onArchive);
 
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
@@ -72,17 +73,20 @@ export const PipelineActionMenu = ({
     );
   }, [orderedTransitions, nextStageId, previousStageId]);
 
-  const openMoveModal = (type: PendingAction['type'], targetStageId: string | null) => {
-    if (type === 'MOVE_TO') {
-      const defaultTarget = targetStageId ?? moveToOptions[0] ?? null;
-      setMoveTarget(defaultTarget);
-      setPendingAction({ type, targetStageId: defaultTarget });
-      return;
-    }
-    if (targetStageId) {
-      setPendingAction({ type, targetStageId });
-    }
-  };
+  const openMoveModal = useCallback(
+    (type: PendingAction['type'], targetStageId: string | null) => {
+      if (type === 'MOVE_TO') {
+        const defaultTarget = targetStageId ?? moveToOptions[0] ?? null;
+        setMoveTarget(defaultTarget);
+        setPendingAction({ type, targetStageId: defaultTarget });
+        return;
+      }
+      if (targetStageId) {
+        setPendingAction({ type, targetStageId });
+      }
+    },
+    [moveToOptions],
+  );
 
   const closeModal = () => {
     setPendingAction(null);
@@ -105,16 +109,13 @@ export const PipelineActionMenu = ({
   };
 
   const basePermissionTooltip = useMemo(() => {
-    if (!canTransition) {
-      return 'Non hai i permessi per spostare questo elemento.';
-    }
     if (orderedTransitions.length === 0) {
       return 'Nessuna transizione disponibile per questo stage.';
     }
     return undefined;
-  }, [canTransition, orderedTransitions.length]);
+  }, [orderedTransitions.length]);
 
-  const dropdownDisabled = Boolean(transitionInProgress) || (!movementAllowed && !hasAlternativeActions);
+  const dropdownDisabled = Boolean(transitionInProgress) || (!transitionsAvailable && !hasAlternativeActions);
 
   const renderWithTooltip = useCallback((label: string, disabled: boolean, tooltip?: string) => {
     if (!disabled || !tooltip) {
@@ -134,9 +135,9 @@ export const PipelineActionMenu = ({
         label: renderWithTooltip(
           'Sposta avanti',
           !nextStageId || !canTransition || Boolean(transitionInProgress),
-          !transitionInProgress
-            ? basePermissionTooltip ?? (!nextStageId ? 'Non sono disponibili stage successivi.' : undefined)
-            : undefined,
+          !transitionInProgress && !nextStageId
+            ? basePermissionTooltip ?? 'Non sono disponibili stage successivi.'
+            : basePermissionTooltip,
         ),
         disabled: !nextStageId || !canTransition || Boolean(transitionInProgress),
         onClick: () => openMoveModal('FORWARD', nextStageId),
@@ -146,9 +147,9 @@ export const PipelineActionMenu = ({
         label: renderWithTooltip(
           'Indietro',
           !previousStageId || !canTransition || Boolean(transitionInProgress),
-          !transitionInProgress
-            ? basePermissionTooltip ?? (!previousStageId ? 'Non sono disponibili stage precedenti.' : undefined)
-            : undefined,
+          !transitionInProgress && !previousStageId
+            ? basePermissionTooltip ?? 'Non sono disponibili stage precedenti.'
+            : basePermissionTooltip,
         ),
         disabled: !previousStageId || !canTransition || Boolean(transitionInProgress),
         onClick: () => openMoveModal('BACKWARD', previousStageId),
@@ -218,6 +219,7 @@ export const PipelineActionMenu = ({
     canTransition,
     basePermissionTooltip,
     renderWithTooltip,
+    openMoveModal,
   ]);
 
   const forwardLabel = nextStageId ? getStageLabel(nextStageId, stageLookup) : '';
