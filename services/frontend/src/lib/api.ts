@@ -349,10 +349,13 @@ export const Api = {
     call<ArchiveResponse>(
       () => mockApi.archiveLead(payload),
       () =>
-        request<ArchiveResponse, ArchiveRequest>({
+        request<ArchiveResponse, Omit<ArchiveRequest, 'contactId'>>({
           method: 'post',
-          url: '/crm/pipeline/archive',
-          data: payload,
+          url: `/crm/contacts/${payload.contactId}/archive`,
+          data: {
+            reason: payload.reason,
+            note: payload.note ?? null,
+          },
         }),
     ),
   getOrders: () =>
