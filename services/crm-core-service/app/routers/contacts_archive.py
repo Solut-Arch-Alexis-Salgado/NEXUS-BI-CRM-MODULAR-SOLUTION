@@ -37,6 +37,7 @@ async def archive_contact(
         result = await service.archive_contact(
             contact_id=contact_id,
             reason=payload.reason,
+            note=payload.note,
             actor=actor,
         )
     except PipelineServiceError as exc:

@@ -69,6 +69,7 @@ class ArchiveRequest(BaseModel):
     pipeline: PipelineTypeLiteral
     stage: str
     reason: str
+    note: Optional[str] = None
 
 
 class ArchiveResponse(BaseModel):

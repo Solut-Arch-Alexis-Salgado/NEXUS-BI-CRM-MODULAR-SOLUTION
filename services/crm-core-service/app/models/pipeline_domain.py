@@ -3,11 +3,21 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import Enum
 from typing import Dict, Literal, Optional
 
 from pydantic import BaseModel, Field
 
 PipelineTypeLiteral = Literal["PUSH", "PULL"]
+
+
+class ArchiveReason(str, Enum):
+    DUPLICATE = "DUPLICATE"
+    NO_RESPONSE = "NO_RESPONSE"
+    BUDGET = "BUDGET"
+    NOT_INTERESTED = "NOT_INTERESTED"
+    TEST = "TEST"
+    OTHER = "OTHER"
 
 
 class IdempotencyMeta(BaseModel):
@@ -96,7 +106,8 @@ class TransitionResponse(BaseModel):
 
 
 class ArchiveRequestPayload(BaseModel):
-    reason: str
+    reason: ArchiveReason
+    note: Optional[str] = None
 
 
 class ArchiveActionResponse(BaseModel):
