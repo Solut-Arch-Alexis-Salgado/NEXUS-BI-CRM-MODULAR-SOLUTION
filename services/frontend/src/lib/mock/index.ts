@@ -477,8 +477,12 @@ export const mockApi = {
   async updateLeadStage(leadId: string, stage: LeadStatus): Promise<Lead> {
     return this.updateLead(leadId, { stage });
   },
-  async getPullPipelineItems(): Promise<PullPipelineItem[]> {
-    return [...pullPipelineStore];
+  async getPullPipelineItems(params?: { status?: PullPipelineItem['status'] }): Promise<PullPipelineItem[]> {
+    const items = [...pullPipelineStore];
+    if (!params?.status) {
+      return items;
+    }
+    return items.filter((item) => item.status === params.status);
   },
   async updatePullPipelineStage({ itemId, status }: UpdatePullPipelineStagePayload): Promise<PullPipelineItem> {
     const index = pullPipelineStore.findIndex((item) => item.id === itemId);

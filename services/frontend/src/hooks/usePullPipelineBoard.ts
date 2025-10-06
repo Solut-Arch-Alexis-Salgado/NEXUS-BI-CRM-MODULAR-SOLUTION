@@ -69,7 +69,6 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
     },
   });
 
