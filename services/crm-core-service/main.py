@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from app.dependencies import get_current_user, get_actor_context
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -38,11 +39,13 @@ if STUB_MODE:
     app.include_router(stub_crm_router)
     app.include_router(stub_analytics_router)
 else:
+    from app.routers.contact_membership import router as contact_membership_router
     from app.routers.contacts_archive import router as contacts_archive_router
     from app.routers.permissions import router as permissions_router
     from app.routers.pipeline_api import router as pipeline_router
 
     app.include_router(pipeline_router, dependencies=[Depends(get_current_user)])
+    app.include_router(contact_membership_router, dependencies=[Depends(get_current_user)])
     app.include_router(contacts_archive_router, dependencies=[Depends(get_current_user)])
     app.include_router(permissions_router, dependencies=[Depends(get_current_user)])
 
