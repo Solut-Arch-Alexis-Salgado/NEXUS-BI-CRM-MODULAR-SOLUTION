@@ -79,6 +79,14 @@ type QueryRecord = Record<string, string | number | boolean | undefined>;
 
 type WithMetricKeys = QueryRecord & { metricKeys?: string };
 
+export type PipelineTransitionRequest = {
+  contactId: string;
+  pipeline: 'PUSH' | 'PULL';
+  target: string;
+};
+
+export type PipelineTransitionResponse = { ok: boolean };
+
 interface RequestConfig<TBody = unknown> {
   method: HttpMethod;
   url: string;
@@ -331,6 +339,22 @@ export const Api = {
           params: serializeAnalyticsParams(arg),
         });
       },
+    ),
+  transitionPipelineStage: (payload: PipelineTransitionRequest) =>
+    call<PipelineTransitionResponse>(
+      () => ({ ok: true }),
+      () =>
+        httpClient
+          .post<PipelineTransitionResponse>(
+            '/pipeline/transition',
+            {
+              contact_id: payload.contactId,
+              pipeline_type: payload.pipeline,
+              to_stage: payload.target,
+            },
+            { headers: { 'Idempotency-Key': generateIdempotencyKey() } },
+          )
+          .then((r) => r.data),
     ),
   getPullPipelineItems: () =>
     call<PullPipelineItem[]>(
