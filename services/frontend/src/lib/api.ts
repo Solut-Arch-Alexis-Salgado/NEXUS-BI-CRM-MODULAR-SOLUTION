@@ -64,6 +64,35 @@ const httpClient: AxiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+const isNotFoundError = (error: unknown): boolean => axios.isAxiosError(error) && error.response?.status === 404;
+
+const EMPTY_PUSH_SUMMARY: PipelineSummary = {
+  totalLeads: 0,
+  weightedPipeline: 0,
+  forecastNext90Days: 0,
+  stageCounts: {
+    NUOVI: 0,
+    QUALIFICATI: 0,
+    PROPOSTA: 0,
+    NEGOZIAZIONE: 0,
+    CONFERMA: 0,
+    ATTIVO: 0,
+    PERSO: 0,
+  },
+};
+
+const EMPTY_PULL_SUMMARY: PullPipelineSummary = {
+  totalClients: 0,
+  fulfilledRatio: 0,
+  openOrders: 0,
+  stageCounts: {
+    NUOVO_ORDINE: 0,
+    IN_LAVORAZIONE: 0,
+    EVASO: 0,
+    NON_EVASO: 0,
+  },
+};
+
 export const setApiUserRole = (role: UserRole | null | undefined) => {
   if (role) {
     httpClient.defaults.headers.common['X-Role'] = role.toUpperCase();
@@ -307,37 +336,75 @@ export const Api = {
   getPipelineSummary: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
     call<PipelineSummary | PullPipelineSummary>(
       () => mockApi.getPipelineSummary(arg as any),
-      () => {
-        if (typeof arg === 'string') {
-          return request<PipelineSummary | PullPipelineSummary>({
+      async () => {
+        try {
+          if (typeof arg === 'string') {
+            return await request<PipelineSummary | PullPipelineSummary>({
+              method: 'get',
+              url: '/analytics/pipeline-summary',
+              params: { pipeline: arg },
+            });
+          }
+          return await request<PipelineSummary>({
             method: 'get',
             url: '/analytics/pipeline-summary',
-            params: { pipeline: arg },
+            params: serializeAnalyticsParams(arg),
           });
+        } catch (error) {
+          if (isNotFoundError(error)) {
+            const pipelineType =
+              typeof arg === 'string'
+                ? arg
+                : typeof arg === 'object' && arg && 'pipeline' in arg && arg.pipeline === 'PULL'
+                ? 'PULL'
+                : 'PUSH';
+            return pipelineType === 'PULL' ? { ...EMPTY_PULL_SUMMARY } : { ...EMPTY_PUSH_SUMMARY };
+          }
+          throw error;
         }
-        return request<PipelineSummary>({
-          method: 'get',
-          url: '/analytics/pipeline-summary',
-          params: serializeAnalyticsParams(arg),
-        });
       },
     ),
   getPipelineMetrics: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
     call<PipelineMetricSnapshot[] | PullPipelineMetricsSnapshot[]>(
       () => mockApi.getPipelineMetrics(arg as any) as Promise<PipelineMetricSnapshot[] | PullPipelineMetricsSnapshot[]>,
-      () => {
-        if (typeof arg === 'string') {
-          return request<PipelineMetricSnapshot[] | PullPipelineMetricsSnapshot[]>({
+      async () => {
+        try {
+          if (typeof arg === 'string') {
+            return await request<PipelineMetricSnapshot[] | PullPipelineMetricsSnapshot[]>({
+              method: 'get',
+              url: '/analytics/pipeline-metrics',
+              params: { pipeline: arg },
+            });
+          }
+          return await request<PipelineMetricSnapshot[]>({
             method: 'get',
             url: '/analytics/pipeline-metrics',
-            params: { pipeline: arg },
+            params: serializeAnalyticsParams(arg),
           });
+        } catch (error) {
+          if (isNotFoundError(error)) {
+            return [];
+          }
+          throw error;
         }
-        return request<PipelineMetricSnapshot[]>({
-          method: 'get',
-          url: '/analytics/pipeline-metrics',
-          params: serializeAnalyticsParams(arg),
-        });
+      },
+    ),
+  getLeadsByStage: (stage: string) =>
+    call<Lead[]>(
+      () => mockApi.getLeads({ stage }),
+      async () => {
+        try {
+          return await request<Lead[]>({
+            method: 'get',
+            url: '/crm/leads',
+            params: { stage },
+          });
+        } catch (error) {
+          if (isNotFoundError(error)) {
+            return [];
+          }
+          throw error;
+        }
       },
     ),
   transitionPipelineStage: (payload: PipelineTransitionRequest) =>
@@ -356,14 +423,27 @@ export const Api = {
           )
           .then((r) => r.data),
     ),
-  getPullPipelineItems: () =>
+  getPullPipelineItems: (params?: { status?: PullPipelineItem['status'] }) =>
     call<PullPipelineItem[]>(
-      () => mockApi.getPullPipelineItems(),
-      () =>
-        request<PullPipelineItem[]>({
-          method: 'get',
-          url: '/crm/pipeline/pull',
-        }),
+      () => mockApi.getPullPipelineItems(params),
+      async () => {
+        try {
+          const items = await request<PullPipelineItem[]>({
+            method: 'get',
+            url: '/crm/pipeline/pull',
+            params: params?.status ? { status: params.status } : undefined,
+          });
+          if (params?.status) {
+            return items.filter((item) => item.status === params.status);
+          }
+          return items;
+        } catch (error) {
+          if (isNotFoundError(error)) {
+            return [];
+          }
+          throw error;
+        }
+      },
     ),
   updatePullPipelineStage: (payload: UpdatePullPipelineStagePayload) =>
     call<PullPipelineItem>(
@@ -586,6 +666,8 @@ export const Api = {
 };
 
 export const { createContactMembership, getContactMembership, archiveContact } = Api;
+
+export { httpClient };
 
 export type {
   ContactFilters,

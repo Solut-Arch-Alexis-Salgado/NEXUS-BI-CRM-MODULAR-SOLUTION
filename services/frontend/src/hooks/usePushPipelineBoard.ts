@@ -50,7 +50,7 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
   const stageQueries = useQueries({
     queries: PIPELINE_PUSH_STAGES.map((stage) => ({
       queryKey: ['pipeline', 'column', stage.status],
-      queryFn: () => Api.getLeads({ stage: stage.status }),
+      queryFn: () => Api.getLeadsByStage(stage.status),
       staleTime: 30_000,
     })),
   });
