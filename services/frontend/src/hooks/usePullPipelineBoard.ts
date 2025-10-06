@@ -66,9 +66,7 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
     PipelineTransitionRequest
   >({
     mutationFn: (payload: PipelineTransitionRequest) => Api.transitionPipelineStage(payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', variables.fromStage] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', variables.toStage] });
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
@@ -89,15 +87,22 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
     { item, toStage }: { item: PullPipelineItem; toStage: string },
     options?: Parameters<typeof transitionMutation.mutate>[1],
   ) => {
-    transitionMutation.mutate(
-      {
-        entityId: item.id,
-        pipeline: 'PULL',
-        fromStage: item.status,
-        toStage,
+    const payload: PipelineTransitionRequest = {
+      contactId: item.contactId,
+      pipeline: 'PULL',
+      target: toStage,
+    };
+
+    const mutateOptions = options ?? ({} as Parameters<typeof transitionMutation.mutate>[1]);
+
+    transitionMutation.mutate(payload, {
+      ...mutateOptions,
+      onSuccess: (data, variables, context) => {
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', item.status] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', toStage] });
+        mutateOptions.onSuccess?.(data, variables, context);
       },
-      options,
-    );
+    });
   };
 
   const isLoading =
