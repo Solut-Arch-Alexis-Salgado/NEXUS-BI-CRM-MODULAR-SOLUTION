@@ -34,6 +34,13 @@ class PipelineStateOut(BaseModel):
     updated_at: datetime
 
 
+class UnifiedPipelineStage(BaseModel):
+    id: str
+    name: str
+    pipeline_type: PipelineTypeLiteral
+    allowed_transitions: list[str] = Field(default_factory=list)
+
+
 class PipelineHistoryOut(BaseModel):
     id: str
     contact_id: str
