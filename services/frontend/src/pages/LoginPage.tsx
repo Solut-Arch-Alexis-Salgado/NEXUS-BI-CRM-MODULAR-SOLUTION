@@ -21,6 +21,8 @@ const roleLabels: Record<UserRole, string> = {
 
 const roleLabel = (role: string) => roleLabels[role as UserRole] ?? role;
 
+const preferredQaRoles: readonly UserRole[] = ['CEO', 'BACKOFFICE'];
+
 const LoginPage = () => {
   const { availableUsers, login, isAuthenticated } = useAuth();
   const location = useLocation();
@@ -41,6 +43,10 @@ const LoginPage = () => {
   if (isAuthenticated) {
     return <Navigate to={redirectPath} replace />;
   }
+
+  const defaultUserId =
+    availableUsers.find((candidate) => preferredQaRoles.includes(candidate.role))?.id ??
+    availableUsers[0]?.id;
 
   return (
     <div
@@ -66,7 +72,7 @@ const LoginPage = () => {
       >
         <Form<LoginFormValues>
           layout="vertical"
-          initialValues={{ userId: availableUsers[0]?.id }}
+          initialValues={{ userId: defaultUserId }}
           onFinish={handleFinish}
         >
           <Form.Item

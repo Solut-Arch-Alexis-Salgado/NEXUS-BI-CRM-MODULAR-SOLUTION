@@ -1,31 +1,32 @@
 import axios from 'axios';
 import type { AxiosInstance } from 'axios';
-import { mockApi } from './mock';
+import { mockApi, setMockUserRole } from './mock';
 import type {
   AccountSnapshot,
+  CategoryMixRow,
+  CohortRetentionRow,
   Contact,
   Interaction,
+  JournalEntry,
+  KpiValue,
   Lead,
   LeadStatus,
   Order,
+  PipelineMetricSnapshot,
   PipelineSummary,
+  PipelineType,
   PivotQuery,
   PivotResult,
-  Territory,
-  TerritoryPerformance,
-  PipelineMetricSnapshot,
   PullPipelineItem,
   PullPipelineMetricsSnapshot,
   PullPipelineSummary,
-  PipelineType,
-  KpiValue,
-  TrendPoint,
-  SeasonalityEntry,
-  CategoryMixRow,
-  RfmMixSegment,
-  CohortRetentionRow,
-  JournalEntry,
   Recommendation,
+  RfmMixSegment,
+  SeasonalityEntry,
+  Territory,
+  TerritoryPerformance,
+  TrendPoint,
+  UserRole,
 } from '../types';
 import type {
   AnalyticsFilterParams,
@@ -40,6 +41,7 @@ import type {
   OrderCreatePayload,
   PaginatedContacts,
   PromoteLeadPayload,
+  UpdatePullPipelineStagePayload,
   PostJournalEventPayload,
   GetJournalParams,
   GetRecommendationsParams,
@@ -48,25 +50,27 @@ import type {
   ArchiveRequest,
   ArchiveResponse,
   PermissionFlags,
-  PermissionsResponse,
-  MembershipResponse,
+  ContactMembershipResponse,
+  CreateMembershipResponse,
+  CreateContactMembershipPayload,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
-export const httpClient: AxiosInstance = axios.create({
+const httpClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
 });
 
-export const setApiUserRole = (role: string | null | undefined) => {
+export const setApiUserRole = (role: UserRole | null | undefined) => {
   if (role) {
     httpClient.defaults.headers.common['X-Role'] = role.toUpperCase();
-    return;
+  } else {
+    delete httpClient.defaults.headers.common['X-Role'];
   }
-  delete httpClient.defaults.headers.common['X-Role'];
+  setMockUserRole(role ?? null);
 };
 
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -80,55 +84,37 @@ interface RequestConfig<TBody = unknown> {
   url: string;
   params?: QueryRecord | WithMetricKeys;
   data?: TBody;
+  headers?: Record<string, string>;
 }
 
 async function request<TResponse, TBody = unknown>(config: RequestConfig<TBody>): Promise<TResponse> {
-  const { method, url, params, data } = config;
-  const response = await httpClient.request<TResponse>({ method, url, params, data });
+  const { method, url, params, data, headers } = config;
+  const response = await httpClient.request<TResponse>({ method, url, params, data, headers });
   return response.data;
 }
+
+const generateIdempotencyKey = () => {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return Math.random().toString(36).slice(2, 10);
+};
+
+const requestWithIdempotency = async <TResponse, TBody = unknown>(
+  config: RequestConfig<TBody>,
+): Promise<TResponse> => {
+  const headers = {
+    ...(config.headers ?? {}),
+    'Idempotency-Key': generateIdempotencyKey(),
+  };
+  return await request<TResponse, TBody>({ ...config, headers });
+};
 
 const call = async <T>(mockFn: () => Promise<T> | T, httpFn: () => Promise<T>): Promise<T> => {
   if (USE_MOCK) {
     return await mockFn();
   }
   return await httpFn();
-};
-
-type ApiPermissionsResponse = {
-  user_id?: string;
-  role?: string;
-  canonical_role?: string;
-  permissions?: Record<string, boolean> | null;
-};
-
-const DEFAULT_PERMISSION_FLAGS: PermissionFlags = {
-  promote: false,
-  transition: false,
-  archive_immediate: false,
-  archive_request: false,
-  approve_archive: false,
-  reject_archive: false,
-};
-
-const mapPermissionsResponse = (
-  payload: ApiPermissionsResponse | PermissionsResponse,
-): PermissionsResponse => {
-  if ('userId' in payload) {
-    return {
-      userId: payload.userId,
-      role: payload.role,
-      canonicalRole: payload.canonicalRole,
-      permissions: { ...DEFAULT_PERMISSION_FLAGS, ...payload.permissions },
-    } satisfies PermissionsResponse;
-  }
-
-  return {
-    userId: payload.user_id ?? '',
-    role: payload.role ?? '',
-    canonicalRole: payload.canonical_role ?? payload.role ?? '',
-    permissions: { ...DEFAULT_PERMISSION_FLAGS, ...(payload.permissions ?? {}) },
-  } satisfies PermissionsResponse;
 };
 
 const normalizeTerritory = (territory?: string) => (territory === 'ALL' ? undefined : territory);
@@ -207,6 +193,22 @@ const serializeRecommendationsParams = (params: GetRecommendationsParams): Query
   return query;
 };
 
+const getContactMembershipRequest = (contactId: string) =>
+  request<ContactMembershipResponse>({
+    method: 'get',
+    url: `/crm/contacts/${encodeURIComponent(contactId)}/pipeline-membership`,
+  });
+
+const createContactMembershipRequest = (
+  contactId: string,
+  payload: CreateContactMembershipPayload,
+) =>
+  requestWithIdempotency<CreateMembershipResponse, CreateContactMembershipPayload>({
+    method: 'post',
+    url: `/crm/contacts/${encodeURIComponent(contactId)}/pipeline-membership`,
+    data: payload,
+  });
+
 const serializeKpiParams = (params?: GetKpisParams): WithMetricKeys => {
   const base = serializeAnalyticsParams(params);
   const serialized: WithMetricKeys = { ...base };
@@ -284,6 +286,16 @@ export const Api = {
           data: payload,
         }),
     ),
+  updateLeadStage: (leadId: string, stage: LeadStatus) =>
+    call<Lead>(
+      () => mockApi.updateLeadStage(leadId, stage),
+      () =>
+        request<Lead, { stage: LeadStatus }>({
+          method: 'patch',
+          url: `/crm/leads/${leadId}/stage`,
+          data: { stage },
+        }),
+    ),
   getPipelineSummary: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
     call<PipelineSummary | PullPipelineSummary>(
       () => mockApi.getPipelineSummary(arg as any),
@@ -329,6 +341,16 @@ export const Api = {
           url: '/crm/pipeline/pull',
         }),
     ),
+  updatePullPipelineStage: (payload: UpdatePullPipelineStagePayload) =>
+    call<PullPipelineItem>(
+      () => mockApi.updatePullPipelineStage(payload),
+      () =>
+        request<PullPipelineItem, UpdatePullPipelineStagePayload>({
+          method: 'patch',
+          url: `/crm/pipeline/pull/${payload.itemId}`,
+          data: payload,
+        }),
+    ),
   createPipelineEntry: (payload: CreatePipelineEntryPayload) =>
     call<{ pipeline: PipelineType; lead?: Lead; item?: PullPipelineItem }>(
       () => mockApi.createPipelineEntry(payload),
@@ -349,6 +371,11 @@ export const Api = {
           data: payload,
         }),
     ),
+  createContactMembership: (contactId: string, payload: CreateContactMembershipPayload) =>
+    call<CreateMembershipResponse>(
+      () => mockApi.createContactMembership(contactId, payload),
+      () => createContactMembershipRequest(contactId, payload),
+    ),
   promoteToPull: (payload: PromotionRequest) =>
     call<PromotionResponse>(
       () => mockApi.promoteToPull(payload),
@@ -359,13 +386,13 @@ export const Api = {
           data: payload,
         }),
     ),
-  archiveLead: (payload: ArchiveRequest) =>
+  archiveContact: (contactId: string, payload: ArchiveRequest) =>
     call<ArchiveResponse>(
-      () => mockApi.archiveLead(payload),
+      () => mockApi.archiveContact(contactId, payload),
       () =>
         request<ArchiveResponse, ArchiveRequest>({
           method: 'post',
-          url: '/crm/pipeline/archive',
+          url: `/crm/contacts/${encodeURIComponent(contactId)}/archive`,
           data: payload,
         }),
     ),
@@ -523,24 +550,18 @@ export const Api = {
         }),
     ),
   getMyPermissions: () =>
-    call<PermissionsResponse>(
-      async () => mapPermissionsResponse(await mockApi.getMyPermissions()),
-      async () =>
-        mapPermissionsResponse(
-          await request<ApiPermissionsResponse>({ method: 'get', url: '/crm/permissions/me' }),
-        ),
+    call<PermissionFlags>(
+      () => mockApi.getMyPermissions(),
+      () => request<PermissionFlags>({ method: 'get', url: '/crm/permissions/me' }),
     ),
-  getMembership: (contactId: string) =>
-    call<MembershipResponse>(
-      () => mockApi.getMembership(contactId),
-      () =>
-        request<MembershipResponse>({
-          method: 'get',
-          url: '/crm/pipeline/membership',
-          params: { contactId },
-        }),
+  getContactMembership: (contactId: string) =>
+    call<ContactMembershipResponse>(
+      () => mockApi.getContactMembership(contactId),
+      () => getContactMembershipRequest(contactId),
     ),
 };
+
+export const { createContactMembership, getContactMembership, archiveContact } = Api;
 
 export type {
   ContactFilters,

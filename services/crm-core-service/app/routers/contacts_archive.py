@@ -7,7 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Body, Depends, HTTPException
 from prisma import Prisma
 
-from ..dependencies import get_actor_context, get_prisma_client
+from ..dependencies import get_actor_context, get_prisma_client, permissions_bypass
 from ..models.pipeline_domain import (
     ArchiveActionResponse,
     ArchiveDecisionPayload,
@@ -19,8 +19,11 @@ from ..services.pipeline_service import PipelineService, PipelineServiceError
 router = APIRouter(prefix="/contacts", tags=["Contacts"])
 
 
-async def get_pipeline_service(prisma: Prisma = Depends(get_prisma_client)) -> PipelineService:
-    return PipelineService(prisma)
+async def get_pipeline_service(
+    prisma: Prisma = Depends(get_prisma_client),
+    bypass: bool = Depends(permissions_bypass),
+) -> PipelineService:
+    return PipelineService(prisma, permissions_bypass=bypass)
 
 
 @router.post("/{contact_id}/archive", response_model=ArchiveActionResponse)
@@ -34,6 +37,7 @@ async def archive_contact(
         result = await service.archive_contact(
             contact_id=contact_id,
             reason=payload.reason,
+            note=payload.note,
             actor=actor,
         )
     except PipelineServiceError as exc:

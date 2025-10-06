@@ -27,6 +27,7 @@ import type {
   Lead,
   LeadStatus,
   Order,
+  PipelineType,
   JournalEntry,
   PullPipelineItem,
   PullPipelineMetricsSnapshot,
@@ -49,7 +50,9 @@ import type {
   GetKpisParams,
   LeadPatchPayload,
   PromoteLeadPayload,
+  CreateContactMembershipPayload,
   OrderCreatePayload,
+  UpdatePullPipelineStagePayload,
   PaginatedContacts,
   GetJournalParams,
   GetRecommendationsParams,
@@ -57,8 +60,9 @@ import type {
   PromotionResponse,
   ArchiveRequest,
   ArchiveResponse,
-  PermissionsResponse,
-  MembershipResponse,
+  PermissionFlags,
+  ContactMembershipResponse,
+  CreateMembershipResponse,
   MembershipInfo,
   ContactStatusHistoryEntry,
 } from '../api-types';
@@ -70,6 +74,13 @@ const ordersStore: Order[] = [...mockOrders];
 const snapshotsStore: AccountSnapshot[] = [...mockSnapshots];
 const pullPipelineStore: PullPipelineItem[] = [...mockPullPipelineItems];
 const journalStore: JournalEntry[] = [...mockJournalEntries];
+
+const ARCHIVE_ENABLED_ROLES = new Set(['BACKOFFICE', 'CEO', 'OWNER']);
+let activeMockUserRole: string | null = null;
+
+export const setMockUserRole = (role: string | null | undefined) => {
+  activeMockUserRole = role ? role.toUpperCase() : null;
+};
 
 const PUSH_STAGE_ORDER: LeadStatus[] = [
   'NUOVI',
@@ -219,6 +230,7 @@ const createHistoryEntry = ({
 });
 
 const buildMembership = ({
+  contactId,
   pipeline,
   stage,
   isActive,
@@ -236,6 +248,57 @@ const buildMembership = ({
   activatedAt: activatedAt ?? new Date().toISOString(),
   deactivatedAt: isActive ? null : new Date().toISOString(),
 });
+
+const DEFAULT_MEMBERSHIP_STAGE: Record<PipelineType, string> = {
+  PUSH: 'NUOVI',
+  PULL: 'NUOVO_ORDINE',
+};
+
+const findExistingMembership = (contactId: string, pipeline: PipelineType): MembershipInfo | null => {
+  if (pipeline === 'PUSH') {
+    const lead = leadsStore.find((item) => item.contactId === contactId);
+    if (lead) {
+      return buildMembership({
+        contactId,
+        pipeline: 'PUSH',
+        stage: lead.status,
+        isActive: lead.status !== 'PERSO',
+        activatedAt: lead.createdAt,
+      });
+    }
+  }
+
+  if (pipeline === 'PULL') {
+    const pullItem = pullPipelineStore.find((item) => item.contactId === contactId);
+    if (pullItem) {
+      return buildMembership({
+        contactId,
+        pipeline: 'PULL',
+        stage: pullItem.status,
+        isActive: true,
+        activatedAt: pullItem.createdAt,
+      });
+    }
+  }
+
+  return null;
+};
+
+const throwMembershipConflict = (pipeline: PipelineType) => {
+  const error = new Error(`Contatto già presente nella pipeline ${pipeline}`);
+  const axiosLikeError = error as Error & {
+    status?: number;
+    response?: { status: number; data: { code: string } };
+    isAxiosError?: boolean;
+  };
+  axiosLikeError.status = 409;
+  axiosLikeError.response = {
+    status: 409,
+    data: { code: 'ALREADY_IN_PIPELINE' },
+  };
+  axiosLikeError.isAxiosError = true;
+  throw error;
+};
 
 const normalizeContact = (contact: Contact): Contact => ({
   ...contact,
@@ -411,8 +474,25 @@ export const mockApi = {
     }
     return updated;
   },
+  async updateLeadStage(leadId: string, stage: LeadStatus): Promise<Lead> {
+    return this.updateLead(leadId, { stage });
+  },
   async getPullPipelineItems(): Promise<PullPipelineItem[]> {
     return [...pullPipelineStore];
+  },
+  async updatePullPipelineStage({ itemId, status }: UpdatePullPipelineStagePayload): Promise<PullPipelineItem> {
+    const index = pullPipelineStore.findIndex((item) => item.id === itemId);
+    if (index === -1) {
+      throw new Error('Pipeline item non trovato');
+    }
+    const current = pullPipelineStore[index];
+    const updated: PullPipelineItem = {
+      ...current,
+      status,
+      updatedAt: new Date().toISOString(),
+    };
+    pullPipelineStore[index] = updated;
+    return updated;
   },
   async createPipelineEntry(payload: CreatePipelineEntryPayload) {
     const contact = contactsStore.find((item) => item.id === payload.contactId);
@@ -456,8 +536,35 @@ export const mockApi = {
     });
     return { pipeline: 'PUSH' as const, lead };
   },
+  async createContactMembership(
+    contactId: string,
+    payload: CreateContactMembershipPayload,
+  ): Promise<CreateMembershipResponse> {
+    const contact = contactsStore.find((item) => item.id === contactId);
+    if (!contact) {
+      throw new Error('Contatto non trovato');
+    }
+    const pipeline = payload.pipeline;
+    const existingMemberships = [
+      findExistingMembership(contactId, 'PUSH'),
+      findExistingMembership(contactId, 'PULL'),
+    ].filter(Boolean) as MembershipInfo[];
+    const activeMembership = existingMemberships.find((membership) => membership.isActive);
+    if (activeMembership) {
+      throwMembershipConflict(activeMembership.pipeline);
+    }
+    const stage = payload.stage ?? DEFAULT_MEMBERSHIP_STAGE[pipeline];
+    const updatedAt = new Date().toISOString();
+    return {
+      exists: true,
+      pipeline,
+      stage,
+      updatedAt,
+      idempotencyKey: generateId('idem'),
+    } satisfies CreateMembershipResponse;
+  },
   async promoteLead(payload: PromoteLeadPayload) {
-    const lead = await this.updateLead(payload.leadId, { stage: 'ATTIVO', status: 'ATTIVO' });
+    const lead = await this.updateLeadStage(payload.leadId, 'ATTIVO');
     const contact = contactsStore.find((item) => item.id === lead.contactId);
     const now = new Date().toISOString();
     const pullItem: PullPipelineItem = {
@@ -757,72 +864,61 @@ export const mockApi = {
       query: params.query,
     };
   },
-  async getMyPermissions(): Promise<PermissionsResponse> {
+  async getMyPermissions(): Promise<PermissionFlags> {
+    const role = activeMockUserRole ?? '';
+    const canArchive = ARCHIVE_ENABLED_ROLES.has(role);
+    const canTransition = true;
     return {
-      userId: 'mock-user',
-      role: 'BACKOFFICE',
-      canonicalRole: 'BACKOFFICE',
-      permissions: {
-        promote: true,
-        transition: true,
-        archive_immediate: true,
-        archive_request: true,
-        approve_archive: false,
-        reject_archive: false,
-      },
-    };
+      canArchive,
+      archive: canArchive,
+      canTransition,
+      transition: canTransition,
+    } satisfies PermissionFlags;
   },
-  async getMembership(contactId: string): Promise<MembershipResponse> {
-    const memberships: MembershipInfo[] = [];
-    const lead = leadsStore.find((item) => item.contactId === contactId);
-    if (lead) {
-      memberships.push(
-        buildMembership({
-          contactId,
-          pipeline: 'PUSH',
-          stage: lead.status,
-          isActive: lead.status !== 'PERSO',
-          activatedAt: lead.createdAt,
-        }),
-      );
-    }
-    const pullItem = pullPipelineStore.find((item) => item.contactId === contactId);
-    if (pullItem) {
-      memberships.push(
-        buildMembership({
-          contactId,
-          pipeline: 'PULL',
-          stage: pullItem.status,
-          isActive: true,
-          activatedAt: pullItem.createdAt,
-        }),
-      );
-    }
-    return { contactId, memberships } satisfies MembershipResponse;
+  async getContactMembership(contactId: string): Promise<ContactMembershipResponse> {
+    const memberships = [
+      findExistingMembership(contactId, 'PUSH'),
+      findExistingMembership(contactId, 'PULL'),
+    ].filter(Boolean) as MembershipInfo[];
+
+    const activeMembership = memberships.find((membership) => membership.isActive) ?? memberships[0] ?? null;
+    const updatedAt = activeMembership
+      ? activeMembership.isActive
+        ? activeMembership.activatedAt ?? null
+        : activeMembership.deactivatedAt ?? activeMembership.activatedAt ?? null
+      : null;
+
+    return {
+      exists: Boolean(activeMembership),
+      pipeline: activeMembership?.pipeline ?? null,
+      stage: activeMembership?.stage ?? null,
+      updatedAt,
+    } satisfies ContactMembershipResponse;
   },
-  async archiveLead(payload: ArchiveRequest): Promise<ArchiveResponse> {
-    const contactIndex = contactsStore.findIndex((item) => item.id === payload.contactId);
+  async archiveContact(contactId: string, payload: ArchiveRequest): Promise<ArchiveResponse> {
+    const contactIndex = contactsStore.findIndex((item) => item.id === contactId);
     if (contactIndex === -1) {
       throw new Error('Contatto non trovato');
     }
     const contact = contactsStore[contactIndex];
-    let requiresApproval = false;
+    const requiresApproval = false;
     let membership: MembershipInfo | null = null;
+    let pipeline: PipelineType;
+    let stage: string;
 
-    if (payload.pipeline === 'PUSH') {
-      const leadIndex = leadsStore.findIndex((item) => item.contactId === payload.contactId);
-      if (leadIndex === -1) {
-        throw new Error('Lead non trovato');
-      }
+    const leadIndex = leadsStore.findIndex((item) => item.contactId === contactId);
+    if (leadIndex !== -1) {
+      pipeline = 'PUSH';
       const [removedLead] = leadsStore.splice(leadIndex, 1);
+      stage = removedLead.status;
       membership = buildMembership({
-        contactId: payload.contactId,
-        pipeline: 'PUSH',
-        stage: removedLead.status,
+        contactId,
+        pipeline,
+        stage,
         isActive: false,
         activatedAt: removedLead.createdAt,
       });
-      if (payload.stage === 'ATTIVO') {
+      if (stage === 'ATTIVO') {
         const updatedTags = new Set(contact.tags ?? []);
         updatedTags.delete('CLIENTE_ATTIVO');
         contactsStore[contactIndex] = normalizeContact({
@@ -832,15 +928,17 @@ export const mockApi = {
         });
       }
     } else {
-      const pullIndex = pullPipelineStore.findIndex((item) => item.contactId === payload.contactId);
+      const pullIndex = pullPipelineStore.findIndex((item) => item.contactId === contactId);
       if (pullIndex === -1) {
         throw new Error('Cliente non trovato nella pipeline PULL');
       }
+      pipeline = 'PULL';
       const [removedItem] = pullPipelineStore.splice(pullIndex, 1);
+      stage = removedItem.status;
       membership = buildMembership({
-        contactId: payload.contactId,
-        pipeline: 'PULL',
-        stage: removedItem.status,
+        contactId,
+        pipeline,
+        stage,
         isActive: false,
         activatedAt: removedItem.createdAt,
       });
@@ -854,18 +952,18 @@ export const mockApi = {
     }
 
     const historyEntry = createHistoryEntry({
-      contactId: payload.contactId,
-      pipeline: payload.pipeline,
-      stage: payload.stage,
+      contactId,
+      pipeline,
+      stage,
       fromStatus: contact.isActive ? 'CLIENTE_ATTIVO' : null,
       toStatus: requiresApproval ? 'IN_APPROVAZIONE_ARCHIVIAZIONE' : 'ARCHIVIATO',
-      note: payload.reason,
+      note: payload.note ?? payload.reason,
     });
 
     return {
-      contactId: payload.contactId,
-      pipeline: payload.pipeline,
-      stage: payload.stage,
+      contactId,
+      pipeline,
+      stage,
       requiresApproval,
       membership,
       historyEntry,

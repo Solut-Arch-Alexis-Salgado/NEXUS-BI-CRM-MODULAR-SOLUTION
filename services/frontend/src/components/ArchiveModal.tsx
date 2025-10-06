@@ -1,19 +1,35 @@
 import { useEffect } from 'react';
-import { Form, Input, Modal, Space, Tag, Typography } from 'antd';
+import { Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
+import type { ArchiveReason } from '../lib';
 import type { Lead, PullPipelineItem } from '../types';
 
 export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item: PullPipelineItem };
+
+const ARCHIVE_REASONS = ['NO_RESPONSE', 'BUDGET', 'NOT_INTERESTED', 'TEST', 'OTHER'] as const satisfies readonly ArchiveReason[];
+
+const ARCHIVE_REASON_LABELS: Record<(typeof ARCHIVE_REASONS)[number], string> = {
+  NO_RESPONSE: 'Nessuna risposta',
+  BUDGET: 'Budget insufficiente',
+  NOT_INTERESTED: 'Non interessato',
+  TEST: 'Test',
+  OTHER: 'Altro',
+};
+
+const ARCHIVE_REASON_OPTIONS = ARCHIVE_REASONS.map((reason) => ({
+  value: reason,
+  label: ARCHIVE_REASON_LABELS[reason],
+}));
 
 interface ArchiveModalProps {
   open: boolean;
   target: ArchiveTarget | null;
   onCancel: () => void;
-  onConfirm: (reason: string) => void;
+  onConfirm: (values: { reason: ArchiveReason; note?: string }) => void;
   confirmLoading?: boolean;
 }
 
 export const ArchiveModal = ({ open, target, onCancel, onConfirm, confirmLoading }: ArchiveModalProps) => {
-  const [form] = Form.useForm<{ reason: string }>();
+  const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
 
   useEffect(() => {
     if (!open) {
@@ -23,7 +39,10 @@ export const ArchiveModal = ({ open, target, onCancel, onConfirm, confirmLoading
 
   const handleOk = async () => {
     const values = await form.validateFields();
-    onConfirm(values.reason);
+    onConfirm({
+      reason: values.reason,
+      note: values.note?.trim() ? values.note.trim() : undefined,
+    });
   };
 
   const stageLabel = target
@@ -66,6 +85,14 @@ export const ArchiveModal = ({ open, target, onCancel, onConfirm, confirmLoading
             label="Motivazione"
             rules={[{ required: true, message: 'Inserisci la motivazione dell\'archiviazione' }]}
           >
+            <Select
+              placeholder="Seleziona una motivazione"
+              options={ARCHIVE_REASON_OPTIONS}
+              showSearch
+              optionFilterProp="label"
+            />
+          </Form.Item>
+          <Form.Item name="note" label="Nota (opzionale)">
             <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={280} showCount allowClear />
           </Form.Item>
         </Form>

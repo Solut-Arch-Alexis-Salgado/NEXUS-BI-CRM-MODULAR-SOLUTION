@@ -3,11 +3,21 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import Enum
 from typing import Dict, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 PipelineTypeLiteral = Literal["PUSH", "PULL"]
+
+
+class ArchiveReason(str, Enum):
+    DUPLICATE = "DUPLICATE"
+    NO_RESPONSE = "NO_RESPONSE"
+    BUDGET = "BUDGET"
+    NOT_INTERESTED = "NOT_INTERESTED"
+    TEST = "TEST"
+    OTHER = "OTHER"
 
 
 class IdempotencyMeta(BaseModel):
@@ -48,6 +58,18 @@ class AuditLogOut(BaseModel):
     actor_id: Optional[str] = None
     event_type: str
     payload: Dict[str, object]
+    created_at: datetime
+
+
+class ContactStatusHistoryOut(BaseModel):
+    id: str
+    contact_id: str
+    changed_by_user_id: Optional[str] = None
+    from_status: Optional[str] = None
+    to_status: Optional[str] = None
+    pipeline_type: PipelineTypeLiteral
+    stage: Optional[str] = None
+    note: Optional[str] = None
     created_at: datetime
 
 
@@ -103,7 +125,8 @@ class TransitionResponse(BaseModel):
 
 
 class ArchiveRequestPayload(BaseModel):
-    reason: str
+    reason: ArchiveReason
+    note: Optional[str] = None
 
 
 class ArchiveActionResponse(BaseModel):
@@ -125,3 +148,46 @@ class PermissionsResponse(BaseModel):
     role: str
     canonical_role: str
     permissions: Dict[str, bool]
+
+
+class ContactMembershipResponse(BaseModel):
+    """Representation of the contact membership for a given pipeline."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    exists: bool = Field(description="True when an active membership is present for the contact.")
+    pipeline: Optional[PipelineTypeLiteral] = Field(
+        default=None,
+        description="Pipeline in which the contact currently has an active membership.",
+    )
+    stage: Optional[str] = Field(
+        default=None,
+        description="Stage assigned to the contact within the active pipeline membership.",
+    )
+    updated_at: Optional[datetime] = Field(
+        default=None,
+        alias="updatedAt",
+        description="Timestamp of the most recent update to the membership state.",
+    )
+
+class ContactMembershipCreateResponse(ContactMembershipResponse):
+    """Response returned after successfully creating a contact membership."""
+
+    idempotency_key: str = Field(
+        alias="idempotencyKey",
+        description="Idempotency key associated with the creation response.",
+    )
+
+
+class CreateMembershipRequest(BaseModel):
+    """Payload for creating a new pipeline membership for a contact."""
+
+    pipeline: PipelineTypeLiteral = Field(description="Pipeline in which to add the contact.")
+    stage: Optional[str] = Field(
+        default=None,
+        description="Stage to assign to the membership. Defaults to the pipeline canonical stage when omitted.",
+    )
+    note: Optional[str] = Field(
+        default=None,
+        description="Optional note to store alongside the membership creation event.",
+    )

@@ -1,24 +1,43 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import type { UseQueryResult } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { Api } from '../lib';
-import { PIPELINE_PUSH_STAGES } from '../types';
-import type { Lead, PipelineColumn, PipelineMetricSnapshot, PipelineSummary } from '../types';
-import { useLeads } from './useLeads';
+import { PIPELINE_PUSH_STAGES, type Lead, type PipelineMetricSnapshot, type PipelineSummary } from '../types';
+import type { SalesStageDefinition } from '../types';
+import type { PipelineTransitionRequest, PipelineTransitionResponse } from '../lib';
 
-type LeadsQueryResult = ReturnType<typeof useLeads>;
+type TransitionMutationType = UseMutationResult<
+  PipelineTransitionResponse,
+  unknown,
+  PipelineTransitionRequest,
+  unknown
+>;
 
-export type UsePipelineBoardResult = Omit<LeadsQueryResult, 'isLoading'> & {
-  isLoading: boolean;
-  columns: PipelineColumn[];
-  summary: PipelineSummary | undefined;
+export interface PushPipelineColumn {
+  stage: SalesStageDefinition;
+  leads: Lead[];
+  totalValue: number;
+  query: UseQueryResult<Lead[], unknown>;
+}
+
+export interface UsePushPipelineBoardResult {
+  columns: PushPipelineColumn[];
+  leads: Lead[];
+  summary?: PipelineSummary;
+  pipelineMetrics?: PipelineMetricSnapshot[];
   summaryQuery: UseQueryResult<PipelineSummary, unknown>;
-  pipelineMetrics: PipelineMetricSnapshot[] | undefined;
   metricsQuery: UseQueryResult<PipelineMetricSnapshot[], unknown>;
-};
+  isLoading: boolean;
+  error: unknown;
+  transitionMutation: TransitionMutationType;
+  transitionLead: (
+    params: { lead: Lead; toStage: string },
+    options?: Parameters<TransitionMutationType['mutate']>[1],
+  ) => void;
+}
 
-export const usePushPipelineBoard = (): UsePipelineBoardResult => {
-  const leadsQuery = useLeads();
+export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
+  const queryClient = useQueryClient();
   const summaryQuery = useQuery<PipelineSummary>({
     queryKey: ['pipeline', 'summary', 'PUSH'],
     queryFn: async () => (await Api.getPipelineSummary('PUSH')) as PipelineSummary,
@@ -28,28 +47,77 @@ export const usePushPipelineBoard = (): UsePipelineBoardResult => {
     queryFn: async () => (await Api.getPipelineMetrics('PUSH')) as PipelineMetricSnapshot[],
   });
 
-  const columns = useMemo<PipelineColumn[]>(() => {
-    const leads: Lead[] = leadsQuery.data ?? [];
-    return PIPELINE_PUSH_STAGES.map((stage) => {
-      const stageLeads = leads.filter((lead) => lead.status === stage.status);
-      const totalValue = stageLeads.reduce<number>((sum, lead) => sum + (lead.value ?? 0), 0);
-      return {
-        stage,
-        leads: stageLeads,
-        totalValue,
-      } satisfies PipelineColumn;
-    });
-  }, [leadsQuery.data]);
+  const stageQueries = useQueries({
+    queries: PIPELINE_PUSH_STAGES.map((stage) => ({
+      queryKey: ['pipeline', 'column', stage.status],
+      queryFn: () => Api.getLeads({ stage: stage.status }),
+      staleTime: 30_000,
+    })),
+  });
 
-  const isLoading = leadsQuery.isLoading || summaryQuery.isLoading || metricsQuery.isLoading;
+  const transitionMutation = useMutation<
+    PipelineTransitionResponse,
+    unknown,
+    PipelineTransitionRequest
+  >({
+    mutationFn: (payload: PipelineTransitionRequest) => Api.transitionPipelineStage(payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', variables.fromStage] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', variables.toStage] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
+
+  const columns = useMemo<PushPipelineColumn[]>(() => {
+    return PIPELINE_PUSH_STAGES.map((stage, index) => {
+      const query = stageQueries[index];
+      const leads = query?.data ?? [];
+      const totalValue = leads.reduce<number>((sum, lead) => sum + (lead.value ?? 0), 0);
+      return { stage, leads, totalValue, query } satisfies PushPipelineColumn;
+    });
+  }, [stageQueries]);
+
+  const leads = useMemo<Lead[]>(() => columns.flatMap((column) => column.leads), [columns]);
+
+  const transitionLead = (
+    { lead, toStage }: { lead: Lead; toStage: string },
+    options?: Parameters<typeof transitionMutation.mutate>[1],
+  ) => {
+    transitionMutation.mutate(
+      {
+        entityId: lead.id,
+        pipeline: 'PUSH',
+        fromStage: lead.status,
+        toStage,
+      },
+      options,
+    );
+  };
+
+  const isLoading =
+    stageQueries.some((query) => query.isLoading) ||
+    summaryQuery.isLoading ||
+    metricsQuery.isLoading ||
+    transitionMutation.isPending;
+
+  const error =
+    stageQueries.find((query) => query.error)?.error ??
+    summaryQuery.error ??
+    metricsQuery.error ??
+    transitionMutation.error;
 
   return {
-    ...leadsQuery,
-    isLoading,
     columns,
+    leads,
     summary: summaryQuery.data,
-    summaryQuery,
     pipelineMetrics: metricsQuery.data,
+    summaryQuery,
     metricsQuery,
+    isLoading,
+    error,
+    transitionMutation,
+    transitionLead,
   };
 };

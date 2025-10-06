@@ -27,6 +27,7 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=postgresql://postgres:mysecretpassword@db:5432/nexus_crm
+      - PERMISSIONS_BYPASS=${PERMISSIONS_BYPASS:-false}
     volumes:
       - ./services/crm-core-service:/app
     depends_on:

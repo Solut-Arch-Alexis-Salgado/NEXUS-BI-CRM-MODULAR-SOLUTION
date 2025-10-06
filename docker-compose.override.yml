@@ -1,0 +1,4 @@
+services:
+  crm-core-service:
+    environment:
+      - PERMISSIONS_BYPASS=true

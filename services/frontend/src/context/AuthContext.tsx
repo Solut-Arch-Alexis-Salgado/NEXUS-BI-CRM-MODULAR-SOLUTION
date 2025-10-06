@@ -1,11 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import type { Territory, TerritoryFilter, User, UserRole } from '../types';
-import { setApiUserRole } from '../lib';
-import { usePermissions, permissionsQueryKey } from '../state/permissions';
+import { Api, setApiUserRole } from '../lib';
+import type { PermissionFlags } from '../lib';
+import { canArchive, canTransition } from './permissions';
 
 const isSuperUser = (role: UserRole) => role === 'BACKOFFICE' || role === 'CEO';
+
+type NormalizedPermissions = {
+  canArchive: boolean;
+  canTransition: boolean;
+};
+
+const normalizePermissionFlags = (flags?: PermissionFlags | null): NormalizedPermissions => ({
+  canArchive: canArchive(flags),
+  canTransition: canTransition(flags),
+});
 
 export type AuthenticatedUser = User & {
   role: NonNullable<UserRole>;
@@ -25,6 +35,7 @@ interface AuthContextValue {
   setActiveTerritory: (territory: TerritoryFilter) => void;
   allowedTerritories: Territory[];
   canArchive: boolean;
+  canTransition: boolean;
 }
 
 const AUTH_USERS: AuthenticatedUser[] = [
@@ -69,8 +80,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export const AuthProvider = ({ children }: PropsWithChildren) => {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [activeTerritory, setActiveTerritory] = useState<TerritoryFilter>('ALL');
-  const queryClient = useQueryClient();
-  const { canArchiveImmediate, canArchiveRequest } = usePermissions({ enabled: Boolean(user) });
+  const [permissions, setPermissions] = useState<NormalizedPermissions>(() =>
+    normalizePermissionFlags(),
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -94,6 +106,29 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     }
   }, []);
 
+  useEffect(() => {
+    if (!user) {
+      setPermissions(normalizePermissionFlags());
+      return;
+    }
+    let cancelled = false;
+    Api.getMyPermissions()
+      .then((flags) => {
+        if (!cancelled) {
+          setPermissions(normalizePermissionFlags(flags));
+        }
+      })
+      .catch((error) => {
+        console.warn('Impossibile recuperare i permessi utente', error);
+        if (!cancelled) {
+          setPermissions(normalizePermissionFlags());
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
   const allowedTerritories = useMemo(() => user?.territories ?? [], [user]);
 
   const login = useCallback((userId: string) => {
@@ -112,12 +147,12 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   const logout = useCallback(() => {
     setUser(null);
     setActiveTerritory('ALL');
+    setPermissions(normalizePermissionFlags());
     setApiUserRole(null);
-    queryClient.removeQueries({ queryKey: permissionsQueryKey });
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(storageKey);
     }
-  }, [queryClient]);
+  }, []);
 
   const hasTerritoryAccess = useCallback(
     (territory: Territory) => {
@@ -159,7 +194,8 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       activeTerritory,
       setActiveTerritory: setTerritory,
       allowedTerritories,
-      canArchive: canArchiveImmediate || canArchiveRequest,
+      canArchive: permissions.canArchive,
+      canTransition: permissions.canTransition,
     }),
     [
       activeTerritory,
@@ -167,8 +203,8 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
       hasTerritoryAccess,
       login,
       logout,
-      canArchiveImmediate,
-      canArchiveRequest,
+      permissions.canArchive,
+      permissions.canTransition,
       setTerritory,
       user,
     ]

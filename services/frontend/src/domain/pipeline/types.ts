@@ -1,19 +1,13 @@
-import type { PipelineType } from '../../types';
+export type StageId = string;
 
 export interface UnifiedPipelineStage {
-  id: string;
+  id: StageId;
   name: string;
-  pipelineType: PipelineType;
-  allowedTransitions: string[];
+  pipelineType: 'PUSH' | 'PULL';
+  allowedTransitions: StageId[];
 }
 
-export interface UnifiedPipelineStageConfig {
-  pipelineType: PipelineType;
-  order: string[];
-  stages: Record<string, UnifiedPipelineStage>;
+export interface UnifiedPipelineStageMap {
+  byId: Record<StageId, UnifiedPipelineStage>;
+  order: StageId[];
 }
-
-export const getUnifiedStageName = (
-  config: UnifiedPipelineStageConfig,
-  stageId: string,
-): string => config.stages[stageId]?.name ?? stageId;

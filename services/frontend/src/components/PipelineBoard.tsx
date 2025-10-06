@@ -1,30 +1,25 @@
 import { Col, Empty, Row, Skeleton, Typography } from 'antd';
-import type {
-  Lead,
-  LeadStatus,
-  PipelineColumn,
-  PipelineSummary,
-  PipelineType,
-} from '../types';
-import type { UnifiedPipelineStageConfig } from '../domain/pipeline/types';
+import type { Lead, PipelineSummary } from '../types';
+import type { PushPipelineColumn } from '../hooks/usePushPipelineBoard';
 import { KanbanColumn } from './KanbanColumn';
+import { PUSH_STAGE_MAP } from '../domain/pipeline/adapters';
 
 interface PipelineBoardProps {
-  columns: PipelineColumn[];
+  columns: PushPipelineColumn[];
   summary?: PipelineSummary;
   loading?: boolean;
-  onLeadMove?: (leadId: string, newStatus: LeadStatus) => void;
   onLeadClick?: (leadId: string) => void;
   onPromoteLead?: (lead: Lead) => void;
   onArchiveLead?: (lead: Lead) => void;
+  onTransition: (lead: Lead, targetStageId: string) => void;
+  transitioningLeadId?: string | null;
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
-  pipelineType: PipelineType;
-  stageConfig: UnifiedPipelineStageConfig;
-  recentlyTransitioned?: Set<string>;
-  onTransitionSuccess?: (entityId: string, stageId: string) => void;
+  canTransition?: boolean;
+  feedbackByLead?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
 }
+
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 
 export const PipelineBoard = ({
@@ -34,17 +29,22 @@ export const PipelineBoard = ({
   onLeadClick,
   onPromoteLead,
   onArchiveLead,
+  onTransition,
+  transitioningLeadId,
   promotingLeadId,
   archivingLeadId,
   canArchive,
-  pipelineType,
-  stageConfig,
-  recentlyTransitioned,
-  onTransitionSuccess,
+  canTransition,
+  feedbackByLead,
 }: PipelineBoardProps) => {
-  if (!loading && columns.every((column) => column.leads.length === 0)) {
+  const stageLookup = PUSH_STAGE_MAP.byId;
+  const stageOrder = PUSH_STAGE_MAP.order;
+  const hasLeads = columns.some((column) => column.leads.length > 0);
+
+  if (!loading && !hasLeads) {
     return <Empty description="Nessun lead in pipeline" />;
   }
+
   return (
     <>
       {summary ? (
@@ -78,22 +78,26 @@ export const PipelineBoard = ({
       <Row gutter={[16, 16]}>
         {columns.map((column) => (
           <Col key={column.stage.status} xs={24} sm={12} lg={6} xl={6}>
-            {loading ? (
+            {loading || column.query.isLoading ? (
               <Skeleton active paragraph={{ rows: 6 }} />
             ) : (
               <KanbanColumn
-                column={column}
+                stage={column.stage}
+                leads={column.leads}
+                totalValue={column.totalValue}
                 loading={loading}
                 onLeadClick={onLeadClick}
                 onPromoteLead={onPromoteLead}
                 onArchiveLead={onArchiveLead}
-                promotingLeadId={promotingLeadId ?? null}
-                archivingLeadId={archivingLeadId ?? null}
                 canArchive={canArchive}
-                pipelineType={pipelineType}
-                stageConfig={stageConfig}
-                recentlyTransitioned={recentlyTransitioned}
-                onTransitionSuccess={onTransitionSuccess}
+                onTransition={onTransition}
+                transitioningLeadId={transitioningLeadId}
+                promotingLeadId={promotingLeadId}
+                archivingLeadId={archivingLeadId}
+                stageLookup={stageLookup}
+                stageOrder={stageOrder}
+                canTransition={canTransition}
+                feedbackByLead={feedbackByLead}
               />
             )}
           </Col>

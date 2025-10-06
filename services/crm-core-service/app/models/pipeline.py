@@ -69,6 +69,7 @@ class ArchiveRequest(BaseModel):
     pipeline: PipelineTypeLiteral
     stage: str
     reason: str
+    note: Optional[str] = None
 
 
 class ArchiveResponse(BaseModel):
@@ -86,3 +87,4 @@ class PermissionFlags(BaseModel):
     """Feature flags derived from the authenticated role."""
 
     canArchive: bool = False
+    canTransition: bool = False

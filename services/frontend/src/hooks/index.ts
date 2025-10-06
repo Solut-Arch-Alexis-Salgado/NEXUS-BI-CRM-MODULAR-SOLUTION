@@ -7,4 +7,4 @@ export * from './usePivotData';
 export * from './useTerritoryPerformance';
 export * from './useAccountSnapshots';
 export * from './useOrders';
-export * from './useStages';
+export * from './useContactMembership';

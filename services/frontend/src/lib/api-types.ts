@@ -116,6 +116,17 @@ export interface CreatePipelineEntryPayload {
   expectedValue?: number;
 }
 
+export interface CreateContactMembershipPayload {
+  pipeline: PipelineType;
+  stage?: string | null;
+  note?: string | null;
+}
+
+export interface UpdatePullPipelineStagePayload {
+  itemId: string;
+  status: PullPipelineStatus;
+}
+
 export interface PromoteLeadPayload {
   leadId: string;
   targetStatus?: PullPipelineStatus;
@@ -159,11 +170,11 @@ export interface PromotionResponse {
   historyEntry: ContactStatusHistoryEntry;
 }
 
+export type ArchiveReason = 'NO_RESPONSE' | 'BUDGET' | 'NOT_INTERESTED' | 'TEST' | 'OTHER';
+
 export interface ArchiveRequest {
-  contactId: string;
-  pipeline: PipelineType;
-  stage: string;
-  reason: string;
+  reason: ArchiveReason;
+  note?: string | null;
 }
 
 export interface ArchiveResponse {
@@ -175,18 +186,22 @@ export interface ArchiveResponse {
   historyEntry: ContactStatusHistoryEntry;
 }
 
-export type PermissionFlags = Record<string, boolean>;
-
-export interface PermissionsResponse {
-  userId: string;
-  role: string;
-  canonicalRole: string;
-  permissions: PermissionFlags;
+export interface PermissionFlags {
+  canArchive?: boolean;
+  archive?: boolean;
+  canTransition?: boolean;
+  transition?: boolean;
 }
 
-export interface MembershipResponse {
-  contactId: string;
-  memberships: MembershipInfo[];
+export interface ContactMembershipResponse {
+  exists: boolean;
+  pipeline?: PipelineType | null;
+  stage?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface CreateMembershipResponse extends ContactMembershipResponse {
+  idempotencyKey: string;
 }
 
 export interface PostJournalEventPayload {
