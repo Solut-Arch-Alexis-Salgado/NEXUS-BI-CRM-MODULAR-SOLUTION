@@ -14,3 +14,11 @@ export const PIPELINE_RULES: Record<'PUSH' | 'PULL', Record<string, string[]>> =
     NON_EVASO: ['IN_LAVORAZIONE'], // eccezione riapertura
   },
 };
+
+// Note: these rules are enforced in backend and frontend (Api.helpers & UI components)
+// Changes here must be reflected in both places
+
+// Example usage (in Api.helpers):
+// function canTransition(pipeline: 'PUSH'|'PULL', from: string, to: string): boolean {
+//   return PIPELINE_RULES[pipeline][from]?.includes(to) ?? false;
+// }

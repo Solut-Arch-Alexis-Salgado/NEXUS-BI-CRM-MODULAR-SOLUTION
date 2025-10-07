@@ -1,35 +1,37 @@
-# Nexus CRM — Business Rules v4 (Pipeline, Transitions, Exceptions)
+# Business Rules — Pipeline (PUSH & PULL)
 
-## 0️⃣ Vincoli generali
-- Un contact può appartenere a **una sola pipeline** (`PUSH` o `PULL`).
-- Un contact può trovarsi in **una sola fase** per volta.
-- Ogni azione di pipeline genera una entry nel **journal**.
+## 0) Invarianti
+- Un **contatto** può appartenere a **una sola pipeline** e **una sola fase** alla volta.
+- Transizioni controllate da `PIPELINE_RULES` (vedi `pipeline_rules_map.ts`) + permessi BE.
+- Archivio disponibile in tutte le fasi (con motivazione), con regole speciali:
+  - **Archivia – Successfully** solo in `PULL/EVASO` e `PUSH/ATTIVO` (assegna label “Cliente Attivo”).
+  - **Archivia – Perso** richiede **nota obbligatoria**.
+- **Riciclo**: da `PUSH/PERSO` → `PUSH/QUALIFICATI` (unica eccezione “indietro”).
 
-## 1️⃣ Pipeline Structure
+## 1) Pipeline PUSH (lead mgmt)
+Fasi: `NUOVI → QUALIFICATI → PROPOSTA → NEGOZIAZIONE → { ATTIVO | PERSO }`
+- `NUOVI` → `QUALIFICATI`
+- `QUALIFICATI` → `PROPOSTA`
+- `PROPOSTA` → `QUALIFICATI` | `NEGOZIAZIONE`
+- `NEGOZIAZIONE` → `PROPOSTA` | `ATTIVO` | `PERSO`
+- `ATTIVO` → (niente) | Archivia Successfully
+- `PERSO` → `QUALIFICATI` (riciclo obbliga nota)
 
-### PUSH
-NUOVI → QUALIFICATI → PROPOSTA ↔ NEGOZIAZIONE → ATTIVO | PERSO  
-Eccezioni:  
-- `PERSO → QUALIFICATI` (lead_recycle)  
-- `ATTIVO → NEGOZIAZIONE` (rework)
+## 2) Pipeline PULL (order mgmt)
+Fasi: `NUOVO_ORDINE → IN_LAVORAZIONE → { EVASO | NON_EVASO }`
+- `NUOVO_ORDINE` → `IN_LAVORAZIONE`
+- `IN_LAVORAZIONE` → `EVASO` | `NON_EVASO`
+- `EVASO` → (niente) | Archivia Successfully
+- `NON_EVASO` → `IN_LAVORAZIONE` (riapertura)
 
-### PULL
-NUOVO_ORDINE → IN_LAVORAZIONE → EVASO | NON_EVASO  
-Eccezioni:  
-- `NON_EVASO → IN_LAVORAZIONE` (order_reopen)
+## 3) Promozione PUSH → PULL
+- Azione “Promuovi a PULL” disponibile da fasi positive PUSH.
+- BE valida e crea membership PULL coerente.
 
-## 2️⃣ Archiviazione
-- Positiva → `ATTIVO` o `EVASO` → `archive_success`
-- Negativa → `PERSO` o `NON_EVASO` → `archive_lost` con motivo + note obbligatorie
+## 4) UI/UX
+- Azioni “Sposta a…” propongono solo destinazioni **ammesse** dalla regola di adiacenza.
+- Motivazione **obbligatoria** per “Perso”.
+- Ottimismo + invalidazioni: source & target column, summaries, contacts.
 
-## 3️⃣ Journal
-| Action | Esempio | Descrizione |
-|---------|----------|-------------|
-| membership_create | create membership | nuovo contatto in pipeline |
-| stage_transition | NUOVI → QUALIFICATI | spostamento normale |
-| lead_recycle | PERSO → QUALIFICATI | riattivazione lead |
-| rework | ATTIVO → NEGOZIAZIONE | riapertura trattativa |
-| order_reopen | NON_EVASO → IN_LAVORAZIONE | riapertura ordine |
-| archive_success | ATTIVO/EVASO | chiusura positiva |
-| archive_lost | PERSO/NON_EVASO | chiusura negativa |
-
+## 5) Tracciamento
+- Timeline transizioni: timestamp, from/to, pipeline, user, motivo (se archiviazione).
