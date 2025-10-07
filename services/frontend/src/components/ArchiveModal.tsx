@@ -1,24 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
 import type { ArchiveReason } from '../lib';
 import type { Lead, PullPipelineItem } from '../types';
 
 export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item: PullPipelineItem };
 
-const ARCHIVE_REASONS = ['NO_RESPONSE', 'BUDGET', 'NOT_INTERESTED', 'TEST', 'OTHER'] as const satisfies readonly ArchiveReason[];
-
-const ARCHIVE_REASON_LABELS: Record<(typeof ARCHIVE_REASONS)[number], string> = {
-  NO_RESPONSE: 'Nessuna risposta',
-  BUDGET: 'Budget insufficiente',
-  NOT_INTERESTED: 'Non interessato',
-  TEST: 'Test',
-  OTHER: 'Altro',
-};
-
-const ARCHIVE_REASON_OPTIONS = ARCHIVE_REASONS.map((reason) => ({
-  value: reason,
-  label: ARCHIVE_REASON_LABELS[reason],
-}));
+const BASE_ARCHIVE_REASON_OPTIONS: Array<{ value: ArchiveReason; label: string }> = [
+  { value: 'NOT_INTERESTED', label: 'Non qualificato' },
+  { value: 'NO_RESPONSE', label: 'Nessuna risposta' },
+  { value: 'BUDGET', label: 'Budget insufficiente' },
+  { value: 'TEST', label: 'Test' },
+  { value: 'OTHER', label: 'Altro' },
+];
 
 interface ArchiveModalProps {
   open: boolean;
@@ -26,16 +19,36 @@ interface ArchiveModalProps {
   onCancel: () => void;
   onConfirm: (values: { reason: ArchiveReason; note?: string }) => void;
   confirmLoading?: boolean;
+  defaultReason?: ArchiveReason;
+  reasonOptions?: Array<{ value: ArchiveReason; label: string }>;
+  reasonDisabled?: boolean;
+  noteRequired?: boolean;
 }
 
-export const ArchiveModal = ({ open, target, onCancel, onConfirm, confirmLoading }: ArchiveModalProps) => {
+export const ArchiveModal = ({
+  open,
+  target,
+  onCancel,
+  onConfirm,
+  confirmLoading,
+  defaultReason,
+  reasonOptions,
+  reasonDisabled,
+  noteRequired,
+}: ArchiveModalProps) => {
   const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
+  const options = useMemo(() => reasonOptions ?? BASE_ARCHIVE_REASON_OPTIONS, [reasonOptions]);
 
   useEffect(() => {
     if (!open) {
       form.resetFields();
+      return;
     }
-  }, [open, form]);
+    const initialReason = defaultReason ?? form.getFieldValue('reason') ?? options[0]?.value;
+    if (initialReason) {
+      form.setFieldsValue({ reason: initialReason });
+    }
+  }, [open, form, defaultReason, options]);
 
   const handleOk = async () => {
     const values = await form.validateFields();
@@ -87,12 +100,38 @@ export const ArchiveModal = ({ open, target, onCancel, onConfirm, confirmLoading
           >
             <Select
               placeholder="Seleziona una motivazione"
-              options={ARCHIVE_REASON_OPTIONS}
+              options={options}
               showSearch
               optionFilterProp="label"
+              disabled={reasonDisabled || options.length <= 1}
             />
           </Form.Item>
-          <Form.Item name="note" label="Nota (opzionale)">
+          <Form.Item
+            name="note"
+            label={noteRequired ? 'Note' : 'Nota (opzionale)'}
+            required={noteRequired}
+            rules={
+              noteRequired
+                ? [
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: 'Inserisci una nota',
+                    },
+                    {
+                      validator: (_, value) => {
+                        if (typeof value !== 'string') {
+                          return Promise.reject(new Error('Inserisci una nota'));
+                        }
+                        return value.trim().length > 0
+                          ? Promise.resolve()
+                          : Promise.reject(new Error('Inserisci una nota'));
+                      },
+                    },
+                  ]
+                : undefined
+            }
+          >
             <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={280} showCount allowClear />
           </Form.Item>
         </Form>

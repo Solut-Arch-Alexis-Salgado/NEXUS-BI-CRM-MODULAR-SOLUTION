@@ -230,7 +230,7 @@ const createHistoryEntry = ({
 });
 
 const buildMembership = ({
-  contactId,
+  contactId: _contactId,
   pipeline,
   stage,
   isActive,

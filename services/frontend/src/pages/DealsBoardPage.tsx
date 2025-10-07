@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { QueryKey } from '@tanstack/react-query';
 import { AxiosError, isAxiosError } from 'axios';
-import { Alert, App as AntApp, Card, Select, Space, Typography } from 'antd';
+import { Alert, App as AntApp, Card, Form, Input, Modal, Select, Space, Typography } from 'antd';
 import { PipelineBoard } from '../components/PipelineBoard';
 import { PullPipelineBoard } from '../components/PullPipelineBoard';
 import { LeadQuickModal, type QuickViewTarget } from '../components/LeadQuickModal';
@@ -25,6 +26,24 @@ type FeedbackEntry = { type: 'success' | 'error'; message: string };
 
 type FeedbackMap = Record<string, FeedbackEntry>;
 
+type ArchiveMode = 'standard' | 'success';
+
+interface ArchiveMutationVariables {
+  target: ArchiveTarget;
+  reason: ArchiveReason;
+  note?: string | null;
+  mode: ArchiveMode;
+}
+
+type ArchiveMutationContext = {
+  pipeline: PipelineType;
+  sourceStage: string;
+  sourceKey: QueryKey;
+  previousSource?: Lead[] | PullPipelineItem[];
+  previousLeads?: Lead[];
+  previousItems?: PullPipelineItem[];
+};
+
 const makeFeedbackKey = (pipeline: PipelineType, id: string) => `${pipeline}:${id}`;
 
 const DealsBoardPage = () => {
@@ -33,13 +52,17 @@ const DealsBoardPage = () => {
   const pullBoard = usePullPipelineBoard();
   const { message } = AntApp.useApp();
   const queryClient = useQueryClient();
-  const { canArchive, canTransition } = useAuth();
+  const { canArchive, canTransition, user } = useAuth();
   const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
   const [promotionLead, setPromotionLead] = useState<Lead | null>(null);
-  const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
+  const [archiveFlow, setArchiveFlow] = useState<
+    { target: ArchiveTarget; mode: 'standard' | 'success' } | null
+  >(null);
   const [transitioningLeadId, setTransitioningLeadId] = useState<string | null>(null);
   const [transitioningItemId, setTransitioningItemId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackMap>({});
+  const [lostTransition, setLostTransition] = useState<{ lead: Lead; toStage: string } | null>(null);
+  const [lostForm] = Form.useForm<{ note: string }>();
   const feedbackTimers = useRef<Record<string, number>>({});
   const pipelineDndEnabled = import.meta.env.VITE_PIPELINE_DND === 'true';
 
@@ -166,11 +189,7 @@ const DealsBoardPage = () => {
     },
   });
 
-  const archiveMutation = useMutation<
-    ArchiveResponse,
-    unknown,
-    { target: ArchiveTarget; reason: ArchiveReason; note?: string | null }
-  >({
+  const archiveMutation = useMutation<ArchiveResponse, unknown, ArchiveMutationVariables, ArchiveMutationContext>({
     mutationFn: ({ target, reason, note }) => {
       const contactId = target.type === 'PUSH' ? target.lead.contactId : target.item.contactId;
       const payload: ArchiveRequest = {
@@ -179,62 +198,160 @@ const DealsBoardPage = () => {
       };
       return Api.archiveContact(contactId, payload);
     },
-    onSuccess: (response, variables) => {
+    onMutate: async (variables) => {
+      const { target } = variables;
+      if (target.type === 'PUSH') {
+        const sourceStage = target.lead.status;
+        const sourceKey: QueryKey = ['pipeline', 'column', sourceStage];
+        await Promise.all([
+          queryClient.cancelQueries({ queryKey: sourceKey }),
+          queryClient.cancelQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] }),
+          queryClient.cancelQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] }),
+          queryClient.cancelQueries({ queryKey: ['leads'] }),
+        ]);
+
+        const previousSource = queryClient.getQueryData<Lead[]>(sourceKey);
+        const previousLeads = queryClient.getQueryData<Lead[]>(['leads']);
+
+        queryClient.setQueryData<Lead[]>(sourceKey, (current) =>
+          (current ?? []).filter((lead) => lead.id !== target.lead.id),
+        );
+        queryClient.setQueryData<Lead[]>(['leads'], (current) =>
+          current ? current.filter((lead) => lead.id !== target.lead.id) : current,
+        );
+
+        return {
+          pipeline: 'PUSH',
+          sourceStage,
+          sourceKey,
+          previousSource,
+          previousLeads,
+        } satisfies ArchiveMutationContext;
+      }
+
+      const sourceStage = target.item.status;
+      const sourceKey: QueryKey = ['pipeline', 'column', sourceStage];
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: sourceKey }),
+        queryClient.cancelQueries({ queryKey: ['pipeline', 'summary', 'PULL'] }),
+        queryClient.cancelQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] }),
+        queryClient.cancelQueries({ queryKey: ['pipeline', 'items', 'PULL'] }),
+      ]);
+
+      const previousSource = queryClient.getQueryData<PullPipelineItem[]>(sourceKey);
+      const previousItems = queryClient.getQueryData<PullPipelineItem[]>(['pipeline', 'items', 'PULL']);
+
+      queryClient.setQueryData<PullPipelineItem[]>(sourceKey, (current) =>
+        (current ?? []).filter((item) => item.id !== target.item.id),
+      );
+      queryClient.setQueryData<PullPipelineItem[]>(['pipeline', 'items', 'PULL'], (current) =>
+        current ? current.filter((item) => item.id !== target.item.id) : current,
+      );
+
+      return {
+        pipeline: 'PULL',
+        sourceStage,
+        sourceKey,
+        previousSource,
+        previousItems,
+      } satisfies ArchiveMutationContext;
+    },
+    onError: (error, _variables, context) => {
+      const errorMessage = parseErrorMessage(error, "Impossibile archiviare l'elemento");
+      message.error(errorMessage);
+      if (!context) {
+        return;
+      }
+      if (context.pipeline === 'PUSH') {
+        if (context.previousSource) {
+          queryClient.setQueryData<Lead[]>(context.sourceKey, context.previousSource as Lead[]);
+        }
+        if (context.previousLeads) {
+          queryClient.setQueryData<Lead[]>(['leads'], context.previousLeads);
+        }
+      } else {
+        if (context.previousSource) {
+          queryClient.setQueryData<PullPipelineItem[]>(context.sourceKey, context.previousSource as PullPipelineItem[]);
+        }
+        if (context.previousItems) {
+          queryClient.setQueryData<PullPipelineItem[]>(['pipeline', 'items', 'PULL'], context.previousItems);
+        }
+      }
+    },
+    onSuccess: (response, variables, context) => {
       message.success('Contatto archiviato');
       if (response.requiresApproval) {
         message.info('Archiviazione inviata: in attesa di approvazione');
       }
 
-      const target = variables.target;
+      const contactId = response.contactId;
+      const becameActive =
+        response.membership?.isActive ?? (variables.mode === 'success' ? true : undefined);
+      const becameInactive = response.membership?.isActive === false;
 
-      if (!response.requiresApproval) {
-        if (target.type === 'PUSH') {
-          queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
-            current ? current.filter((lead) => lead.id !== target.lead.id) : current,
-          );
-        } else {
-          queryClient.setQueryData<PullPipelineItem[] | undefined>(['pipeline', 'items', 'PULL'], (current) =>
-            current ? current.filter((item) => item.id !== target.item.id) : current,
-          );
-        }
+      if (variables.target.type === 'PUSH') {
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', context?.sourceStage ?? variables.target.lead.status] });
+        queryClient.invalidateQueries({ queryKey: ['leads'] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', context?.sourceStage ?? variables.target.item.status] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
       }
 
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
-      queryClient.invalidateQueries({ queryKey: ['membership', response.contactId] });
+      queryClient.invalidateQueries({ queryKey: ['membership', contactId] });
       queryClient.invalidateQueries({
-        predicate: ({ queryKey }) => Array.isArray(queryKey) && queryKey[0] === 'journal' && queryKey.includes(response.contactId),
+        predicate: ({ queryKey }) => Array.isArray(queryKey) && queryKey[0] === 'journal' && queryKey.includes(contactId),
       });
 
-      if (response.membership?.isActive === false) {
-        const contactId = response.contactId;
-        queryClient.setQueryData<PaginatedContacts | undefined>(['contacts'], (current) => {
-          if (!current) {
-            return current;
-          }
-          return {
-            ...current,
-            items: current.items.map((contact) =>
-              contact.id === contactId
-                ? {
-                    ...contact,
-                    isActive: false,
-                    tags: (contact.tags ?? []).filter((tag) => tag !== 'CLIENTE_ATTIVO'),
-                  }
-                : contact,
-            ),
-          };
-        });
-      }
+      queryClient.setQueryData<PaginatedContacts | undefined>(['contacts'], (current) => {
+        if (!current) {
+          return current;
+        }
+        return {
+          ...current,
+          items: current.items.map((contact) => {
+            if (contact.id !== contactId) {
+              return contact;
+            }
+            const nextTags = new Set(contact.tags ?? []);
+            if (becameActive === true) {
+              nextTags.add('CLIENTE_ATTIVO');
+            }
+            if (becameInactive) {
+              nextTags.delete('CLIENTE_ATTIVO');
+            }
+            return {
+              ...contact,
+              isActive:
+                becameActive === true ? true : becameInactive ? false : contact.isActive,
+              tags: Array.from(nextTags),
+            };
+          }),
+        } satisfies PaginatedContacts;
+      });
 
-      setArchiveTarget(null);
+      setArchiveFlow(null);
     },
-    onError: (error) => {
-      const errorMessage = parseErrorMessage(error, "Impossibile archiviare l'elemento");
-      message.error(errorMessage);
+    onSettled: (_data, _error, _variables, context) => {
+      if (!context) {
+        return;
+      }
+      if (context.pipeline === 'PUSH') {
+        queryClient.invalidateQueries({ queryKey: context.sourceKey });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+        queryClient.invalidateQueries({ queryKey: ['leads'] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: context.sourceKey });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+        queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
+      }
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
     },
   });
 
@@ -242,6 +359,26 @@ const DealsBoardPage = () => {
     promotionMutation.isPending,
     promotionLead,
   ]);
+
+  const archiveTarget = archiveFlow?.target ?? null;
+  const archiveMode = archiveFlow?.mode ?? 'standard';
+  const isNuoviLeadArchive =
+    archiveTarget?.type === 'PUSH' && archiveTarget.lead.status === 'NUOVI';
+  const archiveReasonOptions =
+    archiveMode === 'success'
+      ? ([{ value: 'Successfully', label: 'Successfully' }] as Array<{
+          value: ArchiveReason;
+          label: string;
+        }>)
+      : undefined;
+  const archiveDefaultReason: ArchiveReason | undefined =
+    archiveMode === 'success'
+      ? 'Successfully'
+      : isNuoviLeadArchive
+        ? 'NOT_INTERESTED'
+        : undefined;
+  const archiveNoteRequired = archiveMode === 'success' ? false : isNuoviLeadArchive;
+  const archiveReasonDisabled = archiveMode === 'success';
 
   const archivingEntityId = useMemo(() => {
     if (!archiveTarget || !archiveMutation.isPending) {
@@ -273,13 +410,44 @@ const DealsBoardPage = () => {
     }, {});
   }, [feedback]);
 
-  const handlePushTransition = (lead: Lead, targetStageId: string) => {
+  const logLostNote = (lead: Lead, toStage: string, note: string) => {
+    const trimmed = note.trim();
+    if (!trimmed) {
+      return;
+    }
+    const actor = user?.email ?? user?.id ?? 'unknown';
+    Api.postJournalEvent({
+      contactId: lead.contactId,
+      pipeline: 'PUSH',
+      kind: 'STAGE_CHANGE',
+      performedAt: new Date().toISOString(),
+      actor,
+      fromStage: lead.status,
+      toStage,
+      note: trimmed,
+    })
+      .then(() => {
+        queryClient.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            Array.isArray(queryKey) && queryKey[0] === 'journal' && queryKey.includes(lead.contactId),
+        });
+      })
+      .catch((error) => {
+        console.warn('Impossibile registrare la nota di chiusura', error);
+      });
+  };
+
+  const executePushTransition = (lead: Lead, targetStageId: string, lossNote?: string) => {
+    const trimmedNote = lossNote?.trim();
     setTransitioningLeadId(lead.id);
     pushBoard.transitionLead(
       { lead, toStage: targetStageId },
       {
         onSuccess: () => {
           setFeedbackEntry('PUSH', lead.id, { type: 'success', message: 'Stato aggiornato' }, 3000);
+          if (trimmedNote) {
+            logLostNote(lead, targetStageId, trimmedNote);
+          }
         },
         onError: (error: unknown) => {
           setFeedbackEntry('PUSH', lead.id, { type: 'error', message: parseTransitionError(error) }, 5000);
@@ -289,6 +457,35 @@ const DealsBoardPage = () => {
         },
       },
     );
+  };
+
+  const handlePushTransition = (lead: Lead, targetStageId: string) => {
+    if (targetStageId === 'PERSO') {
+      lostForm.setFieldsValue({ note: '' });
+      setLostTransition({ lead, toStage: targetStageId });
+      return;
+    }
+    executePushTransition(lead, targetStageId);
+  };
+
+  const handleLostModalCancel = () => {
+    lostForm.resetFields();
+    setLostTransition(null);
+  };
+
+  const handleLostModalConfirm = async () => {
+    if (!lostTransition) {
+      return;
+    }
+    try {
+      const values = await lostForm.validateFields();
+      const note = values.note.trim();
+      lostForm.resetFields();
+      setLostTransition(null);
+      executePushTransition(lostTransition.lead, lostTransition.toStage, note);
+    } catch (error) {
+      // validation errors are handled by the form
+    }
   };
 
   const handlePullTransition = (item: PullPipelineItem, targetStageId: string) => {
@@ -361,23 +558,32 @@ const DealsBoardPage = () => {
       ) : null}
 
       {pipeline === 'PUSH' ? (
-        <PipelineBoard
-          columns={pushBoard.columns}
-          summary={pushBoard.summary}
-          loading={pushBoard.isLoading}
-          onLeadClick={handleLeadClick}
-          onPromoteLead={(lead) => {
-            setPromotionLead(lead);
-          }}
-          onArchiveLead={canArchive ? (lead) => setArchiveTarget({ type: 'PUSH', lead }) : undefined}
-          onTransition={handlePushTransition}
-          transitioningLeadId={transitioningLeadId}
-          promotingLeadId={promotingLeadId}
-          archivingLeadId={archiveTarget?.type === 'PUSH' ? archivingEntityId : null}
-          canArchive={canArchive}
-          canTransition={canTransition}
-          feedbackByLead={feedbackByLead}
-        />
+          <PipelineBoard
+            columns={pushBoard.columns}
+            summary={pushBoard.summary}
+            loading={pushBoard.isLoading}
+            onLeadClick={handleLeadClick}
+            onPromoteLead={(lead) => {
+              setPromotionLead(lead);
+            }}
+            onArchiveLead={
+              canArchive
+                ? (lead) => setArchiveFlow({ target: { type: 'PUSH', lead }, mode: 'standard' })
+                : undefined
+            }
+            onArchiveLeadSuccessfully={
+              canArchive
+                ? (lead) => setArchiveFlow({ target: { type: 'PUSH', lead }, mode: 'success' })
+                : undefined
+            }
+            onTransition={handlePushTransition}
+            transitioningLeadId={transitioningLeadId}
+            promotingLeadId={promotingLeadId}
+            archivingLeadId={archiveTarget?.type === 'PUSH' ? archivingEntityId : null}
+            canArchive={canArchive}
+            canTransition={canTransition}
+            feedbackByLead={feedbackByLead}
+          />
       ) : (
         <PullPipelineBoard
           columns={pullBoard.columns}
@@ -385,7 +591,16 @@ const DealsBoardPage = () => {
           metrics={pullBoard.metrics}
           loading={pullBoard.isLoading}
           onItemClick={handlePullItemClick}
-          onArchiveItem={canArchive ? (item) => setArchiveTarget({ type: 'PULL', item }) : undefined}
+          onArchiveItem={
+            canArchive
+              ? (item) => setArchiveFlow({ target: { type: 'PULL', item }, mode: 'standard' })
+              : undefined
+          }
+          onArchiveItemSuccessfully={
+            canArchive
+              ? (item) => setArchiveFlow({ target: { type: 'PULL', item }, mode: 'success' })
+              : undefined
+          }
           archivingItemId={archiveTarget?.type === 'PULL' ? archivingEntityId : null}
           canArchive={canArchive}
           canTransition={canTransition}
@@ -414,16 +629,51 @@ const DealsBoardPage = () => {
         open={!!archiveTarget}
         target={archiveTarget}
         confirmLoading={archiveMutation.isPending}
+        defaultReason={archiveDefaultReason}
+        reasonOptions={archiveReasonOptions}
+        reasonDisabled={archiveReasonDisabled}
+        noteRequired={archiveNoteRequired}
         onCancel={() => {
-          setArchiveTarget(null);
+          setArchiveFlow(null);
           archiveMutation.reset();
         }}
         onConfirm={({ reason, note }) => {
           if (archiveTarget) {
-            archiveMutation.mutate({ target: archiveTarget, reason, note: note ?? undefined });
+            archiveMutation.mutate({
+              target: archiveTarget,
+              reason: archiveMode === 'success' ? 'Successfully' : reason,
+              note: note ?? undefined,
+              mode: archiveMode,
+            });
           }
         }}
       />
+      <Modal
+        open={!!lostTransition}
+        title="Motivo chiusura in Perso"
+        onCancel={handleLostModalCancel}
+        onOk={handleLostModalConfirm}
+        okText="Conferma"
+        destroyOnClose
+      >
+        <Form form={lostForm} layout="vertical" preserve={false}>
+          <Form.Item
+            name="note"
+            label="Note"
+            rules={[
+              { required: true, whitespace: true, message: 'Inserisci una nota' },
+              {
+                validator: (_, value) =>
+                  typeof value === 'string' && value.trim().length > 0
+                    ? Promise.resolve()
+                    : Promise.reject(new Error('Inserisci una nota')),
+              },
+            ]}
+          >
+            <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={280} showCount allowClear />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };
