@@ -187,7 +187,7 @@ export interface SalesStageDefinition {
 export const PIPELINE_PUSH_STAGES: SalesStageDefinition[] = [
   {
     status: 'NUOVI',
-    label: 'Nuovi',
+    label: 'Nuovi Lead',
     probability: 0.05,
     description: 'Lead appena creati in attesa di qualifica.',
   },

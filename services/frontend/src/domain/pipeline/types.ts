@@ -11,3 +11,9 @@ export interface UnifiedPipelineStageMap {
   byId: Record<StageId, UnifiedPipelineStage>;
   order: StageId[];
 }
+
+export interface UnifiedPipelineStageConfig {
+  pipelineType: UnifiedPipelineStage['pipelineType'];
+  order: StageId[];
+  stages: Record<StageId, UnifiedPipelineStage>;
+}

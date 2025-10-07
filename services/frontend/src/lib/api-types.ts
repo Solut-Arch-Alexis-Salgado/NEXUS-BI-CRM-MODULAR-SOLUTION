@@ -170,7 +170,13 @@ export interface PromotionResponse {
   historyEntry: ContactStatusHistoryEntry;
 }
 
-export type ArchiveReason = 'NO_RESPONSE' | 'BUDGET' | 'NOT_INTERESTED' | 'TEST' | 'OTHER';
+export type ArchiveReason =
+  | 'NO_RESPONSE'
+  | 'BUDGET'
+  | 'NOT_INTERESTED'
+  | 'TEST'
+  | 'OTHER'
+  | 'Successfully';
 
 export interface ArchiveRequest {
   reason: ArchiveReason;
@@ -191,6 +197,18 @@ export interface PermissionFlags {
   archive?: boolean;
   canTransition?: boolean;
   transition?: boolean;
+  promote?: boolean;
+  archive_immediate?: boolean;
+  archive_request?: boolean;
+  approve_archive?: boolean;
+  reject_archive?: boolean;
+}
+
+export interface PermissionsResponse {
+  userId: string;
+  role: string;
+  canonicalRole: string;
+  permissions: PermissionFlags;
 }
 
 export interface ContactMembershipResponse {

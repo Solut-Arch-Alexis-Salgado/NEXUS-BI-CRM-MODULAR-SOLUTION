@@ -15,8 +15,10 @@ interface PipelineActionMenuProps {
   transitionInProgress?: boolean;
   onPromote?: () => void;
   onArchive?: () => void;
+  onArchiveSuccessful?: () => void;
   promoteDisabled?: boolean;
   archiveDisabled?: boolean;
+  archiveSuccessfulDisabled?: boolean;
   feedback?: { type: 'success' | 'error'; message: string };
   canTransition?: boolean;
 }
@@ -38,8 +40,10 @@ export const PipelineActionMenu = ({
   transitionInProgress,
   onPromote,
   onArchive,
+  onArchiveSuccessful,
   promoteDisabled,
   archiveDisabled,
+  archiveSuccessfulDisabled,
   feedback,
   canTransition = resolveCanTransition(),
 }: PipelineActionMenuProps) => {
@@ -51,7 +55,7 @@ export const PipelineActionMenu = ({
   }, [stage.allowedTransitions, stageOrder]);
 
   const transitionsAvailable = orderedTransitions.length > 0;
-  const hasAlternativeActions = Boolean(onPromote) || Boolean(onArchive);
+  const hasAlternativeActions = Boolean(onPromote) || Boolean(onArchive) || Boolean(onArchiveSuccessful);
 
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
 
@@ -206,6 +210,24 @@ export const PipelineActionMenu = ({
       });
     }
 
+    if (onArchiveSuccessful) {
+      items.push({ type: 'divider' });
+      items.push({
+        key: 'archive-success',
+        label: renderWithTooltip(
+          'Archivia – Successfully',
+          Boolean(transitionInProgress) || Boolean(archiveSuccessfulDisabled),
+          transitionInProgress
+            ? 'Attendi il completamento della transizione in corso.'
+            : archiveSuccessfulDisabled
+              ? 'Archiviazione non disponibile in questo momento.'
+              : undefined,
+        ),
+        disabled: Boolean(transitionInProgress) || Boolean(archiveSuccessfulDisabled),
+        onClick: () => onArchiveSuccessful(),
+      });
+    }
+
     return items;
   }, [
     nextStageId,
@@ -213,9 +235,11 @@ export const PipelineActionMenu = ({
     moveToOptions,
     onPromote,
     onArchive,
+    onArchiveSuccessful,
     transitionInProgress,
     promoteDisabled,
     archiveDisabled,
+    archiveSuccessfulDisabled,
     canTransition,
     basePermissionTooltip,
     renderWithTooltip,

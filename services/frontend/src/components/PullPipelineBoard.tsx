@@ -15,6 +15,7 @@ interface PullPipelineBoardProps {
   loading?: boolean;
   onItemClick?: (itemId: string) => void;
   onArchiveItem?: (item: PullPipelineItem) => void;
+  onArchiveItemSuccessfully?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
   onTransition: (item: PullPipelineItem, targetStageId: string) => void;
@@ -49,6 +50,7 @@ const PullPipelineCard = ({
   column,
   onItemClick,
   onArchiveItem,
+  onArchiveItemSuccessfully,
   canArchive,
   archivingItemId,
   onTransition,
@@ -59,6 +61,7 @@ const PullPipelineCard = ({
   column: PullBoardColumn;
   onItemClick?: (itemId: string) => void;
   onArchiveItem?: (item: PullPipelineItem) => void;
+  onArchiveItemSuccessfully?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
   onTransition: (item: PullPipelineItem, targetStageId: string) => void;
@@ -89,6 +92,9 @@ const PullPipelineCard = ({
           column.items.map((item) => {
             const feedback = feedbackByItem?.[item.id];
             const itemStage = stageLookup[item.status];
+            const allowStandardArchive = item.status === 'EVASO' || item.status === 'NON_EVASO';
+            const allowPositiveArchive = item.status === 'EVASO';
+            const archiveDisabled = archivingItemId === item.id || transitioningItemId === item.id;
             return (
               <Card key={item.id} size="small" bordered style={{ background: '#fafafa' }}>
                 <Space direction="vertical" size={10} style={{ width: '100%' }}>
@@ -123,11 +129,17 @@ const PullPipelineCard = ({
                       onTransition={(targetStageId) => onTransition(item, targetStageId)}
                       transitionInProgress={transitioningItemId === item.id}
                       onArchive={
-                        canArchive && onArchiveItem && (item.status === 'EVASO' || item.status === 'NON_EVASO')
+                        canArchive && onArchiveItem && allowStandardArchive
                           ? () => onArchiveItem(item)
                           : undefined
                       }
-                      archiveDisabled={archivingItemId === item.id || transitioningItemId === item.id}
+                      onArchiveSuccessful={
+                        canArchive && onArchiveItemSuccessfully && allowPositiveArchive
+                          ? () => onArchiveItemSuccessfully(item)
+                          : undefined
+                      }
+                      archiveDisabled={archiveDisabled}
+                      archiveSuccessfulDisabled={archiveDisabled}
                       canTransition={canTransition}
                       feedback={feedback}
                     />
@@ -149,6 +161,7 @@ export const PullPipelineBoard = ({
   loading,
   onItemClick,
   onArchiveItem,
+  onArchiveItemSuccessfully,
   canArchive,
   archivingItemId,
   onTransition,
@@ -196,6 +209,7 @@ export const PullPipelineBoard = ({
                 column={column}
                 onItemClick={onItemClick}
                 onArchiveItem={onArchiveItem}
+                onArchiveItemSuccessfully={onArchiveItemSuccessfully}
                 canArchive={canArchive}
                 archivingItemId={archivingItemId}
                 onTransition={onTransition}

@@ -20,7 +20,7 @@ const normalizeMembership = (
 });
 
 export const useContactMembership = (contactId?: string) => {
-  const query = useQuery({
+  const query = useQuery<ContactMembershipResponse>({
     queryKey: ['membership', contactId],
     queryFn: async () => {
       if (!contactId) {
@@ -31,7 +31,6 @@ export const useContactMembership = (contactId?: string) => {
       return response;
     },
     enabled: Boolean(contactId),
-    staleTime: queryClient.getDefaultOptions().queries?.staleTime,
   });
 
   const createMembership = useMutation({

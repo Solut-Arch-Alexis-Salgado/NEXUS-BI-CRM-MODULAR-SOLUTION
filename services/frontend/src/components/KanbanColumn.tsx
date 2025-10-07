@@ -12,6 +12,7 @@ interface KanbanColumnProps {
   onLeadClick?: (leadId: string) => void;
   onPromoteLead?: (lead: Lead) => void;
   onArchiveLead?: (lead: Lead) => void;
+  onArchiveLeadSuccessfully?: (lead: Lead) => void;
   canArchive?: boolean;
   onTransition: (lead: Lead, targetStageId: string) => void;
   transitioningLeadId?: string | null;
@@ -62,6 +63,7 @@ export const KanbanColumn = ({
   onLeadClick,
   onPromoteLead,
   onArchiveLead,
+  onArchiveLeadSuccessfully,
   canArchive,
   onTransition,
   transitioningLeadId,
@@ -98,6 +100,9 @@ export const KanbanColumn = ({
       ) : (
         leads.map((lead) => {
           const feedback = feedbackByLead?.[lead.id];
+          const allowStandardArchive = stage.status === 'NUOVI' || stage.status === 'ATTIVO' || stage.status === 'PERSO';
+          const allowPositiveArchive = stage.status === 'ATTIVO';
+          const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
           return (
             <Card key={lead.id} size="small" bordered style={{ background: '#fafafa' }}>
               <Space direction="vertical" size={12} style={{ width: '100%' }}>
@@ -112,16 +117,20 @@ export const KanbanColumn = ({
                     transitionInProgress={transitioningLeadId === lead.id}
                     onPromote={onPromoteLead ? () => onPromoteLead(lead) : undefined}
                     onArchive={
-                      canArchive && onArchiveLead && (stage.status === 'ATTIVO' || stage.status === 'PERSO')
+                      canArchive && onArchiveLead && allowStandardArchive
                         ? () => onArchiveLead(lead)
+                        : undefined
+                    }
+                    onArchiveSuccessful={
+                      canArchive && onArchiveLeadSuccessfully && allowPositiveArchive
+                        ? () => onArchiveLeadSuccessfully(lead)
                         : undefined
                     }
                     promoteDisabled={
                       stage.status !== 'CONFERMA' || promotingLeadId === lead.id || transitioningLeadId === lead.id
                     }
-                    archiveDisabled={
-                      archivingLeadId === lead.id || transitioningLeadId === lead.id
-                    }
+                    archiveDisabled={archiveDisabled}
+                    archiveSuccessfulDisabled={archiveDisabled}
                     canTransition={canTransition}
                     feedback={feedback}
                   />

@@ -389,7 +389,7 @@ export const Api = {
         }
       },
     ),
-  getLeadsByStage: (stage: string) =>
+  getLeadsByStage: (stage: LeadStatus) =>
     call<Lead[]>(
       () => mockApi.getLeads({ stage }),
       async () => {

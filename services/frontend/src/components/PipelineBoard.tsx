@@ -11,6 +11,7 @@ interface PipelineBoardProps {
   onLeadClick?: (leadId: string) => void;
   onPromoteLead?: (lead: Lead) => void;
   onArchiveLead?: (lead: Lead) => void;
+  onArchiveLeadSuccessfully?: (lead: Lead) => void;
   onTransition: (lead: Lead, targetStageId: string) => void;
   transitioningLeadId?: string | null;
   promotingLeadId?: string | null;
@@ -29,6 +30,7 @@ export const PipelineBoard = ({
   onLeadClick,
   onPromoteLead,
   onArchiveLead,
+  onArchiveLeadSuccessfully,
   onTransition,
   transitioningLeadId,
   promotingLeadId,
@@ -89,6 +91,7 @@ export const PipelineBoard = ({
                 onLeadClick={onLeadClick}
                 onPromoteLead={onPromoteLead}
                 onArchiveLead={onArchiveLead}
+                onArchiveLeadSuccessfully={onArchiveLeadSuccessfully}
                 canArchive={canArchive}
                 onTransition={onTransition}
                 transitioningLeadId={transitioningLeadId}
