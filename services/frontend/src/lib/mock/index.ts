@@ -82,22 +82,13 @@ export const setMockUserRole = (role: string | null | undefined) => {
   activeMockUserRole = role ? role.toUpperCase() : null;
 };
 
-const PUSH_STAGE_ORDER: LeadStatus[] = [
-  'NUOVI',
-  'QUALIFICATI',
-  'PROPOSTA',
-  'NEGOZIAZIONE',
-  'CONFERMA',
-  'ATTIVO',
-  'PERSO',
-];
+const PUSH_STAGE_ORDER: LeadStatus[] = ['NUOVI', 'QUALIFICATI', 'PROPOSTA', 'NEGOZIAZIONE', 'ATTIVO', 'PERSO'];
 
 const PUSH_STAGE_PROBABILITY: Record<LeadStatus, number> = {
   NUOVI: 0.05,
   QUALIFICATI: 0.2,
   PROPOSTA: 0.45,
   NEGOZIAZIONE: 0.65,
-  CONFERMA: 0.85,
   ATTIVO: 1,
   PERSO: 0,
 };
@@ -116,7 +107,7 @@ const computePushSummary = (): PipelineSummary => {
     const value = lead.value ?? lead.valueSummary?.amount ?? 0;
     const probability = PUSH_STAGE_PROBABILITY[status] ?? 0;
     weightedPipeline += value * probability;
-    if (status === 'CONFERMA' || status === 'ATTIVO') {
+    if (status === 'NEGOZIAZIONE' || status === 'ATTIVO') {
       forecast += value;
     }
   });
@@ -135,7 +126,6 @@ const computePushMetrics = (): PipelineMetricSnapshot[] => {
     QUALIFICATI: 0.55,
     PROPOSTA: 0.5,
     NEGOZIAZIONE: 0.48,
-    CONFERMA: 0.7,
     ATTIVO: 1,
     PERSO: 0,
   };
@@ -813,13 +803,18 @@ export const mockApi = {
   async getJournal(params: GetJournalParams = {}): Promise<JournalEntry[]> {
     const { contactId, pipeline, limit } = params;
     let entries = [...journalStore].sort(
-      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
+      (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
     );
     if (contactId) {
-      entries = entries.filter((entry) => entry.contactId === contactId);
+      entries = entries.filter((entry) => entry.contact_id === contactId);
     }
     if (pipeline) {
-      entries = entries.filter((entry) => entry.pipeline === pipeline);
+      entries = entries.filter((entry) => {
+        const candidates = [entry.pipeline_type, entry.from_pipeline, entry.to_pipeline].filter(
+          (value): value is PipelineType => Boolean(value),
+        );
+        return candidates.includes(pipeline);
+      });
     }
     if (typeof limit === 'number') {
       entries = entries.slice(0, limit);
@@ -827,21 +822,32 @@ export const mockApi = {
     return entries;
   },
   async postJournalEvent(payload: PostJournalEventPayload): Promise<JournalEntry> {
+    const pipeline = payload.pipeline_type ?? null;
+    const eventPayload: Record<string, unknown> = payload.payload ? { ...payload.payload } : {};
+    if (payload.note) {
+      eventPayload.note = payload.note;
+    }
     const entry: JournalEntry = {
       id: generateId('jr'),
-      contactId: payload.contactId,
-      pipeline: payload.pipeline,
-      kind: payload.kind,
-      performedAt: payload.performedAt ?? new Date().toISOString(),
-      actor: payload.actor,
-      fromStage: payload.fromStage,
-      toStage: payload.toStage,
-      note: payload.note,
+      contact_id: payload.contact_id,
+      from_pipeline: pipeline,
+      to_pipeline: pipeline,
+      pipeline_type: pipeline,
+      type: payload.type,
+      performed_by: payload.performed_by ?? 'mock-user',
+      at: payload.performed_at ?? new Date().toISOString(),
+      from_stage: payload.from_stage ?? null,
+      to_stage: payload.to_stage ?? null,
+      note: payload.note ?? null,
+      payload: Object.keys(eventPayload).length ? eventPayload : undefined,
     };
     journalStore.unshift(entry);
     journalStore.sort(
-      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
+      (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
     );
+    if (import.meta.env.DEV) {
+      console.info('[mockApi] journal event appended', entry);
+    }
     return entry;
   },
   async getRecommendations(params: GetRecommendationsParams = {}): Promise<Recommendation[]> {

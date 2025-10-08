@@ -8,7 +8,6 @@ export type LeadStatus =
   | 'QUALIFICATI'
   | 'PROPOSTA'
   | 'NEGOZIAZIONE'
-  | 'CONFERMA'
   | 'ATTIVO'
   | 'PERSO';
 
@@ -210,12 +209,6 @@ export const PIPELINE_PUSH_STAGES: SalesStageDefinition[] = [
     description: 'Trattativa commerciale attiva con controfferte e revisione ordini.',
   },
   {
-    status: 'CONFERMA',
-    label: 'Conferma',
-    probability: 0.85,
-    description: 'Lead in chiusura: conferma finale e onboarding operativo.',
-  },
-  {
     status: 'ATTIVO',
     label: 'Attivo',
     probability: 1,
@@ -304,18 +297,28 @@ export const PIPELINE_PULL_COLUMNS: PullPipelineColumn[] = [
   },
 ];
 
-export type JournalEventKind = 'STAGE_CHANGE' | 'NOTE' | 'ORDER';
+export type JournalEventType =
+  | 'stage_transition'
+  | 'lead_recycle'
+  | 'rework'
+  | 'order_reopen'
+  | 'archive_requested'
+  | 'archive_approved'
+  | 'archive_rejected';
 
 export interface JournalEntry {
   id: string;
-  contactId: string;
-  pipeline?: PipelineType;
-  kind: JournalEventKind;
-  performedAt: string;
-  actor: string;
-  fromStage?: string;
-  toStage?: string;
-  note?: string;
+  type: JournalEventType;
+  contact_id: string;
+  from_pipeline?: PipelineType | null;
+  from_stage?: string | null;
+  to_pipeline?: PipelineType | null;
+  to_stage?: string | null;
+  pipeline_type?: PipelineType | null;
+  performed_by?: string | null;
+  at: string;
+  note?: string | null;
+  payload?: Record<string, unknown>;
 }
 
 export type RecommendationType = 'PRODUCT' | 'ACTION' | 'INSIGHT';

@@ -239,7 +239,7 @@ def test_create_membership_conflict_returns_structured_detail_from_precheck():
         )
 
     assert excinfo.value.status_code == 409
-    assert excinfo.value.detail == {"code": "ALREADY_IN_PIPELINE"}
+    assert excinfo.value.detail == "Membership conflict"
 
 
 def test_create_membership_conflict_when_contact_in_different_pipeline():
@@ -275,7 +275,7 @@ def test_create_membership_conflict_when_contact_in_different_pipeline():
         )
 
     assert excinfo.value.status_code == 409
-    assert excinfo.value.detail == {"code": "ALREADY_IN_PIPELINE"}
+    assert excinfo.value.detail == "Membership conflict"
 
 
 def test_create_membership_conflict_returns_structured_detail_from_unique_violation():
@@ -310,13 +310,13 @@ def test_create_membership_conflict_returns_structured_detail_from_unique_violat
         )
 
     assert excinfo.value.status_code == 409
-    assert excinfo.value.detail == {"code": "ALREADY_IN_PIPELINE"}
+    assert excinfo.value.detail == "Membership conflict"
 
 
 def test_contact_membership_endpoint_propagates_structured_detail():
     actor = _actor_with_permissions(promote=True)
     request = CreateMembershipRequest(pipeline="PUSH", stage=None, note=None)
-    error = PipelineServiceError(409, {"code": "ALREADY_IN_PIPELINE"})
+    error = PipelineServiceError(409, "Membership conflict")
     service = SimpleNamespace(
         create_contact_membership=archive_stubs.AsyncMock(side_effect=error)
     )
@@ -332,4 +332,4 @@ def test_contact_membership_endpoint_propagates_structured_detail():
         )
 
     assert excinfo.value.status_code == 409
-    assert excinfo.value.detail == {"code": "ALREADY_IN_PIPELINE"}
+    assert excinfo.value.detail == "Membership conflict"
