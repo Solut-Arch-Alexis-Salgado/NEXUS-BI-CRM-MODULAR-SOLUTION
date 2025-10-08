@@ -127,7 +127,7 @@ export const KanbanColumn = ({
                         : undefined
                     }
                     promoteDisabled={
-                      stage.status !== 'CONFERMA' || promotingLeadId === lead.id || transitioningLeadId === lead.id
+                      stage.status !== 'ATTIVO' || promotingLeadId === lead.id || transitioningLeadId === lead.id
                     }
                     archiveDisabled={archiveDisabled}
                     archiveSuccessfulDisabled={archiveDisabled}

@@ -1,4 +1,5 @@
-import { PIPELINE_PULL_COLUMNS, PIPELINE_PUSH_STAGES, type LeadStatus, type PullPipelineStatus } from '../../types';
+import { PIPELINE_PULL_COLUMNS, PIPELINE_PUSH_STAGES } from '../../types';
+import { getAllowedTransitions } from './rules';
 import type { UnifiedPipelineStage, UnifiedPipelineStageMap } from './types';
 
 const isPermissionsBypassEnabled = (): boolean => {
@@ -10,32 +11,14 @@ const isPermissionsBypassEnabled = (): boolean => {
   return normalized === 'true' || normalized === '1' || normalized === 'yes';
 };
 
-const PUSH_ALLOWED_TRANSITIONS: Record<LeadStatus, LeadStatus[]> = {
-  NUOVI: ['QUALIFICATI'],
-  QUALIFICATI: ['NUOVI', 'PROPOSTA'],
-  PROPOSTA: ['QUALIFICATI', 'NEGOZIAZIONE', 'PERSO'],
-  NEGOZIAZIONE: ['PROPOSTA', 'CONFERMA', 'PERSO'],
-  CONFERMA: ['NEGOZIAZIONE', 'ATTIVO', 'PERSO'],
-  ATTIVO: ['CONFERMA', 'PERSO'],
-  PERSO: ['QUALIFICATI', 'PROPOSTA'],
-};
-
-const PULL_ALLOWED_TRANSITIONS: Record<PullPipelineStatus, PullPipelineStatus[]> = {
-  NUOVO_ORDINE: ['IN_LAVORAZIONE', 'NON_EVASO'],
-  IN_LAVORAZIONE: ['NUOVO_ORDINE', 'EVASO', 'NON_EVASO'],
-  EVASO: ['IN_LAVORAZIONE'],
-  NON_EVASO: ['IN_LAVORAZIONE'],
-};
-
 const buildStageMap = <TStage extends { status: string; label: string }>(
   stages: readonly TStage[],
   pipelineType: UnifiedPipelineStage['pipelineType'],
-  allowedTransitionsMap: Record<string, string[]>,
 ): UnifiedPipelineStageMap => {
   const isBypassLoggingEnabled = isPermissionsBypassEnabled();
   return stages.reduce<UnifiedPipelineStageMap>(
     (acc, stage) => {
-      const allowedTransitions = (allowedTransitionsMap[stage.status] ?? []).filter((candidate) =>
+      const allowedTransitions = getAllowedTransitions(pipelineType, stage.status).filter((candidate) =>
         stages.some((entry) => entry.status === candidate),
       );
       const logPayload = {
@@ -65,13 +48,11 @@ const buildStageMap = <TStage extends { status: string; label: string }>(
 export const PUSH_STAGE_MAP: UnifiedPipelineStageMap = buildStageMap(
   PIPELINE_PUSH_STAGES,
   'PUSH',
-  PUSH_ALLOWED_TRANSITIONS,
 );
 
 export const PULL_STAGE_MAP: UnifiedPipelineStageMap = buildStageMap(
   PIPELINE_PULL_COLUMNS,
   'PULL',
-  PULL_ALLOWED_TRANSITIONS,
 );
 
 export const ALL_STAGE_MAP: UnifiedPipelineStageMap = {

@@ -18,6 +18,8 @@ import {
   mockTerritoryPerformance,
   mockRecommendations,
 } from './data';
+import { PIPELINE_RULES } from '../../domain/pipeline/rules';
+import { canArchiveSuccessfully, POSITIVE_ARCHIVE_REASON } from '../../domain/pipeline/archive';
 import type {
   AccountSnapshot,
   CategoryMixRow,
@@ -75,6 +77,8 @@ const snapshotsStore: AccountSnapshot[] = [...mockSnapshots];
 const pullPipelineStore: PullPipelineItem[] = [...mockPullPipelineItems];
 const journalStore: JournalEntry[] = [...mockJournalEntries];
 
+type TransitionPayload = { contactId: string; pipeline: PipelineType; target: string };
+
 const ARCHIVE_ENABLED_ROLES = new Set(['BACKOFFICE', 'CEO', 'OWNER']);
 let activeMockUserRole: string | null = null;
 
@@ -82,22 +86,13 @@ export const setMockUserRole = (role: string | null | undefined) => {
   activeMockUserRole = role ? role.toUpperCase() : null;
 };
 
-const PUSH_STAGE_ORDER: LeadStatus[] = [
-  'NUOVI',
-  'QUALIFICATI',
-  'PROPOSTA',
-  'NEGOZIAZIONE',
-  'CONFERMA',
-  'ATTIVO',
-  'PERSO',
-];
+const PUSH_STAGE_ORDER: LeadStatus[] = ['NUOVI', 'QUALIFICATI', 'PROPOSTA', 'NEGOZIAZIONE', 'ATTIVO', 'PERSO'];
 
 const PUSH_STAGE_PROBABILITY: Record<LeadStatus, number> = {
   NUOVI: 0.05,
   QUALIFICATI: 0.2,
   PROPOSTA: 0.45,
   NEGOZIAZIONE: 0.65,
-  CONFERMA: 0.85,
   ATTIVO: 1,
   PERSO: 0,
 };
@@ -116,7 +111,7 @@ const computePushSummary = (): PipelineSummary => {
     const value = lead.value ?? lead.valueSummary?.amount ?? 0;
     const probability = PUSH_STAGE_PROBABILITY[status] ?? 0;
     weightedPipeline += value * probability;
-    if (status === 'CONFERMA' || status === 'ATTIVO') {
+    if (status === 'NEGOZIAZIONE' || status === 'ATTIVO') {
       forecast += value;
     }
   });
@@ -135,7 +130,6 @@ const computePushMetrics = (): PipelineMetricSnapshot[] => {
     QUALIFICATI: 0.55,
     PROPOSTA: 0.5,
     NEGOZIAZIONE: 0.48,
-    CONFERMA: 0.7,
     ATTIVO: 1,
     PERSO: 0,
   };
@@ -288,14 +282,28 @@ const throwMembershipConflict = (pipeline: PipelineType) => {
   const error = new Error(`Contatto già presente nella pipeline ${pipeline}`);
   const axiosLikeError = error as Error & {
     status?: number;
-    response?: { status: number; data: { code: string } };
+    response?: { status: number; data: { code: string; detail?: string } };
     isAxiosError?: boolean;
   };
   axiosLikeError.status = 409;
   axiosLikeError.response = {
     status: 409,
-    data: { code: 'ALREADY_IN_PIPELINE' },
+    data: { code: 'ALREADY_IN_PIPELINE', detail: 'Membership conflict' },
   };
+  axiosLikeError.isAxiosError = true;
+  throw error;
+};
+
+const throwTransitionNotAllowed = (fromStage: string, toStage: string, pipeline: PipelineType) => {
+  const detail = `Transizione ${pipeline} ${fromStage} → ${toStage} non consentita`;
+  const error = new Error(detail);
+  const axiosLikeError = error as Error & {
+    status?: number;
+    response?: { status: number; data: { detail: string } };
+    isAxiosError?: boolean;
+  };
+  axiosLikeError.status = 409;
+  axiosLikeError.response = { status: 409, data: { detail } };
   axiosLikeError.isAxiosError = true;
   throw error;
 };
@@ -497,6 +505,106 @@ export const mockApi = {
     };
     pullPipelineStore[index] = updated;
     return updated;
+  },
+  async transitionPipelineStage({ contactId, pipeline, target }: TransitionPayload): Promise<{ ok: boolean }> {
+    const otherPipeline: PipelineType = pipeline === 'PUSH' ? 'PULL' : 'PUSH';
+    const otherMembership = findExistingMembership(contactId, otherPipeline);
+    if (otherMembership && otherMembership.isActive) {
+      throwMembershipConflict(otherMembership.pipeline);
+    }
+
+    const rules = PIPELINE_RULES[pipeline];
+    if (!rules) {
+      throw new Error(`Pipeline ${pipeline} non supportata`);
+    }
+
+    const now = new Date().toISOString();
+
+    if (pipeline === 'PUSH') {
+      const leadIndex = leadsStore.findIndex((item) => item.contactId === contactId);
+      if (leadIndex === -1) {
+        throw new Error('Lead non trovato nella pipeline PUSH');
+      }
+      const lead = leadsStore[leadIndex];
+      const allowed = rules[lead.status] ?? [];
+      if (!allowed.includes(target)) {
+        throwTransitionNotAllowed(lead.status, target, pipeline);
+      }
+
+      const updated: Lead = {
+        ...lead,
+        status: target as LeadStatus,
+        stage: target as LeadStatus,
+        updatedAt: now,
+      };
+      leadsStore[leadIndex] = updated;
+
+      const contactIndex = contactsStore.findIndex((item) => item.id === contactId);
+      if (contactIndex !== -1) {
+        const contact = contactsStore[contactIndex];
+        const tags = new Set(contact.tags ?? []);
+        if (target === 'ATTIVO') {
+          tags.add('CLIENTE_ATTIVO');
+          contactsStore[contactIndex] = normalizeContact({
+            ...contact,
+            isActive: true,
+            tags: Array.from(tags),
+          });
+        } else if (target === 'PERSO') {
+          tags.delete('CLIENTE_ATTIVO');
+          contactsStore[contactIndex] = normalizeContact({
+            ...contact,
+            isActive: false,
+            tags: Array.from(tags),
+          });
+        }
+      }
+
+      const eventType =
+        lead.status === 'PERSO' && target === 'QUALIFICATI' ? 'lead_recycle' : 'stage_transition';
+      await this.postJournalEvent({
+        contact_id: contactId,
+        pipeline_type: 'PUSH',
+        type: eventType,
+        from_stage: lead.status,
+        to_stage: target,
+        performed_by: 'mock-user',
+        performed_at: now,
+      });
+
+      return { ok: true };
+    }
+
+    const itemIndex = pullPipelineStore.findIndex((item) => item.contactId === contactId);
+    if (itemIndex === -1) {
+      throw new Error('Cliente non trovato nella pipeline PULL');
+    }
+    const item = pullPipelineStore[itemIndex];
+    const allowed = rules[item.status] ?? [];
+    if (!allowed.includes(target)) {
+      throwTransitionNotAllowed(item.status, target, pipeline);
+    }
+
+    const updated: PullPipelineItem = {
+      ...item,
+      status: target as PullPipelineStatus,
+      updatedAt: now,
+    };
+    pullPipelineStore[itemIndex] = updated;
+
+    const eventType =
+      item.status === 'NON_EVASO' && target === 'IN_LAVORAZIONE' ? 'order_reopen' : 'stage_transition';
+    await this.postJournalEvent({
+      contact_id: contactId,
+      pipeline_type: 'PULL',
+      type: eventType,
+      from_stage: item.status,
+      to_stage: target,
+      performed_by: 'mock-user',
+      performed_at: now,
+    });
+
+    return { ok: true };
   },
   async createPipelineEntry(payload: CreatePipelineEntryPayload) {
     const contact = contactsStore.find((item) => item.id === payload.contactId);
@@ -813,13 +921,18 @@ export const mockApi = {
   async getJournal(params: GetJournalParams = {}): Promise<JournalEntry[]> {
     const { contactId, pipeline, limit } = params;
     let entries = [...journalStore].sort(
-      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
+      (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
     );
     if (contactId) {
-      entries = entries.filter((entry) => entry.contactId === contactId);
+      entries = entries.filter((entry) => entry.contact_id === contactId);
     }
     if (pipeline) {
-      entries = entries.filter((entry) => entry.pipeline === pipeline);
+      entries = entries.filter((entry) => {
+        const candidates = [entry.pipeline_type, entry.from_pipeline, entry.to_pipeline].filter(
+          (value): value is PipelineType => Boolean(value),
+        );
+        return candidates.includes(pipeline);
+      });
     }
     if (typeof limit === 'number') {
       entries = entries.slice(0, limit);
@@ -827,21 +940,32 @@ export const mockApi = {
     return entries;
   },
   async postJournalEvent(payload: PostJournalEventPayload): Promise<JournalEntry> {
+    const pipeline = payload.pipeline_type ?? null;
+    const eventPayload: Record<string, unknown> = payload.payload ? { ...payload.payload } : {};
+    if (payload.note) {
+      eventPayload.note = payload.note;
+    }
     const entry: JournalEntry = {
       id: generateId('jr'),
-      contactId: payload.contactId,
-      pipeline: payload.pipeline,
-      kind: payload.kind,
-      performedAt: payload.performedAt ?? new Date().toISOString(),
-      actor: payload.actor,
-      fromStage: payload.fromStage,
-      toStage: payload.toStage,
-      note: payload.note,
+      contact_id: payload.contact_id,
+      from_pipeline: pipeline,
+      to_pipeline: pipeline,
+      pipeline_type: pipeline,
+      type: payload.type,
+      performed_by: payload.performed_by ?? 'mock-user',
+      at: payload.performed_at ?? new Date().toISOString(),
+      from_stage: payload.from_stage ?? null,
+      to_stage: payload.to_stage ?? null,
+      note: payload.note ?? null,
+      payload: Object.keys(eventPayload).length ? eventPayload : undefined,
     };
     journalStore.unshift(entry);
     journalStore.sort(
-      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
+      (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
     );
+    if (import.meta.env.DEV) {
+      console.info('[mockApi] journal event appended', entry);
+    }
     return entry;
   },
   async getRecommendations(params: GetRecommendationsParams = {}): Promise<Recommendation[]> {
@@ -870,7 +994,7 @@ export const mockApi = {
   },
   async getMyPermissions(): Promise<PermissionFlags> {
     const role = activeMockUserRole ?? '';
-    const canArchive = ARCHIVE_ENABLED_ROLES.has(role);
+    const canArchive = import.meta.env.DEV || ARCHIVE_ENABLED_ROLES.has(role);
     const canTransition = true;
     return {
       canArchive,
@@ -909,6 +1033,7 @@ export const mockApi = {
     let membership: MembershipInfo | null = null;
     let pipeline: PipelineType;
     let stage: string;
+    const isPositiveArchive = payload.reason === POSITIVE_ARCHIVE_REASON;
 
     const leadIndex = leadsStore.findIndex((item) => item.contactId === contactId);
     if (leadIndex !== -1) {
@@ -924,11 +1049,25 @@ export const mockApi = {
       });
       if (stage === 'ATTIVO') {
         const updatedTags = new Set(contact.tags ?? []);
-        updatedTags.delete('CLIENTE_ATTIVO');
+        if (isPositiveArchive) {
+          updatedTags.add('CLIENTE_ATTIVO');
+          contactsStore[contactIndex] = normalizeContact({
+            ...contact,
+            isActive: true,
+            tags: Array.from(updatedTags),
+          });
+        } else {
+          updatedTags.delete('CLIENTE_ATTIVO');
+          contactsStore[contactIndex] = normalizeContact({
+            ...contact,
+            isActive: false,
+            tags: Array.from(updatedTags),
+          });
+        }
+      } else if (!isPositiveArchive) {
         contactsStore[contactIndex] = normalizeContact({
           ...contact,
           isActive: false,
-          tags: Array.from(updatedTags),
         });
       }
     } else {
@@ -947,12 +1086,21 @@ export const mockApi = {
         activatedAt: removedItem.createdAt,
       });
       const updatedTags = new Set(contact.tags ?? []);
-      updatedTags.delete('CLIENTE_ATTIVO');
-      contactsStore[contactIndex] = normalizeContact({
-        ...contact,
-        isActive: false,
-        tags: Array.from(updatedTags),
-      });
+      if (isPositiveArchive && canArchiveSuccessfully(pipeline, stage)) {
+        updatedTags.add('CLIENTE_ATTIVO');
+        contactsStore[contactIndex] = normalizeContact({
+          ...contact,
+          isActive: true,
+          tags: Array.from(updatedTags),
+        });
+      } else {
+        updatedTags.delete('CLIENTE_ATTIVO');
+        contactsStore[contactIndex] = normalizeContact({
+          ...contact,
+          isActive: false,
+          tags: Array.from(updatedTags),
+        });
+      }
     }
 
     const historyEntry = createHistoryEntry({
@@ -963,6 +1111,38 @@ export const mockApi = {
       toStatus: requiresApproval ? 'IN_APPROVAZIONE_ARCHIVIAZIONE' : 'ARCHIVIATO',
       note: payload.note ?? payload.reason,
     });
+
+    const journalPayload: Record<string, unknown> = {
+      reason: payload.reason,
+      note: payload.note ?? null,
+      stage,
+    };
+
+    await this.postJournalEvent({
+      contact_id: contactId,
+      pipeline_type: pipeline,
+      type: 'archive_requested',
+      from_stage: stage,
+      to_stage: null,
+      note: payload.note ?? undefined,
+      performed_by: 'mock-user',
+      performed_at: new Date().toISOString(),
+      payload: journalPayload,
+    });
+
+    if (!requiresApproval) {
+      await this.postJournalEvent({
+        contact_id: contactId,
+        pipeline_type: pipeline,
+        type: 'archive_approved',
+        from_stage: stage,
+        to_stage: null,
+        note: payload.note ?? undefined,
+        performed_by: 'mock-user',
+        performed_at: new Date().toISOString(),
+        payload: journalPayload,
+      });
+    }
 
     return {
       contactId,

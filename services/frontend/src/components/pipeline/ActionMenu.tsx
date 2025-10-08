@@ -1,10 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Button, Dropdown, Select, Space, Tag, Tooltip, Typography } from 'antd';
+import { useMemo } from 'react';
+import { Button, Dropdown, Space, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
-import { MoreOutlined } from '@ant-design/icons';
 import type { UnifiedPipelineStage } from '../../domain/pipeline/types';
-import { ConfirmModal } from '../ConfirmModal';
-import { canTransition as resolveCanTransition } from '../../context/permissions';
 
 interface PipelineActionMenuProps {
   stage: UnifiedPipelineStage;
@@ -13,291 +10,186 @@ interface PipelineActionMenuProps {
   entityName: string;
   onTransition: (targetStageId: string) => void;
   transitionInProgress?: boolean;
-  onPromote?: () => void;
   onArchive?: () => void;
   onArchiveSuccessful?: () => void;
-  promoteDisabled?: boolean;
   archiveDisabled?: boolean;
   archiveSuccessfulDisabled?: boolean;
-  feedback?: { type: 'success' | 'error'; message: string };
+  onPromote?: () => void;
+  promoteDisabled?: boolean;
   canTransition?: boolean;
+  feedback?: { type: 'success' | 'error'; message: string };
 }
 
-type PendingAction =
-  | { type: 'FORWARD'; targetStageId: string }
-  | { type: 'BACKWARD'; targetStageId: string }
-  | { type: 'MOVE_TO'; targetStageId: string | null };
-
-const getStageLabel = (stageId: string, lookup: Record<string, UnifiedPipelineStage>) =>
+const resolveStageLabel = (stageId: string, lookup: Record<string, UnifiedPipelineStage>): string =>
   lookup[stageId]?.name ?? stageId;
+
+const sortTransitionsByOrder = (transitions: string[], order: string[]): string[] => {
+  return [...transitions].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+};
 
 export const PipelineActionMenu = ({
   stage,
   stageLookup,
   stageOrder,
-  entityName,
+  entityName: _entityName,
   onTransition,
   transitionInProgress,
-  onPromote,
   onArchive,
   onArchiveSuccessful,
-  promoteDisabled,
   archiveDisabled,
   archiveSuccessfulDisabled,
+  onPromote,
+  promoteDisabled,
+  canTransition = true,
   feedback,
-  canTransition = resolveCanTransition(),
 }: PipelineActionMenuProps) => {
-  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-  const [moveTarget, setMoveTarget] = useState<string | null>(null);
-
-  const orderedTransitions = useMemo(() => {
-    return stage.allowedTransitions.filter((stageId) => stageOrder.includes(stageId));
-  }, [stage.allowedTransitions, stageOrder]);
-
-  const transitionsAvailable = orderedTransitions.length > 0;
-  const hasAlternativeActions = Boolean(onPromote) || Boolean(onArchive) || Boolean(onArchiveSuccessful);
+  const orderedTransitions = useMemo(
+    () => sortTransitionsByOrder(stage.allowedTransitions, stageOrder),
+    [stage.allowedTransitions, stageOrder],
+  );
 
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
 
-  const nextStageId = useMemo(() => {
-    return orderedTransitions.find((stageId) => stageOrder.indexOf(stageId) > currentIndex) ?? null;
-  }, [orderedTransitions, currentIndex, stageOrder]);
-
-  const previousStageId = useMemo(() => {
-    return (
-      [...orderedTransitions]
-        .reverse()
-        .find((stageId) => stageOrder.indexOf(stageId) < currentIndex) ?? null
-    );
-  }, [orderedTransitions, currentIndex, stageOrder]);
-
-  const moveToOptions = useMemo(() => {
-    return orderedTransitions.filter(
-      (stageId) => stageId !== nextStageId && stageId !== previousStageId,
-    );
-  }, [orderedTransitions, nextStageId, previousStageId]);
-
-  const openMoveModal = useCallback(
-    (type: PendingAction['type'], targetStageId: string | null) => {
-      if (type === 'MOVE_TO') {
-        const defaultTarget = targetStageId ?? moveToOptions[0] ?? null;
-        setMoveTarget(defaultTarget);
-        setPendingAction({ type, targetStageId: defaultTarget });
+  const { forwardTransitions, backwardTransitions } = useMemo(() => {
+    const forward: string[] = [];
+    const backward: string[] = [];
+    orderedTransitions.forEach((stageId) => {
+      const targetIndex = stageOrder.indexOf(stageId);
+      if (targetIndex === -1) {
         return;
       }
-      if (targetStageId) {
-        setPendingAction({ type, targetStageId });
+      if (targetIndex > currentIndex) {
+        forward.push(stageId);
+        return;
       }
-    },
-    [moveToOptions],
-  );
+      if (targetIndex < currentIndex) {
+        backward.push(stageId);
+      }
+    });
+    return { forwardTransitions: forward, backwardTransitions: backward };
+  }, [currentIndex, orderedTransitions, stageOrder]);
 
-  const closeModal = () => {
-    setPendingAction(null);
-    setMoveTarget(null);
-  };
+  const primaryForward = forwardTransitions[0] ?? null;
+  const primaryBackward = backwardTransitions[0] ?? null;
 
-  const handleConfirm = () => {
-    if (!pendingAction) {
+  const disableTransitions = Boolean(transitionInProgress) || !canTransition;
+
+  const forwardMenu: MenuProps['items'] = forwardTransitions.map((stageId) => ({
+    key: stageId,
+    label: resolveStageLabel(stageId, stageLookup),
+  }));
+
+  const backwardMenu: MenuProps['items'] = backwardTransitions.map((stageId) => ({
+    key: stageId,
+    label: resolveStageLabel(stageId, stageLookup),
+  }));
+
+  const forwardDescription = forwardTransitions.length
+    ? forwardTransitions.map((stageId) => resolveStageLabel(stageId, stageLookup)).join(' · ')
+    : undefined;
+
+  const backwardDescription = backwardTransitions.length
+    ? backwardTransitions.map((stageId) => resolveStageLabel(stageId, stageLookup)).join(' · ')
+    : undefined;
+
+  const handleTransition = (targetStageId: string) => {
+    if (!targetStageId) {
       return;
     }
-    if (pendingAction.type === 'MOVE_TO') {
-      if (!moveTarget) {
-        return;
-      }
-      onTransition(moveTarget);
-    } else {
-      onTransition(pendingAction.targetStageId);
-    }
-    closeModal();
+    onTransition(targetStageId);
   };
 
-  const basePermissionTooltip = useMemo(() => {
-    if (orderedTransitions.length === 0) {
-      return 'Nessuna transizione disponibile per questo stage.';
-    }
-    return undefined;
-  }, [orderedTransitions.length]);
-
-  const dropdownDisabled = Boolean(transitionInProgress) || (!transitionsAvailable && !hasAlternativeActions);
-
-  const renderWithTooltip = useCallback((label: string, disabled: boolean, tooltip?: string) => {
-    if (!disabled || !tooltip) {
-      return label;
-    }
-    return (
-      <Tooltip title={tooltip}>
-        <span>{label}</span>
-      </Tooltip>
-    );
-  }, []);
-
-  const menuItems = useMemo<MenuProps['items']>(() => {
-    const items: MenuProps['items'] = [
-      {
-        key: 'forward',
-        label: renderWithTooltip(
-          'Sposta avanti',
-          !nextStageId || !canTransition || Boolean(transitionInProgress),
-          !transitionInProgress && !nextStageId
-            ? basePermissionTooltip ?? 'Non sono disponibili stage successivi.'
-            : basePermissionTooltip,
-        ),
-        disabled: !nextStageId || !canTransition || Boolean(transitionInProgress),
-        onClick: () => openMoveModal('FORWARD', nextStageId),
-      },
-      {
-        key: 'backward',
-        label: renderWithTooltip(
-          'Indietro',
-          !previousStageId || !canTransition || Boolean(transitionInProgress),
-          !transitionInProgress && !previousStageId
-            ? basePermissionTooltip ?? 'Non sono disponibili stage precedenti.'
-            : basePermissionTooltip,
-        ),
-        disabled: !previousStageId || !canTransition || Boolean(transitionInProgress),
-        onClick: () => openMoveModal('BACKWARD', previousStageId),
-      },
-    ];
-
-    if (moveToOptions.length) {
-      items.push({ type: 'divider' });
-      items.push({
-        key: 'move-to',
-        label: renderWithTooltip(
-          'Sposta a…',
-          Boolean(transitionInProgress) || !canTransition,
-          !transitionInProgress ? basePermissionTooltip : undefined,
-        ),
-        disabled: Boolean(transitionInProgress) || !canTransition,
-        onClick: () => openMoveModal('MOVE_TO', moveToOptions[0] ?? null),
-      });
-    }
-
-    if (onPromote) {
-      items.push({ type: 'divider' });
-      items.push({
-        key: 'promote',
-        label: renderWithTooltip(
-          'Promuovi a PULL',
-          Boolean(transitionInProgress) || Boolean(promoteDisabled),
-          transitionInProgress
-            ? 'Attendi il completamento della transizione in corso.'
-            : promoteDisabled
-              ? 'Promozione non disponibile in questo momento.'
-              : undefined,
-        ),
-        disabled: Boolean(transitionInProgress) || Boolean(promoteDisabled),
-        onClick: () => onPromote(),
-      });
-    }
-
-    if (onArchive) {
-      items.push({ type: 'divider' });
-      items.push({
-        key: 'archive',
-        label: renderWithTooltip(
-          'Archivia',
-          Boolean(transitionInProgress) || Boolean(archiveDisabled),
-          transitionInProgress
-            ? 'Attendi il completamento della transizione in corso.'
-            : archiveDisabled
-              ? 'Archiviazione non disponibile in questo momento.'
-              : undefined,
-        ),
-        disabled: Boolean(transitionInProgress) || Boolean(archiveDisabled),
-        onClick: () => onArchive(),
-      });
-    }
-
-    if (onArchiveSuccessful) {
-      items.push({ type: 'divider' });
-      items.push({
-        key: 'archive-success',
-        label: renderWithTooltip(
-          'Archivia – Successfully',
-          Boolean(transitionInProgress) || Boolean(archiveSuccessfulDisabled),
-          transitionInProgress
-            ? 'Attendi il completamento della transizione in corso.'
-            : archiveSuccessfulDisabled
-              ? 'Archiviazione non disponibile in questo momento.'
-              : undefined,
-        ),
-        disabled: Boolean(transitionInProgress) || Boolean(archiveSuccessfulDisabled),
-        onClick: () => onArchiveSuccessful(),
-      });
-    }
-
-    return items;
-  }, [
-    nextStageId,
-    previousStageId,
-    moveToOptions,
-    onPromote,
-    onArchive,
-    onArchiveSuccessful,
-    transitionInProgress,
-    promoteDisabled,
-    archiveDisabled,
-    archiveSuccessfulDisabled,
-    canTransition,
-    basePermissionTooltip,
-    renderWithTooltip,
-    openMoveModal,
-  ]);
-
-  const forwardLabel = nextStageId ? getStageLabel(nextStageId, stageLookup) : '';
-  const backwardLabel = previousStageId ? getStageLabel(previousStageId, stageLookup) : '';
-
   return (
-    <Space direction="vertical" size={8} style={{ width: '100%' }}>
-      <Dropdown menu={{ items: menuItems }} trigger={['click']} disabled={dropdownDisabled}>
-        <Button icon={<MoreOutlined />} block>
-          Azioni
-        </Button>
-      </Dropdown>
+    <Space direction="vertical" size={12} style={{ width: '100%' }}>
+      <Space wrap size={8}>
+        {forwardTransitions.length ? (
+          forwardTransitions.length === 1 ? (
+            <Tooltip
+              title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
+            >
+              <Button
+                type="primary"
+                onClick={() => primaryForward && handleTransition(primaryForward)}
+                disabled={disableTransitions}
+              >
+                Sposta avanti
+              </Button>
+            </Tooltip>
+          ) : (
+            <Dropdown
+              menu={{
+                items: forwardMenu,
+                onClick: ({ key }) => handleTransition(key as string),
+              }}
+              trigger={['click']}
+              disabled={disableTransitions}
+            >
+              <Button type="primary">Sposta avanti</Button>
+            </Dropdown>
+          )
+        ) : (
+          <Tooltip title="Nessuna transizione disponibile per questo stage.">
+            <Button disabled>Sposta avanti</Button>
+          </Tooltip>
+        )}
+
+        {backwardTransitions.length ? (
+          backwardTransitions.length === 1 ? (
+            <Tooltip
+              title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
+            >
+              <Button
+                onClick={() => primaryBackward && handleTransition(primaryBackward)}
+                disabled={disableTransitions}
+              >
+                Sposta indietro
+              </Button>
+            </Tooltip>
+          ) : (
+            <Dropdown
+              menu={{
+                items: backwardMenu,
+                onClick: ({ key }) => handleTransition(key as string),
+              }}
+              trigger={['click']}
+              disabled={disableTransitions}
+            >
+              <Button>Sposta indietro</Button>
+            </Dropdown>
+          )
+        ) : null}
+
+        {onArchive ? (
+          <Button danger onClick={onArchive} disabled={Boolean(archiveDisabled)}>
+            Archivia
+          </Button>
+        ) : null}
+
+        {onArchiveSuccessful ? (
+          <Button onClick={onArchiveSuccessful} disabled={Boolean(archiveSuccessfulDisabled)}>
+            Archivia – Successfully
+          </Button>
+        ) : null}
+
+        {onPromote ? (
+          <Button onClick={onPromote} disabled={Boolean(promoteDisabled)}>
+            Promuovi a PULL
+          </Button>
+        ) : null}
+      </Space>
+
+      {forwardDescription ? (
+        <Typography.Text type="secondary">{`Prossime fasi: ${forwardDescription}`}</Typography.Text>
+      ) : null}
+      {backwardDescription ? (
+        <Typography.Text type="secondary">Eccezioni: {backwardDescription}</Typography.Text>
+      ) : null}
+
       {feedback?.type === 'error' ? (
         <Typography.Text type="danger">{feedback.message}</Typography.Text>
       ) : null}
-      <ConfirmModal
-        open={Boolean(pendingAction) && pendingAction?.type !== 'MOVE_TO'}
-        title="Conferma transizione"
-        description={
-          pendingAction?.type === 'FORWARD'
-            ? `Confermi di spostare "${entityName}" in "${forwardLabel}"?`
-            : `Confermi di spostare "${entityName}" in "${backwardLabel}"?`
-        }
-        okText="Conferma"
-        onConfirm={handleConfirm}
-        onCancel={closeModal}
-        confirmLoading={transitionInProgress}
-      />
-      <ConfirmModal
-        open={pendingAction?.type === 'MOVE_TO'}
-        title="Sposta a uno stage specifico"
-        okText="Sposta"
-        onConfirm={handleConfirm}
-        onCancel={closeModal}
-        confirmLoading={transitionInProgress}
-      >
-        <Space direction="vertical" size={8} style={{ width: '100%' }}>
-          <Typography.Text>Scegli lo stage di destinazione per "{entityName}".</Typography.Text>
-          <Select
-            value={moveTarget ?? undefined}
-            onChange={(value) => {
-              setMoveTarget(value);
-              setPendingAction({ type: 'MOVE_TO', targetStageId: value });
-            }}
-            options={moveToOptions.map((stageId) => ({
-              value: stageId,
-              label: getStageLabel(stageId, stageLookup),
-            }))}
-            style={{ width: '100%' }}
-          />
-        </Space>
-      </ConfirmModal>
       {feedback?.type === 'success' ? (
-        <Tag color="green">{feedback.message}</Tag>
+        <Typography.Text type="success">{feedback.message}</Typography.Text>
       ) : null}
     </Space>
   );

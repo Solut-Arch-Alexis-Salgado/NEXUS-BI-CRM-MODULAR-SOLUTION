@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { message } from 'antd';
+import { isAxiosError } from 'axios';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey, UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { Api } from '../lib';
@@ -146,6 +148,19 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
       } satisfies PullTransitionContext;
     },
     onError: (_error, _variables, context) => {
+      if (isAxiosError(_error)) {
+        const status = _error.response?.status;
+        const detail = (_error.response?.data as { detail?: string } | undefined)?.detail;
+        if (status === 409) {
+          message.error(
+            'Transizione bloccata: il contatto risulta in un\'altra pipeline o stage. Apri contatto per allineare.',
+          );
+        } else if (status === 404) {
+          // silent fallback for legacy endpoints
+        } else if (detail) {
+          message.error(detail);
+        }
+      }
       if (!context) {
         return;
       }

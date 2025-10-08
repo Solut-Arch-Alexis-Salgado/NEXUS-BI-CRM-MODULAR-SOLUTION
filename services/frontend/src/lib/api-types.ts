@@ -7,7 +7,7 @@ import type {
   PullPipelineStatus,
   Territory,
   TerritoryFilter,
-  JournalEventKind,
+  JournalEventType,
 } from '../types';
 
 export type CohortScope = 'weekly' | 'monthly';
@@ -171,12 +171,12 @@ export interface PromotionResponse {
 }
 
 export type ArchiveReason =
-  | 'NO_RESPONSE'
-  | 'BUDGET'
-  | 'NOT_INTERESTED'
+  | 'NESSUNA_RISPOSTA'
+  | 'BUDGET_INSUFFICIENTE'
+  | 'NON_INTERESSATO'
   | 'TEST'
-  | 'OTHER'
-  | 'Successfully';
+  | 'ALTRO'
+  | 'SUCCESSO_CLIENTE_ATTIVO';
 
 export interface ArchiveRequest {
   reason: ArchiveReason;
@@ -223,14 +223,15 @@ export interface CreateMembershipResponse extends ContactMembershipResponse {
 }
 
 export interface PostJournalEventPayload {
-  contactId: string;
-  pipeline?: PipelineType;
-  kind: JournalEventKind;
-  performedAt: string;
-  actor: string;
-  fromStage?: string;
-  toStage?: string;
-  note?: string;
+  contact_id: string;
+  pipeline_type?: PipelineType;
+  type: JournalEventType;
+  performed_at?: string;
+  performed_by?: string;
+  from_stage?: string | null;
+  to_stage?: string | null;
+  note?: string | null;
+  payload?: Record<string, unknown>;
 }
 
 export interface GetJournalParams {

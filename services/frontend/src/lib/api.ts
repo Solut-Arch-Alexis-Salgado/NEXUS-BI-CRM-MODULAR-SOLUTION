@@ -75,7 +75,6 @@ const EMPTY_PUSH_SUMMARY: PipelineSummary = {
     QUALIFICATI: 0,
     PROPOSTA: 0,
     NEGOZIAZIONE: 0,
-    CONFERMA: 0,
     ATTIVO: 0,
     PERSO: 0,
   },
@@ -202,10 +201,10 @@ const serializeAnalyticsParams = (params?: AnalyticsFilterParams): QueryRecord =
 const serializeJournalParams = (params: GetJournalParams): QueryRecord => {
   const query: QueryRecord = {};
   if (params.contactId) {
-    query.contactId = params.contactId;
+    query.contact_id = params.contactId;
   }
   if (params.pipeline) {
-    query.pipeline = params.pipeline;
+    query.pipeline_type = params.pipeline;
   }
   if (typeof params.limit === 'number') {
     query.limit = params.limit;
@@ -409,7 +408,7 @@ export const Api = {
     ),
   transitionPipelineStage: (payload: PipelineTransitionRequest) =>
     call<PipelineTransitionResponse>(
-      () => ({ ok: true }),
+      () => mockApi.transitionPipelineStage(payload),
       () =>
         httpClient
           .post<PipelineTransitionResponse>(

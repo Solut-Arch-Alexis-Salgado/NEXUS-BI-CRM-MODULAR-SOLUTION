@@ -22,12 +22,21 @@ from prisma.models import (
 
 from ..models.pipeline_domain import ArchiveReason
 from .permissions import ActorContext
-from .pipeline_rules import get_stage_config
+from .pipeline_rules import get_stage_config, resolve_stage_alias
+from .journal import record_event
 
 
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
     PipelineType.PUSH: "NUOVI",
     PipelineType.PULL: "NUOVO_ORDINE",
+}
+
+_LEGACY_ARCHIVE_REASON_ALIASES: dict[str, ArchiveReason] = {
+    "NO_RESPONSE": ArchiveReason.NESSUNA_RISPOSTA,
+    "BUDGET": ArchiveReason.BUDGET_INSUFFICIENTE,
+    "NOT_INTERESTED": ArchiveReason.NON_INTERESSATO,
+    "OTHER": ArchiveReason.ALTRO,
+    "SUCCESSFULLY": ArchiveReason.SUCCESSO_CLIENTE_ATTIVO,
 }
 
 
@@ -76,16 +85,13 @@ class PipelineService:
             return {"exists": False}
 
         if len(states) > 1:
-            raise PipelineServiceError(
-                409,
-                "Sono presenti più membership attive per il contatto. Risolvere il conflitto prima di procedere.",
-            )
+            raise PipelineServiceError(409, "Membership conflict")
 
         state = states[0]
         return {
             "exists": True,
             "pipeline": state.pipelineType.value,
-            "stage": state.stageKey,
+            "stage": _normalize_stage(state.stageKey),
             "updatedAt": state.updatedAt,
         }
 
@@ -138,7 +144,7 @@ class PipelineService:
             where={"contactId": contact_id}
         )
         if existing_states:
-            raise PipelineServiceError(409, {"code": "ALREADY_IN_PIPELINE"})
+            raise PipelineServiceError(409, "Membership conflict")
 
         contact = await prisma.contact.find_unique(where={"id": contact_id})
         if contact is None:
@@ -159,7 +165,7 @@ class PipelineService:
                 }
             )
         except UniqueViolationError as exc:
-            raise PipelineServiceError(409, {"code": "ALREADY_IN_PIPELINE"}) from exc
+            raise PipelineServiceError(409, "Membership conflict") from exc
 
         history = await prisma.pipelinehistory.create(
             data={
@@ -335,6 +341,21 @@ class PipelineService:
                 }
             )
 
+            record_event(
+                event_type="stage_transition",
+                contact_id=contact_id,
+                from_pipeline=from_pipeline.value,
+                from_stage=current_push_stage,
+                to_pipeline=to_pipeline.value,
+                to_stage=normalized_to,
+                performed_by=actor.id,
+                payload=_compact_payload(
+                    note=note,
+                    source="promotion",
+                    idempotency_key=key,
+                ),
+            )
+
             payload = {
                 "pipeline_state": _serialize_state(new_state),
                 "history_entry": _serialize_history(history),
@@ -382,6 +403,7 @@ class PipelineService:
 
         normalized_stage = _normalize_stage(to_stage)
         stage_config = get_stage_config(pipeline_type.value)
+        # derived from docs/rules/pipeline_rules_map.ts
         if not normalized_stage or normalized_stage not in stage_config:
             raise PipelineServiceError(422, "Stage di destinazione non valido.")
 
@@ -392,18 +414,44 @@ class PipelineService:
             if state is None:
                 raise PipelineServiceError(404, "Stato della pipeline non trovato.")
 
+            conflicting_state = await prisma.pipelinestate.find_first(
+                where={
+                    "contactId": contact_id,
+                    "pipelineType": {"not": pipeline_type},
+                }
+            )
+            if conflicting_state is not None:
+                raise PipelineServiceError(409, "Membership conflict")
+
             current_stage_key = _normalize_stage(state.stageKey)
             if normalized_stage == current_stage_key:
                 raise PipelineServiceError(422, "Il contatto è già nello stage selezionato.")
 
-            allowed_transitions = stage_config.get(current_stage_key)
-            if (
-                allowed_transitions is not None
-                and normalized_stage not in allowed_transitions.allowed_transitions
-            ):
+            stage_entry = stage_config.get(current_stage_key)
+            if stage_entry is None:
+                raise PipelineServiceError(
+                    422,
+                    "Lo stage corrente non supporta transizioni automatiche.",
+                )
+
+            if normalized_stage not in stage_entry.allowed_transitions:
                 raise PipelineServiceError(
                     422, "La transizione richiesta non è consentita per lo stage corrente."
                 )
+
+            event_type = "stage_transition"
+            if (
+                pipeline_type == PipelineType.PUSH
+                and current_stage_key == "PERSO"
+                and normalized_stage == "QUALIFICATI"
+            ):
+                event_type = "lead_recycle"
+            elif (
+                pipeline_type == PipelineType.PULL
+                and current_stage_key == "NON_EVASO"
+                and normalized_stage == "IN_LAVORAZIONE"
+            ):
+                event_type = "order_reopen"
 
             update_result = await prisma.pipelinestate.update_many(
                 where={"id": state.id, "updatedAt": state.updatedAt},
@@ -440,6 +488,17 @@ class PipelineService:
                         "note": note,
                     },
                 }
+            )
+
+            record_event(
+                event_type=event_type,
+                contact_id=contact_id,
+                from_pipeline=pipeline_type.value,
+                from_stage=current_stage_key,
+                to_pipeline=pipeline_type.value,
+                to_stage=normalized_stage,
+                performed_by=actor.id,
+                payload=_compact_payload(note=note),
             )
 
             payload = {
@@ -608,6 +667,24 @@ class PipelineService:
                 "mode": "REJECTION",
             }
 
+            current_stage = _normalize_stage(state.stageKey) if state else None
+            record_event(
+                event_type="archive_rejected",
+                contact_id=contact_id,
+                from_pipeline=state.pipelineType.value if state else None,
+                from_stage=current_stage,
+                to_pipeline=state.pipelineType.value if state else None,
+                to_stage="ARCHIVE_REJECTED",
+                performed_by=actor.id,
+                payload=_compact_payload(
+                    reason=request_reason.value,
+                    note=note,
+                    request_id=archive_request.id,
+                    pipeline_type=state.pipelineType.value if state else None,
+                    stage=current_stage,
+                ),
+            )
+
         return ArchiveResult(payload=payload)
 
     async def _archive_immediately(
@@ -619,6 +696,8 @@ class PipelineService:
         actor: ActorContext,
         reason: ArchiveReason,
         note: Optional[str],
+        request_id: Optional[str] = None,
+        mode: str = "IMMEDIATE",
     ) -> dict[str, Any]:
         normalized_stage = _normalize_stage(state.stageKey)
         update_result = await prisma.pipelinestate.update_many(
@@ -658,11 +737,29 @@ class PipelineService:
                     "contactId": contact.id,
                     "reason": reason.value,
                     "note": note,
-                    "mode": "IMMEDIATE",
+                    "mode": mode,
                     "pipeline": state.pipelineType.value,
                     "fromStage": normalized_stage,
                 },
             }
+        )
+
+        record_event(
+            event_type="archive_approved",
+            contact_id=contact.id,
+            from_pipeline=state.pipelineType.value,
+            from_stage=normalized_stage,
+            to_pipeline=state.pipelineType.value,
+            to_stage="ARCHIVED",
+            performed_by=actor.id,
+            payload=_compact_payload(
+                reason=reason.value,
+                note=note,
+                mode=mode,
+                request_id=request_id,
+                pipeline_type=state.pipelineType.value,
+                stage=normalized_stage,
+            ),
         )
 
         return {
@@ -721,6 +818,23 @@ class PipelineService:
             }
         )
 
+        record_event(
+            event_type="archive_requested",
+            contact_id=contact.id,
+            from_pipeline=state.pipelineType.value,
+            from_stage=normalized_stage,
+            to_pipeline=state.pipelineType.value,
+            to_stage="ARCHIVE_REQUESTED",
+            performed_by=actor.id,
+            payload=_compact_payload(
+                reason=reason.value,
+                note=note,
+                request_id=archive_request.id,
+                pipeline_type=state.pipelineType.value,
+                stage=normalized_stage,
+            ),
+        )
+
         return {
             "pipeline_state": _serialize_state(state),
             "history_entry": _serialize_history(history),
@@ -763,6 +877,8 @@ class PipelineService:
             actor=actor,
             reason=reason,
             note=note,
+            request_id=archive_request.id,
+            mode="APPROVAL",
         )
 
         payload["archive_request"] = _serialize_archive_request(
@@ -802,14 +918,27 @@ class PipelineService:
 
 
 def _normalize_stage(stage: Optional[str]) -> str:
-    return " ".join(stage.strip().upper().split()) if stage else ""
+    if not stage:
+        return ""
+    normalized = " ".join(stage.strip().upper().split())
+    return resolve_stage_alias(normalized)
+
+
+def _compact_payload(**kwargs: object) -> dict[str, object]:
+    return {key: value for key, value in kwargs.items() if value is not None}
 
 
 def _coerce_archive_reason(value: str) -> ArchiveReason:
     try:
         return ArchiveReason(value)
     except ValueError:
-        return ArchiveReason.OTHER
+        normalized = value.strip().upper()
+        if normalized in _LEGACY_ARCHIVE_REASON_ALIASES:
+            return _LEGACY_ARCHIVE_REASON_ALIASES[normalized]
+        try:
+            return ArchiveReason(normalized)
+        except ValueError:
+            return ArchiveReason.ALTRO
 
 
 def _serialize_state(state: PipelineState) -> dict[str, Any]:
