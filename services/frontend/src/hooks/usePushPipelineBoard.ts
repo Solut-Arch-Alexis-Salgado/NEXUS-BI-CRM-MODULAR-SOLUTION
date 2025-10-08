@@ -148,7 +148,11 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
         const status = _error.response?.status;
         const detail = (_error.response?.data as { detail?: string } | undefined)?.detail;
         if (status === 409) {
-          message.error('Transizione non consentita: membership o stage non valido.');
+          message.error(
+            'Transizione bloccata: il contatto risulta in un\'altra pipeline o stage. Apri contatto per allineare.',
+          );
+        } else if (status === 404) {
+          // silently ignore legacy 404 according to docs.
         } else if (detail) {
           message.error(detail);
         }

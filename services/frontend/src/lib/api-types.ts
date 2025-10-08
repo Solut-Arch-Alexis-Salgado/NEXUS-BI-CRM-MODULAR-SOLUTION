@@ -171,12 +171,12 @@ export interface PromotionResponse {
 }
 
 export type ArchiveReason =
-  | 'NO_RESPONSE'
-  | 'BUDGET'
-  | 'NOT_INTERESTED'
+  | 'NESSUNA_RISPOSTA'
+  | 'BUDGET_INSUFFICIENTE'
+  | 'NON_INTERESSATO'
   | 'TEST'
-  | 'OTHER'
-  | 'Successfully';
+  | 'ALTRO'
+  | 'SUCCESSO_CLIENTE_ATTIVO';
 
 export interface ArchiveRequest {
   reason: ArchiveReason;

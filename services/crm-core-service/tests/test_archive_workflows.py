@@ -253,7 +253,7 @@ def test_request_archive_persists_reason_and_note() -> None:
     )
     actor = _build_actor()
     note = "In attesa di conferma"
-    reason = ArchiveReason.NOT_INTERESTED
+    reason = ArchiveReason.NON_INTERESSATO
 
     prisma.archiverequest = SimpleNamespace(
         create=AsyncMock(

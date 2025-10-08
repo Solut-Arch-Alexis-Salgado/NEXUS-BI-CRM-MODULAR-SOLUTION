@@ -31,6 +31,14 @@ _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
     PipelineType.PULL: "NUOVO_ORDINE",
 }
 
+_LEGACY_ARCHIVE_REASON_ALIASES: dict[str, ArchiveReason] = {
+    "NO_RESPONSE": ArchiveReason.NESSUNA_RISPOSTA,
+    "BUDGET": ArchiveReason.BUDGET_INSUFFICIENTE,
+    "NOT_INTERESTED": ArchiveReason.NON_INTERESSATO,
+    "OTHER": ArchiveReason.ALTRO,
+    "SUCCESSFULLY": ArchiveReason.SUCCESSO_CLIENTE_ATTIVO,
+}
+
 
 @dataclass(slots=True)
 class PromotionResult:
@@ -924,7 +932,13 @@ def _coerce_archive_reason(value: str) -> ArchiveReason:
     try:
         return ArchiveReason(value)
     except ValueError:
-        return ArchiveReason.OTHER
+        normalized = value.strip().upper()
+        if normalized in _LEGACY_ARCHIVE_REASON_ALIASES:
+            return _LEGACY_ARCHIVE_REASON_ALIASES[normalized]
+        try:
+            return ArchiveReason(normalized)
+        except ValueError:
+            return ArchiveReason.ALTRO
 
 
 def _serialize_state(state: PipelineState) -> dict[str, Any]:

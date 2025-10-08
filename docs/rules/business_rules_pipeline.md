@@ -32,6 +32,8 @@ Fasi: `NUOVO_ORDINE → IN_LAVORAZIONE → { EVASO | NON_EVASO }`
 - Azioni “Sposta a…” propongono solo destinazioni **ammesse** dalla regola di adiacenza.
 - Motivazione **obbligatoria** per “Perso”.
 - Ottimismo + invalidazioni: source & target column, summaries, contacts.
+- Le card pipeline mostrano tre azioni rapide: **Sposta avanti**, **Sposta indietro** (solo eccezioni) e **Archivia**.
+- Motivazioni archiviazione disponibili sempre grazie al fallback statico: `NESSUNA_RISPOSTA`, `BUDGET_INSUFFICIENTE`, `NON_INTERESSATO`, `TEST`, `ALTRO`, `SUCCESSO_CLIENTE_ATTIVO`.
 
 ## 5) Tracciamento
 - Timeline transizioni: timestamp, from/to, pipeline, user, motivo (se archiviazione).

@@ -12,6 +12,7 @@ import { usePushPipelineBoard } from '../hooks/usePushPipelineBoard';
 import { usePullPipelineBoard } from '../hooks/usePullPipelineBoard';
 import type { Lead, PipelineType, PullPipelineItem } from '../types';
 import { Api } from '../lib';
+import { getArchiveReasonOptions, POSITIVE_ARCHIVE_REASON } from '../domain/pipeline/archive';
 import type {
   ArchiveReason,
   ArchiveRequest,
@@ -362,22 +363,36 @@ const DealsBoardPage = () => {
 
   const archiveTarget = archiveFlow?.target ?? null;
   const archiveMode = archiveFlow?.mode ?? 'standard';
-  const isNuoviLeadArchive =
-    archiveTarget?.type === 'PUSH' && archiveTarget.lead.status === 'NUOVI';
+  const archivePipeline = archiveTarget ? (archiveTarget.type === 'PULL' ? 'PULL' : 'PUSH') : null;
+  const archiveStage = archiveTarget
+    ? archiveTarget.type === 'PULL'
+      ? archiveTarget.item.status
+      : archiveTarget.lead.status
+    : null;
   const archiveReasonOptions =
     archiveMode === 'success'
-      ? ([{ value: 'Successfully', label: 'Successfully' }] as Array<{
-          value: ArchiveReason;
-          label: string;
-        }>)
-      : undefined;
+      ? [{
+          value: POSITIVE_ARCHIVE_REASON,
+          label: getArchiveReasonOptions({
+            pipelineType: archivePipeline ?? undefined,
+            stageId: archiveStage ?? undefined,
+            includePositive: true,
+          })[0]?.label ?? 'Archivia – Successfully',
+        }]
+      : getArchiveReasonOptions({
+          pipelineType: archivePipeline ?? undefined,
+          stageId: archiveStage ?? undefined,
+        });
   const archiveDefaultReason: ArchiveReason | undefined =
     archiveMode === 'success'
-      ? 'Successfully'
-      : isNuoviLeadArchive
-        ? 'NOT_INTERESTED'
-        : undefined;
-  const archiveNoteRequired = archiveMode === 'success' ? false : isNuoviLeadArchive;
+      ? POSITIVE_ARCHIVE_REASON
+      : archiveStage === 'NUOVI'
+        ? 'NON_INTERESSATO'
+        : archiveStage === 'PERSO'
+          ? 'ALTRO'
+          : undefined;
+  const archiveNoteRequired =
+    archiveMode === 'success' ? false : archiveStage === 'PERSO' || archiveStage === 'NUOVI';
   const archiveReasonDisabled = archiveMode === 'success';
 
   const archivingEntityId = useMemo(() => {
@@ -641,7 +656,7 @@ const DealsBoardPage = () => {
           if (archiveTarget) {
             archiveMutation.mutate({
               target: archiveTarget,
-              reason: archiveMode === 'success' ? 'Successfully' : reason,
+              reason: archiveMode === 'success' ? POSITIVE_ARCHIVE_REASON : reason,
               note: note ?? undefined,
               mode: archiveMode,
             });

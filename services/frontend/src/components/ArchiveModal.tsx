@@ -1,17 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
 import type { ArchiveReason } from '../lib';
+import { getArchiveReasonOptions } from '../domain/pipeline/archive';
 import type { Lead, PullPipelineItem } from '../types';
 
 export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item: PullPipelineItem };
-
-const BASE_ARCHIVE_REASON_OPTIONS: Array<{ value: ArchiveReason; label: string }> = [
-  { value: 'NOT_INTERESTED', label: 'Non qualificato' },
-  { value: 'NO_RESPONSE', label: 'Nessuna risposta' },
-  { value: 'BUDGET', label: 'Budget insufficiente' },
-  { value: 'TEST', label: 'Test' },
-  { value: 'OTHER', label: 'Altro' },
-];
 
 interface ArchiveModalProps {
   open: boolean;
@@ -37,7 +30,33 @@ export const ArchiveModal = ({
   noteRequired,
 }: ArchiveModalProps) => {
   const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
-  const options = useMemo(() => reasonOptions ?? BASE_ARCHIVE_REASON_OPTIONS, [reasonOptions]);
+  const fallbackOptions = useMemo(() => {
+    if (!target) {
+      return getArchiveReasonOptions();
+    }
+    const pipelineType = target.type === 'PULL' ? 'PULL' : 'PUSH';
+    const stageId = target.type === 'PULL' ? target.item.status : target.lead.status;
+    return getArchiveReasonOptions({ pipelineType, stageId });
+  }, [target]);
+
+  const options = useMemo(() => {
+    if (!reasonOptions || reasonOptions.length === 0) {
+      return fallbackOptions;
+    }
+    if (reasonDisabled) {
+      return reasonOptions;
+    }
+    const merged = new Map<ArchiveReason, string>();
+    reasonOptions.forEach((option) => {
+      merged.set(option.value, option.label);
+    });
+    fallbackOptions.forEach((option) => {
+      if (!merged.has(option.value)) {
+        merged.set(option.value, option.label);
+      }
+    });
+    return Array.from(merged.entries()).map(([value, label]) => ({ value, label }));
+  }, [fallbackOptions, reasonDisabled, reasonOptions]);
 
   useEffect(() => {
     if (!open) {

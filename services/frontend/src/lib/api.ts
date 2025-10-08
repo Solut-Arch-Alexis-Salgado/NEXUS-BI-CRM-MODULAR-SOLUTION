@@ -408,7 +408,7 @@ export const Api = {
     ),
   transitionPipelineStage: (payload: PipelineTransitionRequest) =>
     call<PipelineTransitionResponse>(
-      () => ({ ok: true }),
+      () => mockApi.transitionPipelineStage(payload),
       () =>
         httpClient
           .post<PipelineTransitionResponse>(
