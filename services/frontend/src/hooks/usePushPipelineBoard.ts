@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { message } from 'antd';
+import { isAxiosError } from 'axios';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey, UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { Api } from '../lib';
@@ -142,6 +144,15 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
       } satisfies PushTransitionContext;
     },
     onError: (_error, _variables, context) => {
+      if (isAxiosError(_error)) {
+        const status = _error.response?.status;
+        const detail = (_error.response?.data as { detail?: string } | undefined)?.detail;
+        if (status === 409) {
+          message.error('Transizione non consentita: membership o stage non valido.');
+        } else if (detail) {
+          message.error(detail);
+        }
+      }
       if (!context) {
         return;
       }

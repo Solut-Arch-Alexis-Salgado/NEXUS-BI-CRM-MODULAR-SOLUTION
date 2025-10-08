@@ -175,9 +175,7 @@ export const LeadQuickModal = ({ open, target, onClose }: LeadQuickModalProps) =
     if (!journalQuery.data?.length) {
       return [];
     }
-    return [...journalQuery.data].sort(
-      (a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime(),
-    );
+    return [...journalQuery.data].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   }, [journalQuery.data]);
 
   const tabs: TabsProps['items'] = [

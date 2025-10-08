@@ -123,7 +123,7 @@ const DealsBoardPage = () => {
         return 'Non puoi eseguire questa transizione.';
       }
       if (status === 409) {
-        return 'Lo stage è già aggiornato.';
+        return 'Transizione non consentita: membership o stage non valido.';
       }
       if (status === 422) {
         return 'Transizione non valida per questo stage.';
@@ -417,13 +417,13 @@ const DealsBoardPage = () => {
     }
     const actor = user?.email ?? user?.id ?? 'unknown';
     Api.postJournalEvent({
-      contactId: lead.contactId,
-      pipeline: 'PUSH',
-      kind: 'STAGE_CHANGE',
-      performedAt: new Date().toISOString(),
-      actor,
-      fromStage: lead.status,
-      toStage,
+      contact_id: lead.contactId,
+      pipeline_type: 'PUSH',
+      type: 'stage_transition',
+      performed_at: new Date().toISOString(),
+      performed_by: actor,
+      from_stage: lead.status,
+      to_stage: toStage,
       note: trimmed,
     })
       .then(() => {
