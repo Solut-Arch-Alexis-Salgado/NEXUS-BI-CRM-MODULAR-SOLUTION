@@ -82,6 +82,32 @@ def clear_events() -> None:
     with _JOURNAL_LOCK:
         _JOURNAL_EVENTS.clear()
 
+
+def to_event_code(value):
+    """
+    Converte un Enum o una chiave legacy nel codice evento canonico (minuscolo).
+    Gestisce:
+    - Enum: usa .value
+    - Stringhe MAIUSCOLE legacy: mappa alla forma canonica
+    - Stringhe già canoniche: restituisce tali e quali
+    """
+
+    code = getattr(value, "value", value)
+    mapping = {
+        "CONTACT_ADDED_TO_PIPELINE": "contact_added_to_pipeline",
+        "CONTACT_REOPENED": "order_reopen",
+        "PIPELINE_STAGE_CHANGED": "stage_transition",
+        "CONTACT_ARCHIVED": "archive_approved",
+        "CONTACT_UNARCHIVED": "archive_rejected",
+        "PROMOTION": "promotion",
+        "TRANSITION": "transition",
+        "ARCHIVE_REQUESTED": "archive_requested",
+        "ARCHIVE_APPROVED": "archive_approved",
+        "ARCHIVE_REJECTED": "archive_rejected",
+    }
+    return mapping.get(code, code)
+
+
 # ---- Back-compat for legacy tests/imports ----
 class AuditEventType:
     # Attributi legacy richiesti dai test (esposti come costanti in MAIUSCOLO)

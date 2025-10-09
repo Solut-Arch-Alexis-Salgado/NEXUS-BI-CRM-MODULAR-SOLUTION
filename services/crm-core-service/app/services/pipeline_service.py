@@ -23,7 +23,7 @@ from prisma.models import (
 from ..models.pipeline_domain import ArchiveReason
 from .permissions import ActorContext
 from .pipeline_rules import get_stage_config, resolve_stage_alias
-from .journal import record_event
+from .journal import record_event, to_event_code
 
 
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
@@ -202,7 +202,7 @@ class PipelineService:
         audit = await prisma.auditlog.create(
             data={
                 "actorId": actor.id,
-                "eventType": AuditEventType.CONTACT_ADDED_TO_PIPELINE.value,
+                "eventType": to_event_code(AuditEventType.CONTACT_ADDED_TO_PIPELINE),
                 "payload": audit_payload,
             }
         )
@@ -336,7 +336,7 @@ class PipelineService:
             audit = await prisma.auditlog.create(
                 data={
                     "actorId": actor.id,
-                    "eventType": AuditEventType.PROMOTION,
+                    "eventType": to_event_code(AuditEventType.PROMOTION),
                     "payload": audit_payload,
                 }
             )
@@ -372,7 +372,7 @@ class PipelineService:
                     await prisma.idempotencykey.create(
                         data={
                             "key": key,
-                            "eventType": AuditEventType.PROMOTION,
+                            "eventType": to_event_code(AuditEventType.PROMOTION),
                             "resourceId": contact_id,
                             "response": encoded_payload,
                         }
@@ -479,7 +479,7 @@ class PipelineService:
             audit = await prisma.auditlog.create(
                 data={
                     "actorId": actor.id,
-                    "eventType": AuditEventType.TRANSITION,
+                    "eventType": to_event_code(AuditEventType.TRANSITION),
                     "payload": {
                         "contactId": contact_id,
                         "pipeline": pipeline_type.value,
@@ -636,7 +636,7 @@ class PipelineService:
             audit = await prisma.auditlog.create(
                 data={
                     "actorId": actor.id,
-                    "eventType": AuditEventType.ARCHIVE_REJECTED,
+                    "eventType": to_event_code(AuditEventType.ARCHIVE_REJECTED),
                     "payload": {
                         "contactId": contact_id,
                         "requestId": archive_request.id,
@@ -732,7 +732,7 @@ class PipelineService:
         audit = await prisma.auditlog.create(
             data={
                 "actorId": actor.id,
-                "eventType": AuditEventType.ARCHIVE_APPROVED,
+                "eventType": to_event_code(AuditEventType.ARCHIVE_APPROVED),
                 "payload": {
                     "contactId": contact.id,
                     "reason": reason.value,
@@ -806,7 +806,7 @@ class PipelineService:
         audit = await prisma.auditlog.create(
             data={
                 "actorId": actor.id,
-                "eventType": AuditEventType.ARCHIVE_REQUESTED,
+                "eventType": to_event_code(AuditEventType.ARCHIVE_REQUESTED),
                 "payload": {
                     "contactId": contact.id,
                     "requestId": archive_request.id,
@@ -970,7 +970,7 @@ def _serialize_audit(audit: AuditLog) -> dict[str, Any]:
     return {
         "id": audit.id,
         "actor_id": audit.actorId,
-        "event_type": audit.eventType.value,
+        "event_type": getattr(audit.eventType, "value", audit.eventType),
         "payload": audit.payload,
         "created_at": audit.createdAt,
     }
