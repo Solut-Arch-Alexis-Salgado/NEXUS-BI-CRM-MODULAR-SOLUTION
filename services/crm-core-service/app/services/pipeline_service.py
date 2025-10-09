@@ -202,7 +202,7 @@ class PipelineService:
         audit = await prisma.auditlog.create(
             data={
                 "actorId": actor.id,
-                "eventType": AuditEventType.CONTACT_ADDED_TO_PIPELINE,
+                "eventType": AuditEventType.CONTACT_ADDED_TO_PIPELINE.value,
                 "payload": audit_payload,
             }
         )
