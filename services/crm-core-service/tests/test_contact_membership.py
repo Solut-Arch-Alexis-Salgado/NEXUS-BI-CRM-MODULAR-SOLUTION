@@ -23,8 +23,9 @@ from app.models.pipeline_domain import (
     CreateMembershipRequest,
 )
 
+from app.services.journal import AuditEventType
+
 PipelineType = archive_stubs.PipelineType
-AuditEventType = archive_stubs.AuditEventType
 
 
 class _AsyncTx:
