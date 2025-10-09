@@ -82,6 +82,13 @@ def clear_events() -> None:
     with _JOURNAL_LOCK:
         _JOURNAL_EVENTS.clear()
 
-# ---- Back-compat alias for legacy tests/imports ----
-AuditEventType = JournalEventType
+# ---- Back-compat for legacy tests/imports ----
+class AuditEventType:
+    # Attributi legacy richiesti dai test (esposti come costanti in MAIUSCOLO)
+    CONTACT_ADDED_TO_PIPELINE = "contact_added_to_pipeline"
+    CONTACT_REOPENED = "order_reopen"
+    PIPELINE_STAGE_CHANGED = "stage_transition"
+    CONTACT_ARCHIVED = "archive_approved"
+    CONTACT_UNARCHIVED = "archive_rejected"
+
 
