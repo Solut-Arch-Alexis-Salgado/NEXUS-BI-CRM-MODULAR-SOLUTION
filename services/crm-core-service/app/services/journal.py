@@ -81,3 +81,7 @@ def clear_events() -> None:
 
     with _JOURNAL_LOCK:
         _JOURNAL_EVENTS.clear()
+
+# ---- Back-compat alias for legacy tests/imports ----
+AuditEventType = JournalEventType
+
