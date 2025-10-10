@@ -66,6 +66,17 @@ const httpClient: AxiosInstance = axios.create({
 
 const isNotFoundError = (error: unknown): boolean => axios.isAxiosError(error) && error.response?.status === 404;
 
+export const isRetryablePipelineError = (error: unknown): boolean => {
+  if (!axios.isAxiosError(error)) {
+    return false;
+  }
+  if (!error.response) {
+    return true;
+  }
+  const status = error.response.status;
+  return status === 409;
+};
+
 const EMPTY_PUSH_SUMMARY: PipelineSummary = {
   totalLeads: 0,
   weightedPipeline: 0,

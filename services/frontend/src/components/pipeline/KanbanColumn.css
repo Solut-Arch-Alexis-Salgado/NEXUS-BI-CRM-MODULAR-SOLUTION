@@ -1,11 +1,27 @@
 .pipeline-kanban-card {
-  height: 100%;
+  min-width: 320px;
 }
 
 .pipeline-kanban-card .ant-card-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.pipeline-kanban-card__item {
+  background: #fafafa;
+}
+
+.pipeline-kanban-card__item .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.pipeline-kanban-card__item-content {
+  width: 100%;
 }
 
 @media (max-width: 768px) {

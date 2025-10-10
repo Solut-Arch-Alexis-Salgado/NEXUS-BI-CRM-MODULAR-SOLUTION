@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Button, Dropdown, Space, Tooltip, Typography } from 'antd';
+import { Button, Dropdown, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import type { UnifiedPipelineStage } from '../../domain/pipeline/types';
 import './ActionMenu.css';
@@ -49,6 +49,8 @@ export const PipelineActionMenu = ({
     [stage.allowedTransitions, stageOrder],
   );
 
+  void _entityName;
+
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
 
   const { forwardTransitions, backwardTransitions } = useMemo(() => {
@@ -92,91 +94,108 @@ export const PipelineActionMenu = ({
     onTransition(targetStageId);
   };
 
+  const isPromoteStage = stage.id === 'ATTIVO';
+  const showPromote = onPromote && isPromoteStage;
+
   return (
-    <Space direction="vertical" size={12} style={{ width: '100%' }} className="pipeline-action-menu">
-      <Space wrap size={8} className="pipeline-action-menu__actions">
-        {forwardTransitions.length ? (
-          forwardTransitions.length === 1 ? (
-            <Tooltip
-              title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
-            >
-              <Button
-                type="primary"
-                onClick={() => primaryForward && handleTransition(primaryForward)}
+    <div className="pipeline-action-menu">
+      <div className="pipeline-action-menu__actions">
+        <div className="pipeline-action-menu__action">
+          {forwardTransitions.length ? (
+            forwardTransitions.length === 1 ? (
+              <Tooltip
+                title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
+              >
+                <Button
+                  type="primary"
+                  onClick={() => primaryForward && handleTransition(primaryForward)}
+                  disabled={disableTransitions}
+                >
+                  Sposta avanti
+                </Button>
+              </Tooltip>
+            ) : (
+              <Dropdown
+                menu={{
+                  items: forwardMenu,
+                  onClick: ({ key }) => handleTransition(key as string),
+                }}
+                trigger={['click']}
                 disabled={disableTransitions}
               >
-                Sposta avanti
-              </Button>
-            </Tooltip>
+                <Button type="primary">Sposta avanti</Button>
+              </Dropdown>
+            )
           ) : (
-            <Dropdown
-              menu={{
-                items: forwardMenu,
-                onClick: ({ key }) => handleTransition(key as string),
-              }}
-              trigger={['click']}
-              disabled={disableTransitions}
-            >
-              <Button type="primary">Sposta avanti</Button>
-            </Dropdown>
-          )
-        ) : (
-          <Tooltip title="Nessuna transizione disponibile per questo stage.">
-            <Button disabled>Sposta avanti</Button>
-          </Tooltip>
-        )}
+            <Tooltip title="Nessuna transizione disponibile per questo stage.">
+              <Button disabled>Sposta avanti</Button>
+            </Tooltip>
+          )}
+        </div>
 
         {backwardTransitions.length ? (
-          backwardTransitions.length === 1 ? (
-            <Tooltip
-              title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
-            >
-              <Button
-                onClick={() => primaryBackward && handleTransition(primaryBackward)}
+          <div className="pipeline-action-menu__action">
+            {backwardTransitions.length === 1 ? (
+              <Tooltip
+                title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
+              >
+                <Button
+                  onClick={() => primaryBackward && handleTransition(primaryBackward)}
+                  disabled={disableTransitions}
+                >
+                  Sposta indietro
+                </Button>
+              </Tooltip>
+            ) : (
+              <Dropdown
+                menu={{
+                  items: backwardMenu,
+                  onClick: ({ key }) => handleTransition(key as string),
+                }}
+                trigger={['click']}
                 disabled={disableTransitions}
               >
-                Sposta indietro
-              </Button>
-            </Tooltip>
-          ) : (
-            <Dropdown
-              menu={{
-                items: backwardMenu,
-                onClick: ({ key }) => handleTransition(key as string),
-              }}
-              trigger={['click']}
-              disabled={disableTransitions}
-            >
-              <Button>Sposta indietro</Button>
-            </Dropdown>
-          )
+                <Button>Sposta indietro</Button>
+              </Dropdown>
+            )}
+          </div>
         ) : null}
 
         {onArchive ? (
-          <Button danger onClick={onArchive} disabled={Boolean(archiveDisabled)}>
-            Archivia
-          </Button>
+          <div className="pipeline-action-menu__action">
+            <Button danger onClick={onArchive} disabled={Boolean(archiveDisabled)}>
+              Archivia
+            </Button>
+          </div>
         ) : null}
 
         {onArchiveSuccessful ? (
-          <Button onClick={onArchiveSuccessful} disabled={Boolean(archiveSuccessfulDisabled)}>
-            Archivia – Successfully
-          </Button>
+          <div className="pipeline-action-menu__action">
+            <Button onClick={onArchiveSuccessful} disabled={Boolean(archiveSuccessfulDisabled)}>
+              Archivia – Successfully
+            </Button>
+          </div>
         ) : null}
 
-        {onPromote ? (
-          <Button onClick={onPromote} disabled={Boolean(promoteDisabled)}>
-            Promuovi a PULL
-          </Button>
+        {showPromote ? (
+          <div className="pipeline-action-menu__action">
+            <Button onClick={onPromote} disabled={!isPromoteStage || Boolean(promoteDisabled)}>
+              Promuovi a PULL
+            </Button>
+          </div>
         ) : null}
-      </Space>
+      </div>
 
       {feedback?.type === 'error' ? (
-        <Typography.Text type="danger">{feedback.message}</Typography.Text>
+        <Typography.Text type="danger" className="pipeline-action-menu__feedback">
+          {feedback.message}
+        </Typography.Text>
       ) : null}
       {feedback?.type === 'success' ? (
-        <Typography.Text type="success">{feedback.message}</Typography.Text>
+        <Typography.Text type="success" className="pipeline-action-menu__feedback">
+          {feedback.message}
+        </Typography.Text>
       ) : null}
-    </Space>
+    </div>
   );
 };

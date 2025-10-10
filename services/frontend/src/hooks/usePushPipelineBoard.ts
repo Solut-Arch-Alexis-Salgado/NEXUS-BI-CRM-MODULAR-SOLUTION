@@ -1,9 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { message } from 'antd';
-import { isAxiosError } from 'axios';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey, UseMutationResult, UseQueryResult } from '@tanstack/react-query';
-import { Api } from '../lib';
+import { Api, isRetryablePipelineError } from '../lib';
 import { PIPELINE_PUSH_STAGES, type Lead, type PipelineMetricSnapshot, type PipelineSummary } from '../types';
 import type { SalesStageDefinition } from '../types';
 import type { PipelineTransitionRequest, PipelineTransitionResponse } from '../lib';
@@ -17,9 +16,13 @@ const REVALIDATION_OPTIONS = {
 
 const buildColumnKey = (stage: string) => ['pipeline', 'column', stage] as const;
 
+const RETRY_DELAY_MS = 2_000;
+const MAX_RETRY_ATTEMPTS = 1;
+
 type PushTransitionVariables = PipelineTransitionRequest & {
   fromStage: Lead['status'];
   leadSnapshot: Lead;
+  retryAttempt?: number;
 };
 
 type PushTransitionContext = {
@@ -64,6 +67,17 @@ export interface UsePushPipelineBoardResult {
 
 export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
   const queryClient = useQueryClient();
+  const retryTimeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => {
+    const timeouts = retryTimeoutsRef.current;
+    return () => {
+      timeouts.forEach((timeoutId) => {
+        clearTimeout(timeoutId);
+      });
+      timeouts.clear();
+    };
+  }, []);
   const summaryQuery = useQuery<PipelineSummary>({
     queryKey: ['pipeline', 'summary', 'PUSH'],
     queryFn: async () => (await Api.getPipelineSummary('PUSH')) as PipelineSummary,
@@ -90,8 +104,17 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
     PushTransitionVariables,
     PushTransitionContext
   >({
-    mutationFn: ({ leadSnapshot: _lead, fromStage: _fromStage, ...payload }) =>
-      Api.transitionPipelineStage(payload),
+    mutationFn: ({
+      leadSnapshot: _lead,
+      fromStage: _fromStage,
+      retryAttempt: _retryAttempt,
+      ...payload
+    }) => {
+      void _lead;
+      void _fromStage;
+      void _retryAttempt;
+      return Api.transitionPipelineStage(payload);
+    },
     onMutate: async (variables) => {
       const sourceStage = variables.fromStage;
       const targetStage = variables.target;
@@ -143,31 +166,41 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
         previousAllLeads,
       } satisfies PushTransitionContext;
     },
-    onError: (_error, _variables, context) => {
-      if (isAxiosError(_error)) {
-        const status = _error.response?.status;
-        const detail = (_error.response?.data as { detail?: string } | undefined)?.detail;
-        if (status === 409) {
-          message.error(
-            'Transizione bloccata: il contatto risulta in un\'altra pipeline o stage. Apri contatto per allineare.',
-          );
-        } else if (status === 404) {
-          // silently ignore legacy 404 according to docs.
-        } else if (detail) {
-          message.error(detail);
-        }
+    onError: (error, variables, context) => {
+      if (import.meta.env.DEV) {
+        console.debug('[usePushPipelineBoard] transition error', { error, variables });
       }
-      if (!context) {
-        return;
-      }
-      if (context.previousSource) {
+
+      message.error('Impossibile completare l’azione. Riprova.');
+
+      if (context?.previousSource) {
         queryClient.setQueryData<Lead[]>(context.sourceKey, context.previousSource);
       }
-      if (context.previousTarget) {
+      if (context?.previousTarget) {
         queryClient.setQueryData<Lead[]>(context.targetKey, context.previousTarget);
       }
-      if (context.previousAllLeads) {
+      if (context?.previousAllLeads) {
         queryClient.setQueryData<Lead[]>(['leads'], context.previousAllLeads);
+      }
+
+      if (context) {
+        queryClient.invalidateQueries({ queryKey: context.sourceKey });
+        queryClient.invalidateQueries({ queryKey: context.targetKey });
+      }
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+
+      if (
+        variables &&
+        isRetryablePipelineError(error) &&
+        (variables.retryAttempt ?? 0) < MAX_RETRY_ATTEMPTS
+      ) {
+        const timeoutId = setTimeout(() => {
+          retryTimeoutsRef.current.delete(timeoutId);
+          transitionMutation.mutate({ ...variables, retryAttempt: (variables.retryAttempt ?? 0) + 1 });
+        }, RETRY_DELAY_MS);
+        retryTimeoutsRef.current.add(timeoutId);
       }
     },
     onSuccess: (_data, variables) => {
@@ -203,9 +236,17 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
       target: toStage,
       fromStage: lead.status,
       leadSnapshot: lead,
+      retryAttempt: 0,
     };
 
-    transitionMutation.mutate(payload, options);
+    try {
+      transitionMutation.mutate(payload, options);
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.error('[usePushPipelineBoard] mutate error', error);
+      }
+      message.error('Impossibile completare l’azione. Riprova.');
+    }
   };
 
   const isLoading =

@@ -95,7 +95,6 @@ export const KanbanColumn = ({
       loading={loading}
       bordered
       style={{ minHeight: 360 }}
-      bodyStyle={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}
     >
       {leads.length === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nessun lead in questo stage" />
@@ -107,8 +106,8 @@ export const KanbanColumn = ({
           const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
           const canPromoteFromStage = stage.status === 'ATTIVO';
           return (
-            <Card key={lead.id} size="small" bordered style={{ background: '#fafafa' }}>
-              <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            <Card key={lead.id} size="small" bordered className="pipeline-kanban-card__item">
+              <Space direction="vertical" size={12} className="pipeline-kanban-card__item-content">
                 <LeadDetails lead={lead} onLeadClick={onLeadClick} />
                 {unifiedStage ? (
                   <PipelineActionMenu

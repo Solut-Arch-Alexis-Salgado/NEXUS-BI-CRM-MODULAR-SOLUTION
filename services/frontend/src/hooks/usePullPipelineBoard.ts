@@ -1,9 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { message } from 'antd';
-import { isAxiosError } from 'axios';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey, UseMutationResult, UseQueryResult } from '@tanstack/react-query';
-import { Api } from '../lib';
+import { Api, isRetryablePipelineError } from '../lib';
 import {
   PIPELINE_PULL_COLUMNS,
   type PullPipelineItem,
@@ -29,9 +28,13 @@ const REVALIDATION_OPTIONS = {
 
 const buildColumnKey = (stage: string) => ['pipeline', 'column', stage] as const;
 
+const RETRY_DELAY_MS = 2_000;
+const MAX_RETRY_ATTEMPTS = 1;
+
 type PullTransitionVariables = PipelineTransitionRequest & {
   fromStage: PullPipelineItem['status'];
   itemSnapshot: PullPipelineItem;
+  retryAttempt?: number;
 };
 
 type PullTransitionContext = {
@@ -69,6 +72,17 @@ interface UsePullPipelineBoardResult {
 
 export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
   const queryClient = useQueryClient();
+  const retryTimeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => {
+    const timeouts = retryTimeoutsRef.current;
+    return () => {
+      timeouts.forEach((timeoutId) => {
+        clearTimeout(timeoutId);
+      });
+      timeouts.clear();
+    };
+  }, []);
   const summaryQuery = useQuery<PullPipelineSummary>({
     queryKey: ['pipeline', 'summary', 'PULL'],
     queryFn: async () => (await Api.getPipelineSummary('PULL')) as PullPipelineSummary,
@@ -95,8 +109,17 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
     PullTransitionVariables,
     PullTransitionContext
   >({
-    mutationFn: ({ itemSnapshot: _item, fromStage: _fromStage, ...payload }) =>
-      Api.transitionPipelineStage(payload),
+    mutationFn: ({
+      itemSnapshot: _item,
+      fromStage: _fromStage,
+      retryAttempt: _retryAttempt,
+      ...payload
+    }) => {
+      void _item;
+      void _fromStage;
+      void _retryAttempt;
+      return Api.transitionPipelineStage(payload);
+    },
     onMutate: async (variables) => {
       const sourceStage = variables.fromStage;
       const targetStage = variables.target;
@@ -147,31 +170,41 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
         previousItems,
       } satisfies PullTransitionContext;
     },
-    onError: (_error, _variables, context) => {
-      if (isAxiosError(_error)) {
-        const status = _error.response?.status;
-        const detail = (_error.response?.data as { detail?: string } | undefined)?.detail;
-        if (status === 409) {
-          message.error(
-            'Transizione bloccata: il contatto risulta in un\'altra pipeline o stage. Apri contatto per allineare.',
-          );
-        } else if (status === 404) {
-          // silent fallback for legacy endpoints
-        } else if (detail) {
-          message.error(detail);
-        }
+    onError: (error, variables, context) => {
+      if (import.meta.env.DEV) {
+        console.debug('[usePullPipelineBoard] transition error', { error, variables });
       }
-      if (!context) {
-        return;
-      }
-      if (context.previousSource) {
+
+      message.error('Impossibile completare l’azione. Riprova.');
+
+      if (context?.previousSource) {
         queryClient.setQueryData<PullPipelineItem[]>(context.sourceKey, context.previousSource);
       }
-      if (context.previousTarget) {
+      if (context?.previousTarget) {
         queryClient.setQueryData<PullPipelineItem[]>(context.targetKey, context.previousTarget);
       }
-      if (context.previousItems) {
+      if (context?.previousItems) {
         queryClient.setQueryData<PullPipelineItem[]>(['pipeline', 'items', 'PULL'], context.previousItems);
+      }
+
+      if (context) {
+        queryClient.invalidateQueries({ queryKey: context.sourceKey });
+        queryClient.invalidateQueries({ queryKey: context.targetKey });
+      }
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
+
+      if (
+        variables &&
+        isRetryablePipelineError(error) &&
+        (variables.retryAttempt ?? 0) < MAX_RETRY_ATTEMPTS
+      ) {
+        const timeoutId = setTimeout(() => {
+          retryTimeoutsRef.current.delete(timeoutId);
+          transitionMutation.mutate({ ...variables, retryAttempt: (variables.retryAttempt ?? 0) + 1 });
+        }, RETRY_DELAY_MS);
+        retryTimeoutsRef.current.add(timeoutId);
       }
     },
     onSuccess: (_data, variables) => {
@@ -204,9 +237,17 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
       target: toStage,
       fromStage: item.status,
       itemSnapshot: item,
+      retryAttempt: 0,
     };
 
-    transitionMutation.mutate(payload, options);
+    try {
+      transitionMutation.mutate(payload, options);
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.error('[usePullPipelineBoard] mutate error', error);
+      }
+      message.error('Impossibile completare l’azione. Riprova.');
+    }
   };
 
   const isLoading =

@@ -49,11 +49,11 @@ export const PipelineBoard = ({
   }
 
   return (
-    <>
+    <div className="pipeline-board">
       {summary ? (
-        <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        <Row gutter={[16, 16]} className="pipeline-board__summary">
           <Col xs={24} md={8}>
-            <div style={{ display: 'grid', gap: 4 }}>
+            <div className="pipeline-board__summary-item">
               <Typography.Text type="secondary">Lead totali</Typography.Text>
               <Typography.Title level={4} style={{ margin: 0 }}>
                 {summary.totalLeads.toLocaleString('it-IT')}
@@ -61,7 +61,7 @@ export const PipelineBoard = ({
             </div>
           </Col>
           <Col xs={24} md={8}>
-            <div style={{ display: 'grid', gap: 4 }}>
+            <div className="pipeline-board__summary-item">
               <Typography.Text type="secondary">Pipeline ponderata</Typography.Text>
               <Typography.Title level={4} style={{ margin: 0 }}>
                 {formatCurrency(summary.weightedPipeline)}
@@ -69,7 +69,7 @@ export const PipelineBoard = ({
             </div>
           </Col>
           <Col xs={24} md={8}>
-            <div style={{ display: 'grid', gap: 4 }}>
+            <div className="pipeline-board__summary-item">
               <Typography.Text type="secondary">Forecast 90 giorni</Typography.Text>
               <Typography.Title level={4} style={{ margin: 0 }}>
                 {formatCurrency(summary.forecastNext90Days)}
@@ -78,10 +78,10 @@ export const PipelineBoard = ({
           </Col>
         </Row>
       ) : null}
-      <div className="pipeline-board__columns">
-        <Row gutter={[16, 16]}>
+      <div className="pipeline-board__scroll">
+        <div className="pipeline-board__columns">
           {columns.map((column) => (
-            <Col key={column.stage.status} xs={24} sm={12} lg={6} xl={6}>
+            <div className="pipeline-board__column" key={column.stage.status}>
               {loading || column.query.isLoading ? (
                 <Skeleton active paragraph={{ rows: 6 }} />
               ) : (
@@ -105,10 +105,10 @@ export const PipelineBoard = ({
                   feedbackByLead={feedbackByLead}
                 />
               )}
-            </Col>
+            </div>
           ))}
-        </Row>
+        </div>
       </div>
-    </>
+    </div>
   );
 };
