@@ -3,6 +3,7 @@ import type { Lead, PipelineSummary } from '../types';
 import type { PushPipelineColumn } from '../hooks/usePushPipelineBoard';
 import { KanbanColumn } from './KanbanColumn';
 import { PUSH_STAGE_MAP } from '../domain/pipeline/adapters';
+import './PipelineBoard.css';
 
 interface PipelineBoardProps {
   columns: PushPipelineColumn[];
@@ -77,35 +78,37 @@ export const PipelineBoard = ({
           </Col>
         </Row>
       ) : null}
-      <Row gutter={[16, 16]}>
-        {columns.map((column) => (
-          <Col key={column.stage.status} xs={24} sm={12} lg={6} xl={6}>
-            {loading || column.query.isLoading ? (
-              <Skeleton active paragraph={{ rows: 6 }} />
-            ) : (
-              <KanbanColumn
-                stage={column.stage}
-                leads={column.leads}
-                totalValue={column.totalValue}
-                loading={loading}
-                onLeadClick={onLeadClick}
-                onPromoteLead={onPromoteLead}
-                onArchiveLead={onArchiveLead}
-                onArchiveLeadSuccessfully={onArchiveLeadSuccessfully}
-                canArchive={canArchive}
-                onTransition={onTransition}
-                transitioningLeadId={transitioningLeadId}
-                promotingLeadId={promotingLeadId}
-                archivingLeadId={archivingLeadId}
-                stageLookup={stageLookup}
-                stageOrder={stageOrder}
-                canTransition={canTransition}
-                feedbackByLead={feedbackByLead}
-              />
-            )}
-          </Col>
-        ))}
-      </Row>
+      <div className="pipeline-board__columns">
+        <Row gutter={[16, 16]}>
+          {columns.map((column) => (
+            <Col key={column.stage.status} xs={24} sm={12} lg={6} xl={6}>
+              {loading || column.query.isLoading ? (
+                <Skeleton active paragraph={{ rows: 6 }} />
+              ) : (
+                <KanbanColumn
+                  stage={column.stage}
+                  leads={column.leads}
+                  totalValue={column.totalValue}
+                  loading={loading}
+                  onLeadClick={onLeadClick}
+                  onPromoteLead={onPromoteLead}
+                  onArchiveLead={onArchiveLead}
+                  onArchiveLeadSuccessfully={onArchiveLeadSuccessfully}
+                  canArchive={canArchive}
+                  onTransition={onTransition}
+                  transitioningLeadId={transitioningLeadId}
+                  promotingLeadId={promotingLeadId}
+                  archivingLeadId={archivingLeadId}
+                  stageLookup={stageLookup}
+                  stageOrder={stageOrder}
+                  canTransition={canTransition}
+                  feedbackByLead={feedbackByLead}
+                />
+              )}
+            </Col>
+          ))}
+        </Row>
+      </div>
     </>
   );
 };

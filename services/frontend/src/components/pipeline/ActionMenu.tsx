@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Button, Dropdown, Space, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import type { UnifiedPipelineStage } from '../../domain/pipeline/types';
+import './ActionMenu.css';
 
 interface PipelineActionMenuProps {
   stage: UnifiedPipelineStage;
@@ -84,14 +85,6 @@ export const PipelineActionMenu = ({
     label: resolveStageLabel(stageId, stageLookup),
   }));
 
-  const forwardDescription = forwardTransitions.length
-    ? forwardTransitions.map((stageId) => resolveStageLabel(stageId, stageLookup)).join(' · ')
-    : undefined;
-
-  const backwardDescription = backwardTransitions.length
-    ? backwardTransitions.map((stageId) => resolveStageLabel(stageId, stageLookup)).join(' · ')
-    : undefined;
-
   const handleTransition = (targetStageId: string) => {
     if (!targetStageId) {
       return;
@@ -100,8 +93,8 @@ export const PipelineActionMenu = ({
   };
 
   return (
-    <Space direction="vertical" size={12} style={{ width: '100%' }}>
-      <Space wrap size={8}>
+    <Space direction="vertical" size={12} style={{ width: '100%' }} className="pipeline-action-menu">
+      <Space wrap size={8} className="pipeline-action-menu__actions">
         {forwardTransitions.length ? (
           forwardTransitions.length === 1 ? (
             <Tooltip
@@ -177,13 +170,6 @@ export const PipelineActionMenu = ({
           </Button>
         ) : null}
       </Space>
-
-      {forwardDescription ? (
-        <Typography.Text type="secondary">{`Prossime fasi: ${forwardDescription}`}</Typography.Text>
-      ) : null}
-      {backwardDescription ? (
-        <Typography.Text type="secondary">Eccezioni: {backwardDescription}</Typography.Text>
-      ) : null}
 
       {feedback?.type === 'error' ? (
         <Typography.Text type="danger">{feedback.message}</Typography.Text>

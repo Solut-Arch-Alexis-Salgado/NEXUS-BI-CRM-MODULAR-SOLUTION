@@ -1,0 +1,18 @@
+.pipeline-action-menu__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  .pipeline-action-menu__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.5rem;
+  }
+
+  .pipeline-action-menu__actions .ant-btn {
+    min-height: 44px;
+    padding: 0.6rem 1rem;
+  }
+}

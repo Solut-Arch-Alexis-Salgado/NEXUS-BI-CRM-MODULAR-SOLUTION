@@ -1,0 +1,14 @@
+.pipeline-board__columns {
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .pipeline-board__columns {
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+  }
+
+  .pipeline-board__columns > .ant-row {
+    min-width: 720px;
+  }
+}
