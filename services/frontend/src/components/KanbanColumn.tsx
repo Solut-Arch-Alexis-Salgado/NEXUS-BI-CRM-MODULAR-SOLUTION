@@ -1,7 +1,7 @@
 import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
 import { Card, Empty, Space, Typography } from 'antd';
-import type { Lead, SalesStageDefinition } from '../types';
-import type { UnifiedPipelineStage } from '../domain/pipeline/types';
+import type { ClientType, Lead, SalesStageDefinition } from '../types';
+import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../domain/pipeline/types';
 import { PipelineActionMenu } from './pipeline/ActionMenu';
 import './pipeline/KanbanColumn.css';
 
@@ -15,7 +15,7 @@ interface KanbanColumnProps {
   onArchiveLead?: (lead: Lead) => void;
   onArchiveLeadSuccessfully?: (lead: Lead) => void;
   canArchive?: boolean;
-  onTransition: (lead: Lead, targetStageId: string) => void;
+  onTransition: (lead: Lead, targetStageId: string, extras?: PipelineTransitionExtras) => void;
   transitioningLeadId?: string | null;
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
@@ -23,6 +23,7 @@ interface KanbanColumnProps {
   stageOrder: string[];
   canTransition?: boolean;
   feedbackByLead?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
+  clientTypeByLead?: Record<string, ClientType | undefined>;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('it-IT', {
@@ -74,6 +75,7 @@ export const KanbanColumn = ({
   stageOrder,
   canTransition,
   feedbackByLead,
+  clientTypeByLead,
 }: KanbanColumnProps) => {
   const unifiedStage = stageLookup[stage.status];
 
@@ -101,10 +103,24 @@ export const KanbanColumn = ({
       ) : (
         leads.map((lead) => {
           const feedback = feedbackByLead?.[lead.id];
+          const clientType = clientTypeByLead?.[lead.id];
           const allowStandardArchive = stage.status === 'NUOVI' || stage.status === 'ATTIVO' || stage.status === 'PERSO';
           const allowPositiveArchive = stage.status === 'ATTIVO';
           const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
           const canPromoteFromStage = stage.status === 'ATTIVO';
+          const transitionBlocked = stage.status === 'QUALIFICATI' && !clientType;
+          const canTransitionFromLead = Boolean(canTransition) && !transitionBlocked;
+          const leadFeedback = feedback ??
+            (transitionBlocked
+              ? { type: 'error', message: 'Seleziona il tipo cliente per avanzare' }
+              : undefined);
+
+          const handleTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
+            const nextExtras = clientType
+              ? { ...extras, clientType }
+              : extras;
+            onTransition(lead, targetStageId, nextExtras);
+          };
           return (
             <Card key={lead.id} size="small" bordered className="pipeline-kanban-card__item">
               <Space direction="vertical" size={12} className="pipeline-kanban-card__item-content">
@@ -115,7 +131,7 @@ export const KanbanColumn = ({
                     stageLookup={stageLookup}
                     stageOrder={stageOrder}
                     entityName={lead.title}
-                    onTransition={(targetStageId) => onTransition(lead, targetStageId)}
+                    onTransition={(targetStageId, extras) => handleTransition(targetStageId, extras)}
                     transitionInProgress={transitioningLeadId === lead.id}
                     onPromote={
                       onPromoteLead && canPromoteFromStage ? () => onPromoteLead(lead) : undefined
@@ -135,8 +151,8 @@ export const KanbanColumn = ({
                     }
                     archiveDisabled={archiveDisabled}
                     archiveSuccessfulDisabled={archiveDisabled}
-                    canTransition={canTransition}
-                    feedback={feedback}
+                    canTransition={canTransitionFromLead}
+                    feedback={leadFeedback}
                   />
                 ) : null}
               </Space>

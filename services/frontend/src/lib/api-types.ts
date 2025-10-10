@@ -176,7 +176,15 @@ export type ArchiveReason =
   | 'NON_INTERESSATO'
   | 'TEST'
   | 'ALTRO'
-  | 'SUCCESSO_CLIENTE_ATTIVO';
+  | 'SUCCESSO_CLIENTE_ATTIVO'
+  | 'Not Qualified'
+  | 'Successfully'
+  | 'Non ci conosce'
+  | 'Contratto esclusività'
+  | 'Budget insufficiente'
+  | 'Timing non appropriato'
+  | 'Prodotto non compatibile'
+  | 'Non è interessato';
 
 export interface ArchiveRequest {
   reason: ArchiveReason;

@@ -1,8 +1,9 @@
 import { Col, Empty, Row, Skeleton, Typography } from 'antd';
-import type { Lead, PipelineSummary } from '../types';
+import type { ClientType, Lead, PipelineSummary } from '../types';
 import type { PushPipelineColumn } from '../hooks/usePushPipelineBoard';
 import { KanbanColumn } from './KanbanColumn';
 import { PUSH_STAGE_MAP } from '../domain/pipeline/adapters';
+import type { PipelineTransitionExtras } from '../domain/pipeline/types';
 import './PipelineBoard.css';
 
 interface PipelineBoardProps {
@@ -13,13 +14,14 @@ interface PipelineBoardProps {
   onPromoteLead?: (lead: Lead) => void;
   onArchiveLead?: (lead: Lead) => void;
   onArchiveLeadSuccessfully?: (lead: Lead) => void;
-  onTransition: (lead: Lead, targetStageId: string) => void;
+  onTransition: (lead: Lead, targetStageId: string, extras?: PipelineTransitionExtras) => void;
   transitioningLeadId?: string | null;
   promotingLeadId?: string | null;
   archivingLeadId?: string | null;
   canArchive?: boolean;
   canTransition?: boolean;
   feedbackByLead?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
+  clientTypeByLead?: Record<string, ClientType | undefined>;
 }
 
 const formatCurrency = (value: number) => `€${value.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
@@ -39,6 +41,7 @@ export const PipelineBoard = ({
   canArchive,
   canTransition,
   feedbackByLead,
+  clientTypeByLead,
 }: PipelineBoardProps) => {
   const stageLookup = PUSH_STAGE_MAP.byId;
   const stageOrder = PUSH_STAGE_MAP.order;
@@ -103,6 +106,7 @@ export const PipelineBoard = ({
                   stageOrder={stageOrder}
                   canTransition={canTransition}
                   feedbackByLead={feedbackByLead}
+                  clientTypeByLead={clientTypeByLead}
                 />
               )}
             </div>

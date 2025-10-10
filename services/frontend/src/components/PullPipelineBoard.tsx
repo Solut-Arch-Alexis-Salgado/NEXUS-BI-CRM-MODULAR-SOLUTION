@@ -7,6 +7,7 @@ import type {
 import type { PullBoardColumn } from '../hooks/usePullPipelineBoard';
 import { PipelineActionMenu } from './pipeline/ActionMenu';
 import { PULL_STAGE_MAP } from '../domain/pipeline/adapters';
+import type { PipelineTransitionExtras } from '../domain/pipeline/types';
 
 interface PullPipelineBoardProps {
   columns: PullBoardColumn[];
@@ -18,7 +19,7 @@ interface PullPipelineBoardProps {
   onArchiveItemSuccessfully?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
-  onTransition: (item: PullPipelineItem, targetStageId: string) => void;
+  onTransition: (item: PullPipelineItem, targetStageId: string, extras?: PipelineTransitionExtras) => void;
   transitioningItemId?: string | null;
   canTransition?: boolean;
   feedbackByItem?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
@@ -64,7 +65,7 @@ const PullPipelineCard = ({
   onArchiveItemSuccessfully?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
-  onTransition: (item: PullPipelineItem, targetStageId: string) => void;
+  onTransition: (item: PullPipelineItem, targetStageId: string, extras?: PipelineTransitionExtras) => void;
   transitioningItemId?: string | null;
   canTransition?: boolean;
   feedbackByItem?: Record<string, { type: 'success' | 'error'; message: string } | undefined>;
@@ -123,11 +124,11 @@ const PullPipelineCard = ({
                   {itemStage ? (
                     <PipelineActionMenu
                       stage={itemStage}
-                      stageLookup={stageLookup}
-                      stageOrder={stageOrder}
-                      entityName={item.contactName ?? item.contactId}
-                      onTransition={(targetStageId) => onTransition(item, targetStageId)}
-                      transitionInProgress={transitioningItemId === item.id}
+                    stageLookup={stageLookup}
+                    stageOrder={stageOrder}
+                    entityName={item.contactName ?? item.contactId}
+                    onTransition={(targetStageId, extras) => onTransition(item, targetStageId, extras)}
+                    transitionInProgress={transitioningItemId === item.id}
                       onArchive={
                         canArchive && onArchiveItem && allowStandardArchive
                           ? () => onArchiveItem(item)

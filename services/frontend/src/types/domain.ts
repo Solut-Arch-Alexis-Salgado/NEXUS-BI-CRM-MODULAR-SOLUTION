@@ -3,6 +3,8 @@ export type TerritoryFilter = Territory | 'ALL';
 
 export type UserRole = 'CEO' | 'BACKOFFICE' | 'SALES_MANAGER' | 'SALES_REP';
 
+export type ClientType = 'Tabaccheria' | 'Negoziante';
+
 export type LeadStatus =
   | 'NUOVI'
   | 'QUALIFICATI'

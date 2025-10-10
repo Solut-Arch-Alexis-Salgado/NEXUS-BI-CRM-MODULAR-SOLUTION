@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
 import type { ArchiveReason } from '../lib';
-import { getArchiveReasonOptions } from '../domain/pipeline/archive';
+import { getFallbackArchiveReasonOptions } from '../domain/pipeline/archive';
 import type { Lead, PullPipelineItem } from '../types';
 
 export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item: PullPipelineItem };
@@ -32,11 +32,10 @@ export const ArchiveModal = ({
   const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
   const fallbackOptions = useMemo(() => {
     if (!target) {
-      return getArchiveReasonOptions();
+      return getFallbackArchiveReasonOptions();
     }
-    const pipelineType = target.type === 'PULL' ? 'PULL' : 'PUSH';
     const stageId = target.type === 'PULL' ? target.item.status : target.lead.status;
-    return getArchiveReasonOptions({ pipelineType, stageId });
+    return getFallbackArchiveReasonOptions(stageId);
   }, [target]);
 
   const options = useMemo(() => {

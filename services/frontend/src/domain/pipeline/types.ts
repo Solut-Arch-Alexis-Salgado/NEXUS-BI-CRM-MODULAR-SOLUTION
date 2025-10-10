@@ -1,3 +1,5 @@
+import type { ClientType } from '../../types';
+
 export type StageId = string;
 
 export interface UnifiedPipelineStage {
@@ -16,4 +18,10 @@ export interface UnifiedPipelineStageConfig {
   pipelineType: UnifiedPipelineStage['pipelineType'];
   order: StageId[];
   stages: Record<StageId, UnifiedPipelineStage>;
+}
+
+export interface PipelineTransitionExtras {
+  reason?: string;
+  note?: string;
+  clientType?: ClientType;
 }
