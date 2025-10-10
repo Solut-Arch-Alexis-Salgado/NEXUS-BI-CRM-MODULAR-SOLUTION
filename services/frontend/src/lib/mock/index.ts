@@ -278,6 +278,17 @@ const findExistingMembership = (contactId: string, pipeline: PipelineType): Memb
   return null;
 };
 
+const removePullPipelineMembership = (contactId: string) => {
+  const initialLength = pullPipelineStore.length;
+  if (!initialLength) {
+    return;
+  }
+  const filtered = pullPipelineStore.filter((item) => item.contactId !== contactId);
+  if (filtered.length !== initialLength) {
+    pullPipelineStore.splice(0, pullPipelineStore.length, ...filtered);
+  }
+};
+
 const throwMembershipConflict = (pipeline: PipelineType) => {
   const error = new Error(`Contatto già presente nella pipeline ${pipeline}`);
   const axiosLikeError = error as Error & {
@@ -627,6 +638,7 @@ export const mockApi = {
         createdAt: now,
         updatedAt: now,
       };
+      removePullPipelineMembership(contact.id);
       pullPipelineStore.unshift(item);
       const contactIndex = contactsStore.findIndex((candidate) => candidate.id === contact.id);
       if (contactIndex !== -1) {
@@ -657,13 +669,9 @@ export const mockApi = {
       throw new Error('Contatto non trovato');
     }
     const pipeline = payload.pipeline;
-    const existingMemberships = [
-      findExistingMembership(contactId, 'PUSH'),
-      findExistingMembership(contactId, 'PULL'),
-    ].filter(Boolean) as MembershipInfo[];
-    const activeMembership = existingMemberships.find((membership) => membership.isActive);
-    if (activeMembership) {
-      throwMembershipConflict(activeMembership.pipeline);
+    const existingMembership = findExistingMembership(contactId, pipeline);
+    if (existingMembership?.isActive) {
+      throwMembershipConflict(existingMembership.pipeline);
     }
     const stage = payload.stage ?? DEFAULT_MEMBERSHIP_STAGE[pipeline];
     const updatedAt = new Date().toISOString();
@@ -693,6 +701,7 @@ export const mockApi = {
       createdAt: now,
       updatedAt: now,
     };
+    removePullPipelineMembership(lead.contactId);
     pullPipelineStore.unshift(pullItem);
     if (contact) {
       const tags = new Set(contact.tags ?? []);
@@ -733,6 +742,7 @@ export const mockApi = {
       createdAt: now,
       updatedAt: now,
     };
+    removePullPipelineMembership(payload.contactId);
     pullPipelineStore.unshift(pullItem);
 
     const tags = new Set(contact.tags ?? []);

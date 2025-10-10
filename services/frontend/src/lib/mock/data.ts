@@ -18,10 +18,18 @@ import type {
   Recommendation,
   RfmMixSegment,
   SeasonalityEntry,
+  Territory,
   TerritoryPerformance,
   TrendPoint,
   PivotResult,
 } from '../../types';
+
+const uuidv4 = (): string => {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return `mock-${Math.random().toString(16).slice(2, 10)}`;
+};
 
 export const mockTrendPoints: TrendPoint[] = [
   {
@@ -329,6 +337,82 @@ export const mockContacts: Contact[] = [
     lastOrderValue: 980,
     isActive: false,
   },
+  {
+    id: 'ct_007',
+    firstName: 'Luca',
+    lastName: 'Mariani',
+    email: 'luca.mariani@example.it',
+    ownerId: 'user-francesco',
+    company: 'Vape Lab Torino',
+    territory: 'FRANCESCO',
+    region: 'Piemonte',
+    province: 'TO',
+    phone: '+39 011 554433',
+    tags: ['CLIENTE_ATTIVO'],
+    rfm: { recencyDays: 8, frequency: 6, monetary: 7200, segment: 'A' },
+    clusters: { clienti: 'C2', prodotti: 'P1' },
+    lifetimeValue: 12800,
+    lastOrderDate: '2025-09-20',
+    lastOrderValue: 2800,
+    isActive: true,
+  },
+  {
+    id: 'ct_008',
+    firstName: 'Veronica',
+    lastName: 'Seri',
+    email: 'veronica.seri@example.it',
+    ownerId: 'user-ivan',
+    company: 'Cloud Corner Roma',
+    territory: 'IVAN_CEO',
+    region: 'Lazio',
+    province: 'RM',
+    phone: '+39 06 778899',
+    tags: ['CLIENTE_ATTIVO'],
+    rfm: { recencyDays: 3, frequency: 11, monetary: 18900, segment: 'A' },
+    clusters: { clienti: 'C3', prodotti: 'P3' },
+    lifetimeValue: 23500,
+    lastOrderDate: '2025-09-25',
+    lastOrderValue: 5200,
+    isActive: true,
+  },
+  {
+    id: 'ct_009',
+    firstName: 'Gianni',
+    lastName: 'Bellini',
+    email: 'gianni.bellini@example.it',
+    ownerId: 'user-john',
+    company: 'Smoke & More Parma',
+    territory: 'JOHN',
+    region: 'Emilia-Romagna',
+    province: 'PR',
+    phone: '+39 0521 332211',
+    tags: ['CLIENTE_ATTIVO', 'LOYAL'],
+    rfm: { recencyDays: 1, frequency: 15, monetary: 24800, segment: 'A' },
+    clusters: { clienti: 'C1', prodotti: 'P2' },
+    lifetimeValue: 31200,
+    lastOrderDate: '2025-09-26',
+    lastOrderValue: 7800,
+    isActive: true,
+  },
+  {
+    id: 'ct_010',
+    firstName: 'Marta',
+    lastName: 'Guidi',
+    email: 'marta.guidi@example.it',
+    ownerId: 'user-francesco',
+    company: 'Nebula Firenze',
+    territory: 'FRANCESCO',
+    region: 'Toscana',
+    province: 'FI',
+    phone: '+39 055 667788',
+    tags: ['CLIENTE'],
+    rfm: { recencyDays: 27, frequency: 5, monetary: 5800, segment: 'B' },
+    clusters: { clienti: 'C4', prodotti: 'P2' },
+    lifetimeValue: 7600,
+    lastOrderDate: '2025-09-05',
+    lastOrderValue: 1800,
+    isActive: true,
+  },
 ];
 
 const reminder = (nextAt: string | null): LeadReminder => ({ nextAt, snoozedUntil: null });
@@ -576,20 +660,34 @@ export const mockPipelineSummary: PipelineSummary = {
 export const mockPullPipelineItems: PullPipelineItem[] = [
   {
     id: 'pl_001',
-    contactId: 'ct_002',
-    contactName: 'Giulia Bianchi',
+    contactId: 'ct_007',
+    contactName: 'Luca Mariani',
     ownerId: 'user-francesco',
     ownerName: 'Francesco Butera',
     territory: 'FRANCESCO',
-    status: 'IN_LAVORAZIONE',
-    expectedValue: 8200.5,
-    lastOrderDate: '2025-09-23',
-    notes: 'Rifornimento trimestrale in preparazione.',
-    createdAt: '2025-09-01T09:00:00Z',
-    updatedAt: '2025-09-24T08:00:00Z',
+    status: 'NUOVO_ORDINE',
+    expectedValue: 2800,
+    lastOrderDate: '2025-09-20',
+    notes: 'Nuovo ordine stagionale per lanciare promo autunnale.',
+    createdAt: '2025-09-22T11:15:00Z',
+    updatedAt: '2025-09-22T11:15:00Z',
   },
   {
     id: 'pl_002',
+    contactId: 'ct_008',
+    contactName: 'Veronica Seri',
+    ownerId: 'user-ivan',
+    ownerName: 'Ivan Cernetti',
+    territory: 'IVAN_CEO',
+    status: 'IN_LAVORAZIONE',
+    expectedValue: 5200,
+    lastOrderDate: '2025-09-25',
+    notes: 'Backoffice in verifica disponibilità per richieste speciali.',
+    createdAt: '2025-09-20T09:00:00Z',
+    updatedAt: '2025-09-24T08:00:00Z',
+  },
+  {
+    id: 'pl_003',
     contactId: 'ct_004',
     contactName: 'Sara Neri',
     ownerId: 'user-ivan',
@@ -603,58 +701,80 @@ export const mockPullPipelineItems: PullPipelineItem[] = [
     updatedAt: '2025-09-24T10:30:00Z',
   },
   {
-    id: 'pl_003',
-    contactId: 'ct_005',
-    contactName: 'Chiara Rinaldi',
-    ownerId: 'user-john',
-    ownerName: 'John Sforza',
-    territory: 'JOHN',
-    status: 'NUOVO_ORDINE',
-    expectedValue: 3200,
-    lastOrderDate: '2025-08-18',
-    notes: 'Richiesta riassortimento starter pack.',
-    createdAt: '2025-09-22T11:15:00Z',
-    updatedAt: '2025-09-22T11:15:00Z',
-  },
-  {
     id: 'pl_004',
-    contactId: 'ct_001',
-    contactName: 'Mario Rossi',
-    ownerId: 'user-john',
-    ownerName: 'John Sforza',
-    territory: 'JOHN',
+    contactId: 'ct_010',
+    contactName: 'Marta Guidi',
+    ownerId: 'user-francesco',
+    ownerName: 'Francesco Butera',
+    territory: 'FRANCESCO',
     status: 'NON_EVASO',
-    expectedValue: 4800,
-    lastOrderDate: '2025-09-10',
-    notes: 'Problema disponibilità magazzino, serve follow-up.',
+    expectedValue: 1800,
+    lastOrderDate: '2025-09-05',
+    notes: 'Serve approvazione straordinaria per articolo in esaurimento.',
     createdAt: '2025-09-05T08:45:00Z',
     updatedAt: '2025-09-21T09:30:00Z',
   },
 ];
 
+const pullStageCounts = mockPullPipelineItems.reduce<Record<PullPipelineStatus, number>>(
+  (acc, item) => ({
+    ...acc,
+    [item.status]: (acc[item.status] ?? 0) + 1,
+  }),
+  {
+    NUOVO_ORDINE: 0,
+    IN_LAVORAZIONE: 0,
+    EVASO: 0,
+    NON_EVASO: 0,
+  },
+);
+
 export const mockPullPipelineSummary: PullPipelineSummary = {
   totalClients: mockPullPipelineItems.length,
-  fulfilledRatio: 0.5,
-  openOrders: 3,
-  stageCounts: mockPullPipelineItems.reduce<Record<PullPipelineStatus, number>>(
-    (acc, item) => ({
-      ...acc,
-      [item.status]: (acc[item.status] ?? 0) + 1,
-    }),
-    {
-      NUOVO_ORDINE: 0,
-      IN_LAVORAZIONE: 0,
-      EVASO: 0,
-      NON_EVASO: 0,
-    },
-  ),
+  fulfilledRatio:
+    mockPullPipelineItems.length === 0 ? 0 : pullStageCounts.EVASO / mockPullPipelineItems.length,
+  openOrders: mockPullPipelineItems.length - pullStageCounts.EVASO,
+  stageCounts: pullStageCounts,
 };
 
 export const mockPullPipelineMetrics: PullPipelineMetricsSnapshot[] = [
-  { status: 'NUOVO_ORDINE', clientCount: 1, totalValue: 3200 },
-  { status: 'IN_LAVORAZIONE', clientCount: 1, totalValue: 8200.5 },
+  { status: 'NUOVO_ORDINE', clientCount: 1, totalValue: 2800 },
+  { status: 'IN_LAVORAZIONE', clientCount: 1, totalValue: 5200 },
   { status: 'EVASO', clientCount: 1, totalValue: 15400 },
-  { status: 'NON_EVASO', clientCount: 1, totalValue: 4800 },
+  { status: 'NON_EVASO', clientCount: 1, totalValue: 1800 },
+];
+
+type MockPipelineEntry = {
+  id: string;
+  contactId: string;
+  pipelineType: 'PUSH' | 'PULL';
+  stageKey: string;
+  value: number;
+  territory: Territory;
+};
+
+const resolveTerritory = (contactId: string, fallback?: Territory): Territory => {
+  const contact = mockContacts.find((candidate) => candidate.id === contactId);
+  return contact?.territory ?? fallback ?? 'JOHN';
+};
+
+export const mockPipelineEntries: MockPipelineEntry[] = [
+  ...mockLeads.map((lead) => ({
+    id: lead.id ?? uuidv4(),
+    contactId: lead.contactId,
+    pipelineType: 'PUSH' as const,
+    stageKey: lead.stage ?? lead.status,
+    value: lead.value ?? lead.valueSummary?.amount ?? 0,
+    territory: resolveTerritory(lead.contactId, lead.territory),
+  })),
+  ...mockPullPipelineItems.map((item) => ({
+    id: item.id ?? uuidv4(),
+    contactId: item.contactId,
+    pipelineType: 'PULL' as const,
+    stageKey: item.status,
+    value: item.expectedValue ?? 0,
+    territory: resolveTerritory(item.contactId, item.territory),
+  })),
 ];
 
 export const mockPivotResult: PivotResult = {
