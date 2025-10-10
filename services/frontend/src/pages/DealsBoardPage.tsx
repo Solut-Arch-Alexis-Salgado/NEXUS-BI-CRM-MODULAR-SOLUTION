@@ -10,9 +10,14 @@ import { PromotionModal } from '../components/PromotionModal';
 import { ArchiveModal, type ArchiveTarget } from '../components/ArchiveModal';
 import { usePushPipelineBoard } from '../hooks/usePushPipelineBoard';
 import { usePullPipelineBoard } from '../hooks/usePullPipelineBoard';
-import type { Lead, PipelineType, PullPipelineItem } from '../types';
+import type { ClientType, Lead, PipelineType, PullPipelineItem } from '../types';
 import { Api } from '../lib';
-import { getArchiveReasonOptions, POSITIVE_ARCHIVE_REASON } from '../domain/pipeline/archive';
+import {
+  getArchiveReasonLabel,
+  getFallbackArchiveReasonOptions,
+  POSITIVE_ARCHIVE_REASON,
+} from '../domain/pipeline/archive';
+import type { PipelineTransitionExtras } from '../domain/pipeline/types';
 import type {
   ArchiveReason,
   ArchiveRequest,
@@ -62,7 +67,10 @@ const DealsBoardPage = () => {
   const [transitioningLeadId, setTransitioningLeadId] = useState<string | null>(null);
   const [transitioningItemId, setTransitioningItemId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackMap>({});
-  const [lostTransition, setLostTransition] = useState<{ lead: Lead; toStage: string } | null>(null);
+  const [lostTransition, setLostTransition] = useState<
+    { lead: Lead; toStage: string; extras?: PipelineTransitionExtras } | null
+  >(null);
+  const [clientTypeByLead, setClientTypeByLead] = useState<Record<string, ClientType | undefined>>({});
   const [lostForm] = Form.useForm<{ note: string }>();
   const feedbackTimers = useRef<Record<string, number>>({});
   const pipelineDndEnabled = import.meta.env.VITE_PIPELINE_DND === 'true';
@@ -79,8 +87,12 @@ const DealsBoardPage = () => {
     }
     feedbackTimers.current[key] = window.setTimeout(() => {
       setFeedback((current) => {
-        const { [key]: _removed, ...rest } = current;
-        return rest;
+        if (!(key in current)) {
+          return current;
+        }
+        const next = { ...current };
+        delete next[key];
+        return next;
       });
       delete feedbackTimers.current[key];
     }, delay);
@@ -363,34 +375,28 @@ const DealsBoardPage = () => {
 
   const archiveTarget = archiveFlow?.target ?? null;
   const archiveMode = archiveFlow?.mode ?? 'standard';
-  const archivePipeline = archiveTarget ? (archiveTarget.type === 'PULL' ? 'PULL' : 'PUSH') : null;
   const archiveStage = archiveTarget
     ? archiveTarget.type === 'PULL'
       ? archiveTarget.item.status
       : archiveTarget.lead.status
     : null;
+  const fallbackArchiveReasonOptions = useMemo(
+    () => getFallbackArchiveReasonOptions(archiveStage ?? undefined),
+    [archiveStage],
+  );
   const archiveReasonOptions =
     archiveMode === 'success'
-      ? [{
-          value: POSITIVE_ARCHIVE_REASON,
-          label: getArchiveReasonOptions({
-            pipelineType: archivePipeline ?? undefined,
-            stageId: archiveStage ?? undefined,
-            includePositive: true,
-          })[0]?.label ?? 'Archivia – Successfully',
-        }]
-      : getArchiveReasonOptions({
-          pipelineType: archivePipeline ?? undefined,
-          stageId: archiveStage ?? undefined,
-        });
+      ? [
+          {
+            value: POSITIVE_ARCHIVE_REASON,
+            label: getArchiveReasonLabel(POSITIVE_ARCHIVE_REASON) ?? 'Archivia – Successfully',
+          },
+        ]
+      : fallbackArchiveReasonOptions;
   const archiveDefaultReason: ArchiveReason | undefined =
     archiveMode === 'success'
       ? POSITIVE_ARCHIVE_REASON
-      : archiveStage === 'NUOVI'
-        ? 'NON_INTERESSATO'
-        : archiveStage === 'PERSO'
-          ? 'ALTRO'
-          : undefined;
+      : fallbackArchiveReasonOptions[0]?.value;
   const archiveNoteRequired =
     archiveMode === 'success' ? false : archiveStage === 'PERSO' || archiveStage === 'NUOVI';
   const archiveReasonDisabled = archiveMode === 'success';
@@ -452,11 +458,19 @@ const DealsBoardPage = () => {
       });
   };
 
-  const executePushTransition = (lead: Lead, targetStageId: string, lossNote?: string) => {
-    const trimmedNote = lossNote?.trim();
+  const executePushTransition = (
+    lead: Lead,
+    targetStageId: string,
+    options?: { lossNote?: string; extras?: PipelineTransitionExtras },
+  ) => {
+    const trimmedNote = options?.lossNote?.trim();
+    const extras = options?.extras;
+    const transitionExtras: PipelineTransitionExtras | undefined = trimmedNote
+      ? { ...extras, note: trimmedNote }
+      : extras;
     setTransitioningLeadId(lead.id);
     pushBoard.transitionLead(
-      { lead, toStage: targetStageId },
+      { lead, toStage: targetStageId, extras: transitionExtras },
       {
         onSuccess: () => {
           setFeedbackEntry('PUSH', lead.id, { type: 'success', message: 'Stato aggiornato' }, 3000);
@@ -474,13 +488,17 @@ const DealsBoardPage = () => {
     );
   };
 
-  const handlePushTransition = (lead: Lead, targetStageId: string) => {
+  const handlePushTransition = (
+    lead: Lead,
+    targetStageId: string,
+    extras?: PipelineTransitionExtras,
+  ) => {
     if (targetStageId === 'PERSO') {
-      lostForm.setFieldsValue({ note: '' });
-      setLostTransition({ lead, toStage: targetStageId });
+      lostForm.setFieldsValue({ note: extras?.note ?? '' });
+      setLostTransition({ lead, toStage: targetStageId, extras });
       return;
     }
-    executePushTransition(lead, targetStageId);
+    executePushTransition(lead, targetStageId, { extras });
   };
 
   const handleLostModalCancel = () => {
@@ -497,16 +515,23 @@ const DealsBoardPage = () => {
       const note = values.note.trim();
       lostForm.resetFields();
       setLostTransition(null);
-      executePushTransition(lostTransition.lead, lostTransition.toStage, note);
-    } catch (error) {
+      executePushTransition(lostTransition.lead, lostTransition.toStage, {
+        lossNote: note,
+        extras: lostTransition.extras,
+      });
+    } catch {
       // validation errors are handled by the form
     }
   };
 
-  const handlePullTransition = (item: PullPipelineItem, targetStageId: string) => {
+  const handlePullTransition = (
+    item: PullPipelineItem,
+    targetStageId: string,
+    extras?: PipelineTransitionExtras,
+  ) => {
     setTransitioningItemId(item.id);
     pullBoard.transitionItem(
-      { item, toStage: targetStageId },
+      { item, toStage: targetStageId, extras },
       {
         onSuccess: () => {
           setFeedbackEntry('PULL', item.id, { type: 'success', message: 'Stato aggiornato' }, 3000);
@@ -598,6 +623,7 @@ const DealsBoardPage = () => {
             canArchive={canArchive}
             canTransition={canTransition}
             feedbackByLead={feedbackByLead}
+            clientTypeByLead={clientTypeByLead}
           />
       ) : (
         <PullPipelineBoard
@@ -625,7 +651,27 @@ const DealsBoardPage = () => {
         />
       )}
 
-      <LeadQuickModal open={!!quickView} target={quickView} onClose={() => openQuickView(null)} />
+      <LeadQuickModal
+        open={!!quickView}
+        target={quickView}
+        onClose={() => openQuickView(null)}
+        clientType={
+          quickView?.type === 'lead' ? clientTypeByLead[quickView.entity.id] : undefined
+        }
+        onClientTypeChange={(leadId, value) => {
+          setClientTypeByLead((current) => {
+            if (!value) {
+              if (!(leadId in current)) {
+                return current;
+              }
+              const next = { ...current };
+              delete next[leadId];
+              return next;
+            }
+            return { ...current, [leadId]: value };
+          });
+        }}
+      />
       <PromotionModal
         open={!!promotionLead}
         lead={promotionLead}

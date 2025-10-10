@@ -77,7 +77,14 @@ const snapshotsStore: AccountSnapshot[] = [...mockSnapshots];
 const pullPipelineStore: PullPipelineItem[] = [...mockPullPipelineItems];
 const journalStore: JournalEntry[] = [...mockJournalEntries];
 
-type TransitionPayload = { contactId: string; pipeline: PipelineType; target: string };
+type TransitionPayload = {
+  contactId: string;
+  pipeline: PipelineType;
+  target: string;
+  reason?: string | null;
+  note?: string | null;
+  clientType?: string | null;
+};
 
 const ARCHIVE_ENABLED_ROLES = new Set(['BACKOFFICE', 'CEO', 'OWNER']);
 let activeMockUserRole: string | null = null;
@@ -517,7 +524,14 @@ export const mockApi = {
     pullPipelineStore[index] = updated;
     return updated;
   },
-  async transitionPipelineStage({ contactId, pipeline, target }: TransitionPayload): Promise<{ ok: boolean }> {
+  async transitionPipelineStage({
+    contactId,
+    pipeline,
+    target,
+    reason,
+    note,
+    clientType,
+  }: TransitionPayload): Promise<{ ok: boolean }> {
     const otherPipeline: PipelineType = pipeline === 'PUSH' ? 'PULL' : 'PUSH';
     const otherMembership = findExistingMembership(contactId, otherPipeline);
     if (otherMembership && otherMembership.isActive) {
@@ -542,6 +556,7 @@ export const mockApi = {
         throwTransitionNotAllowed(lead.status, target, pipeline);
       }
 
+      const previousStage = lead.status;
       const updated: Lead = {
         ...lead,
         status: target as LeadStatus,
@@ -572,15 +587,24 @@ export const mockApi = {
       }
 
       const eventType =
-        lead.status === 'PERSO' && target === 'QUALIFICATI' ? 'lead_recycle' : 'stage_transition';
+        previousStage === 'PERSO' && target === 'QUALIFICATI' ? 'lead_recycle' : 'stage_transition';
+      const transitionPayload: Record<string, unknown> = {};
+      if (reason) {
+        transitionPayload.reason = reason;
+      }
+      if (clientType) {
+        transitionPayload.clientType = clientType;
+      }
       await this.postJournalEvent({
         contact_id: contactId,
         pipeline_type: 'PUSH',
         type: eventType,
-        from_stage: lead.status,
+        from_stage: previousStage,
         to_stage: target,
         performed_by: 'mock-user',
         performed_at: now,
+        note: note ?? undefined,
+        payload: Object.keys(transitionPayload).length ? transitionPayload : undefined,
       });
 
       return { ok: true };

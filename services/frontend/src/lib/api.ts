@@ -122,6 +122,9 @@ export type PipelineTransitionRequest = {
   contactId: string;
   pipeline: 'PUSH' | 'PULL';
   target: string;
+  reason?: string | null;
+  note?: string | null;
+  clientType?: string | null;
 };
 
 export type PipelineTransitionResponse = { ok: boolean };

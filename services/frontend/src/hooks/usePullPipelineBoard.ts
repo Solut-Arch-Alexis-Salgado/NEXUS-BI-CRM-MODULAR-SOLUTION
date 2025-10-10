@@ -10,6 +10,7 @@ import {
   type PullPipelineSummary,
 } from '../types';
 import type { PipelineTransitionRequest, PipelineTransitionResponse } from '../lib';
+import type { PipelineTransitionExtras } from '../domain/pipeline/types';
 
 type PullStageDefinition = (typeof PIPELINE_PULL_COLUMNS)[number];
 
@@ -65,7 +66,7 @@ interface UsePullPipelineBoardResult {
   error: unknown;
   transitionMutation: PullTransitionMutation;
   transitionItem: (
-    params: { item: PullPipelineItem; toStage: string },
+    params: { item: PullPipelineItem; toStage: string; extras?: PipelineTransitionExtras },
     options?: Parameters<PullTransitionMutation['mutate']>[1],
   ) => void;
 }
@@ -228,9 +229,10 @@ export const usePullPipelineBoard = (): UsePullPipelineBoardResult => {
   const items = useMemo<PullPipelineItem[]>(() => columns.flatMap((column) => column.items), [columns]);
 
   const transitionItem = (
-    { item, toStage }: { item: PullPipelineItem; toStage: string },
+    params: { item: PullPipelineItem; toStage: string; extras?: PipelineTransitionExtras },
     options?: Parameters<typeof transitionMutation.mutate>[1],
   ) => {
+    const { item, toStage } = params;
     const payload: PullTransitionVariables = {
       contactId: item.contactId,
       pipeline: 'PULL',

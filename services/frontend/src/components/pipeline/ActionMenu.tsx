@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
-import { Button, Dropdown, Tooltip, Typography } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { Button, Dropdown, Form, Input, Modal, Select, Tooltip, Typography } from 'antd';
 import type { MenuProps } from 'antd';
-import type { UnifiedPipelineStage } from '../../domain/pipeline/types';
+import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../../domain/pipeline/types';
+import { MOVE_REASON_MAP, resolveMoveReasonKey } from '../../domain/pipeline/rules';
 import './ActionMenu.css';
 
 interface PipelineActionMenuProps {
@@ -9,7 +10,7 @@ interface PipelineActionMenuProps {
   stageLookup: Record<string, UnifiedPipelineStage>;
   stageOrder: string[];
   entityName: string;
-  onTransition: (targetStageId: string) => void;
+  onTransition: (targetStageId: string, extras?: PipelineTransitionExtras) => void;
   transitionInProgress?: boolean;
   onArchive?: () => void;
   onArchiveSuccessful?: () => void;
@@ -49,6 +50,10 @@ export const PipelineActionMenu = ({
     [stage.allowedTransitions, stageOrder],
   );
 
+  const [reasonForm] = Form.useForm<{ reason: string; note?: string }>();
+  const [pendingTransition, setPendingTransition] = useState<string | null>(null);
+  const [reasonModalOpen, setReasonModalOpen] = useState(false);
+
   void _entityName;
 
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
@@ -87,12 +92,67 @@ export const PipelineActionMenu = ({
     label: resolveStageLabel(stageId, stageLookup),
   }));
 
-  const handleTransition = (targetStageId: string) => {
+  const moveReasonKey = resolveMoveReasonKey(stage.id);
+  const moveReasons = MOVE_REASON_MAP[moveReasonKey] ?? MOVE_REASON_MAP.DEFAULT;
+  const reasonOptions = moveReasons.map((reason) => ({ value: reason, label: reason }));
+
+  const submitTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
     if (!targetStageId) {
       return;
     }
-    onTransition(targetStageId);
+    onTransition(targetStageId, extras);
   };
+
+  const initiateTransition = (targetStageId: string) => {
+    if (!targetStageId) {
+      return;
+    }
+    if (stage.pipelineType === 'PUSH') {
+      const defaultReason = reasonForm.getFieldValue('reason') ?? reasonOptions[0]?.value;
+      if (defaultReason) {
+        reasonForm.setFieldsValue({ reason: defaultReason });
+      }
+      setPendingTransition(targetStageId);
+      setReasonModalOpen(true);
+      return;
+    }
+    submitTransition(targetStageId);
+  };
+
+  const handleReasonModalCancel = () => {
+    setReasonModalOpen(false);
+    setPendingTransition(null);
+    reasonForm.resetFields();
+  };
+
+  const handleReasonModalConfirm = async () => {
+    if (!pendingTransition) {
+      return;
+    }
+    try {
+      const values = await reasonForm.validateFields();
+      const extras: PipelineTransitionExtras = {
+        reason: values.reason,
+        note: values.note?.trim() ? values.note.trim() : undefined,
+      };
+      submitTransition(pendingTransition, extras);
+      setReasonModalOpen(false);
+      setPendingTransition(null);
+      reasonForm.resetFields();
+    } catch {
+      // validation handled by the form
+    }
+  };
+
+  useEffect(() => {
+    if (!reasonModalOpen) {
+      return;
+    }
+    const currentReason = reasonForm.getFieldValue('reason');
+    if (!currentReason && reasonOptions[0]) {
+      reasonForm.setFieldsValue({ reason: reasonOptions[0].value });
+    }
+  }, [reasonForm, reasonModalOpen, reasonOptions]);
 
   const isPromoteStage = stage.id === 'ATTIVO';
   const showPromote = onPromote && isPromoteStage;
@@ -108,7 +168,7 @@ export const PipelineActionMenu = ({
               >
                 <Button
                   type="primary"
-                  onClick={() => primaryForward && handleTransition(primaryForward)}
+                  onClick={() => primaryForward && initiateTransition(primaryForward)}
                   disabled={disableTransitions}
                 >
                   Sposta avanti
@@ -118,7 +178,7 @@ export const PipelineActionMenu = ({
               <Dropdown
                 menu={{
                   items: forwardMenu,
-                  onClick: ({ key }) => handleTransition(key as string),
+                  onClick: ({ key }) => initiateTransition(key as string),
                 }}
                 trigger={['click']}
                 disabled={disableTransitions}
@@ -140,7 +200,7 @@ export const PipelineActionMenu = ({
                 title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
               >
                 <Button
-                  onClick={() => primaryBackward && handleTransition(primaryBackward)}
+                  onClick={() => primaryBackward && submitTransition(primaryBackward)}
                   disabled={disableTransitions}
                 >
                   Sposta indietro
@@ -150,7 +210,7 @@ export const PipelineActionMenu = ({
               <Dropdown
                 menu={{
                   items: backwardMenu,
-                  onClick: ({ key }) => handleTransition(key as string),
+                  onClick: ({ key }) => submitTransition(key as string),
                 }}
                 trigger={['click']}
                 disabled={disableTransitions}
@@ -196,6 +256,37 @@ export const PipelineActionMenu = ({
           {feedback.message}
         </Typography.Text>
       ) : null}
+      <Modal
+        open={reasonModalOpen}
+        title="Motivazione avanzamento"
+        onCancel={handleReasonModalCancel}
+        onOk={handleReasonModalConfirm}
+        okText="Conferma"
+        destroyOnClose
+      >
+        <Form form={reasonForm} layout="vertical" preserve={false}>
+          <Form.Item
+            name="reason"
+            label="Motivazione"
+            rules={[{ required: true, message: 'Seleziona una motivazione' }]}
+          >
+            <Select
+              placeholder="Seleziona la motivazione"
+              options={reasonOptions}
+              showSearch
+              optionFilterProp="label"
+            />
+          </Form.Item>
+          <Form.Item name="note" label="Nota (opzionale)">
+            <Input.TextArea
+              autoSize={{ minRows: 3, maxRows: 6 }}
+              maxLength={280}
+              showCount
+              allowClear
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };

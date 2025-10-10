@@ -6,6 +6,7 @@ import { Api, isRetryablePipelineError } from '../lib';
 import { PIPELINE_PUSH_STAGES, type Lead, type PipelineMetricSnapshot, type PipelineSummary } from '../types';
 import type { SalesStageDefinition } from '../types';
 import type { PipelineTransitionRequest, PipelineTransitionResponse } from '../lib';
+import type { PipelineTransitionExtras } from '../domain/pipeline/types';
 
 const REVALIDATION_OPTIONS = {
   refetchOnWindowFocus: true,
@@ -60,7 +61,7 @@ export interface UsePushPipelineBoardResult {
   error: unknown;
   transitionMutation: TransitionMutationType;
   transitionLead: (
-    params: { lead: Lead; toStage: string },
+    params: { lead: Lead; toStage: string; extras?: PipelineTransitionExtras },
     options?: Parameters<TransitionMutationType['mutate']>[1],
   ) => void;
 }
@@ -227,7 +228,7 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
   const leads = useMemo<Lead[]>(() => columns.flatMap((column) => column.leads), [columns]);
 
   const transitionLead = (
-    { lead, toStage }: { lead: Lead; toStage: string },
+    { lead, toStage, extras }: { lead: Lead; toStage: string; extras?: PipelineTransitionExtras },
     options?: Parameters<typeof transitionMutation.mutate>[1],
   ) => {
     const payload: PushTransitionVariables = {
@@ -237,6 +238,9 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
       fromStage: lead.status,
       leadSnapshot: lead,
       retryAttempt: 0,
+      reason: extras?.reason,
+      note: extras?.note,
+      clientType: extras?.clientType,
     };
 
     try {

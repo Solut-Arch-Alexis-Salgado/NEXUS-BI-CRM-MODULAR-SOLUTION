@@ -26,3 +26,30 @@ export const getAllowedTransitions = (
   pipelineType: UnifiedPipelineStage['pipelineType'],
   stageId: string,
 ): string[] => PIPELINE_RULES[pipelineType]?.[stageId] ?? [];
+
+export const MOVE_REASON_MAP = {
+  NUOVI_LEAD: ['Interesse iniziale', 'Richiesta informazioni'],
+  QUALIFICATI: ['Budget confermato/stimato', 'Decision maker identificato'],
+  PROPOSTA: ['Proposta inviata', 'Call/Meeting programmato'],
+  NEGOZIAZIONE: ['Contratto/Ordine in revisione', 'Termini negoziati'],
+  ATTIVO: ['Vendita conclusa', 'Upsell effettuato'],
+  DEFAULT: ['Aggiornamento pipeline'],
+} as const;
+
+export type MoveReasonKey = keyof typeof MOVE_REASON_MAP;
+
+const NORMALIZED_MOVE_STAGE: Record<string, MoveReasonKey> = {
+  NUOVI: 'NUOVI_LEAD',
+  NUOVI_LEAD: 'NUOVI_LEAD',
+  QUALIFICATI: 'QUALIFICATI',
+  PROPOSTA: 'PROPOSTA',
+  NEGOZIAZIONE: 'NEGOZIAZIONE',
+  ATTIVO: 'ATTIVO',
+};
+
+export const resolveMoveReasonKey = (stageId?: string | null): MoveReasonKey => {
+  if (!stageId) {
+    return 'DEFAULT';
+  }
+  return NORMALIZED_MOVE_STAGE[stageId] ?? 'DEFAULT';
+};

@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Descriptions, Empty, List, Modal, Space, Spin, Tabs, Tag, Typography } from 'antd';
+import { Descriptions, Empty, List, Modal, Select, Space, Spin, Tabs, Tag, Typography } from 'antd';
 import type { TabsProps } from 'antd';
 import { Api, formatDateIt, formatEuro, formatTimeIt } from '../lib';
 import type {
+  ClientType,
   Contact,
   JournalEntry,
   Lead,
@@ -24,7 +25,14 @@ interface LeadQuickModalProps {
   open: boolean;
   target: QuickViewTarget | null;
   onClose: () => void;
+  clientType?: ClientType;
+  onClientTypeChange?: (leadId: string, value: ClientType | undefined) => void;
 }
+
+const CLIENT_TYPE_OPTIONS: { label: string; value: ClientType }[] = [
+  { label: 'Tabaccheria', value: 'Tabaccheria' },
+  { label: 'Negoziante', value: 'Negoziante' },
+];
 
 const formatDateLabel = (value?: string | null) => {
   if (!value) {
@@ -91,60 +99,13 @@ const RecommendationList = ({ items }: { items: Recommendation[] }) => {
   );
 };
 
-const buildInfoItems = (target: QuickViewTarget | null) => {
-  if (!target) {
-    return [];
-  }
-  if (target.type === 'lead') {
-    const lead = target.entity;
-    return [
-      { label: 'Pipeline', children: <Tag color="geekblue">PUSH</Tag> },
-      { label: 'Stage', children: <Tag>{stageCodeToLabel(lead.status)}</Tag> },
-      {
-        label: 'Valore',
-        children: formatEuro(lead.value ?? lead.valueSummary?.amount ?? null),
-      },
-      { label: 'Probabilità', children: lead.probability ? `${Math.round(lead.probability * 100)}%` : '—' },
-      { label: 'Creato il', children: formatDateTimeLabel(lead.createdAt) },
-      { label: 'Aggiornato il', children: formatDateTimeLabel(lead.updatedAt) },
-      { label: 'Note', children: lead.notes ?? '—' },
-    ];
-  }
-  if (target.type === 'pull') {
-    const item = target.entity;
-    return [
-      { label: 'Pipeline', children: <Tag color="green">PULL</Tag> },
-      { label: 'Stato', children: <Tag color="blue">{stageCodeToLabel(item.status)}</Tag> },
-      { label: 'Valore atteso', children: formatEuro(item.expectedValue ?? null) },
-      { label: 'Ultimo ordine', children: formatDateLabel(item.lastOrderDate) },
-      { label: 'Creato il', children: formatDateTimeLabel(item.createdAt) },
-      { label: 'Aggiornato il', children: formatDateTimeLabel(item.updatedAt) },
-      { label: 'Note', children: item.notes ?? '—' },
-    ];
-  }
-  const contact = target.entity;
-  return [
-    { label: 'Territorio', children: <Tag color="purple">{contact.territory}</Tag> },
-    { label: 'Email', children: contact.email ?? '—' },
-    { label: 'Telefono', children: contact.phone ?? '—' },
-    { label: 'Ultimo ordine', children: formatDateLabel(contact.lastOrderDate) },
-    { label: 'Valore vita', children: formatEuro(contact.lifetimeValue ?? null) },
-    {
-      label: 'Tag',
-      children: contact.tags?.length ? (
-        <Space size={4} wrap>
-          {contact.tags.map((tag) => (
-            <Tag key={tag}>{tag}</Tag>
-          ))}
-        </Space>
-      ) : (
-        '—'
-      ),
-    },
-  ];
-};
-
-export const LeadQuickModal = ({ open, target, onClose }: LeadQuickModalProps) => {
+export const LeadQuickModal = ({
+  open,
+  target,
+  onClose,
+  clientType,
+  onClientTypeChange,
+}: LeadQuickModalProps) => {
   const contactId = target
     ? target.type === 'contact'
       ? target.entity.id
@@ -170,7 +131,89 @@ export const LeadQuickModal = ({ open, target, onClose }: LeadQuickModalProps) =
     enabled: open && !!contactId,
   });
 
-  const infoItems = useMemo(() => buildInfoItems(target), [target]);
+  const [localClientType, setLocalClientType] = useState<ClientType | undefined>(clientType);
+
+  useEffect(() => {
+    setLocalClientType(clientType);
+  }, [clientType, target]);
+
+  const handleClientTypeChange = useCallback(
+    (value: ClientType | undefined) => {
+      setLocalClientType(value ?? undefined);
+      if (target?.type === 'lead') {
+        onClientTypeChange?.(target.entity.id, value);
+      }
+    },
+    [onClientTypeChange, target],
+  );
+
+  const infoItems = useMemo(() => {
+    if (!target) {
+      return [];
+    }
+    if (target.type === 'lead') {
+      const lead = target.entity;
+      return [
+        {
+          label: 'Tipo cliente',
+          children: (
+            <Select<ClientType>
+              placeholder="Seleziona il tipo di cliente"
+              options={CLIENT_TYPE_OPTIONS}
+              value={localClientType}
+              onChange={(value) => handleClientTypeChange(value as ClientType | undefined)}
+              allowClear
+            />
+          ),
+        },
+        { label: 'Pipeline', children: <Tag color="geekblue">PUSH</Tag> },
+        { label: 'Stage', children: <Tag>{stageCodeToLabel(lead.status)}</Tag> },
+        {
+          label: 'Valore',
+          children: formatEuro(lead.value ?? lead.valueSummary?.amount ?? null),
+        },
+        {
+          label: 'Probabilità',
+          children: lead.probability ? `${Math.round(lead.probability * 100)}%` : '—',
+        },
+        { label: 'Creato il', children: formatDateTimeLabel(lead.createdAt) },
+        { label: 'Aggiornato il', children: formatDateTimeLabel(lead.updatedAt) },
+        { label: 'Note', children: lead.notes ?? '—' },
+      ];
+    }
+    if (target.type === 'pull') {
+      const item = target.entity;
+      return [
+        { label: 'Pipeline', children: <Tag color="green">PULL</Tag> },
+        { label: 'Stato', children: <Tag color="blue">{stageCodeToLabel(item.status)}</Tag> },
+        { label: 'Valore atteso', children: formatEuro(item.expectedValue ?? null) },
+        { label: 'Ultimo ordine', children: formatDateLabel(item.lastOrderDate) },
+        { label: 'Creato il', children: formatDateTimeLabel(item.createdAt) },
+        { label: 'Aggiornato il', children: formatDateTimeLabel(item.updatedAt) },
+        { label: 'Note', children: item.notes ?? '—' },
+      ];
+    }
+    const contact = target.entity;
+    return [
+      { label: 'Territorio', children: <Tag color="purple">{contact.territory}</Tag> },
+      { label: 'Email', children: contact.email ?? '—' },
+      { label: 'Telefono', children: contact.phone ?? '—' },
+      { label: 'Ultimo ordine', children: formatDateLabel(contact.lastOrderDate) },
+      { label: 'Valore vita', children: formatEuro(contact.lifetimeValue ?? null) },
+      {
+        label: 'Tag',
+        children: contact.tags?.length ? (
+          <Space size={4} wrap>
+            {contact.tags.map((tag) => (
+              <Tag key={tag}>{tag}</Tag>
+            ))}
+          </Space>
+        ) : (
+          '—'
+        ),
+      },
+    ];
+  }, [handleClientTypeChange, localClientType, target]);
   const timelineEvents = useMemo<JournalEntry[]>(() => {
     if (!journalQuery.data?.length) {
       return [];

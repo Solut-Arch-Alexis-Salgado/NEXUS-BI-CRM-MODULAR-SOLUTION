@@ -32,6 +32,11 @@ export const TimelineItem = ({ event }: TimelineItemProps) => {
   const isStageChange = STAGE_EVENT_TYPES.has(event.type) && event.from_stage && event.to_stage;
   const isArchiveEvent = ARCHIVE_EVENT_TYPES.has(event.type);
   const note = event.note ?? (typeof event.payload?.note === 'string' ? event.payload.note : undefined);
+  const moveReason = isStageChange
+    ? typeof event.payload?.reason === 'string'
+      ? (event.payload.reason as string)
+      : undefined
+    : undefined;
   const archiveReason = isArchiveEvent
     ? getArchiveReasonLabel(event.payload?.reason as ArchiveReason | undefined)
     : undefined;
@@ -48,6 +53,7 @@ export const TimelineItem = ({ event }: TimelineItemProps) => {
             <span className="tl-badge">{stageCodeToLabel(event.from_stage)}</span>
             <span className="tl-arrow">→</span>
             <span className="tl-badge">{stageCodeToLabel(event.to_stage)}</span>
+            {moveReason ? <span className="tl-badge">{moveReason}</span> : null}
           </div>
           <div className="tl-meta">
             <span className="tl-actor">{event.performed_by ?? '—'}</span>
