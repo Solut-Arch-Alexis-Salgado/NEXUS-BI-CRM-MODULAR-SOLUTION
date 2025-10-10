@@ -3,6 +3,7 @@ import { Card, Empty, Space, Typography } from 'antd';
 import type { Lead, SalesStageDefinition } from '../types';
 import type { UnifiedPipelineStage } from '../domain/pipeline/types';
 import { PipelineActionMenu } from './pipeline/ActionMenu';
+import './pipeline/KanbanColumn.css';
 
 interface KanbanColumnProps {
   stage: SalesStageDefinition;
@@ -90,6 +91,7 @@ export const KanbanColumn = ({
           </Typography.Text>
         </Space>
       }
+      className="pipeline-kanban-card"
       loading={loading}
       bordered
       style={{ minHeight: 360 }}
@@ -103,6 +105,7 @@ export const KanbanColumn = ({
           const allowStandardArchive = stage.status === 'NUOVI' || stage.status === 'ATTIVO' || stage.status === 'PERSO';
           const allowPositiveArchive = stage.status === 'ATTIVO';
           const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
+          const canPromoteFromStage = stage.status === 'ATTIVO';
           return (
             <Card key={lead.id} size="small" bordered style={{ background: '#fafafa' }}>
               <Space direction="vertical" size={12} style={{ width: '100%' }}>
@@ -115,7 +118,9 @@ export const KanbanColumn = ({
                     entityName={lead.title}
                     onTransition={(targetStageId) => onTransition(lead, targetStageId)}
                     transitionInProgress={transitioningLeadId === lead.id}
-                    onPromote={onPromoteLead ? () => onPromoteLead(lead) : undefined}
+                    onPromote={
+                      onPromoteLead && canPromoteFromStage ? () => onPromoteLead(lead) : undefined
+                    }
                     onArchive={
                       canArchive && onArchiveLead && allowStandardArchive
                         ? () => onArchiveLead(lead)

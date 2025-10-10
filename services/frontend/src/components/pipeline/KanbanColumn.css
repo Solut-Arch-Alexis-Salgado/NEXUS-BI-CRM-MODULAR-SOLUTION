@@ -1,0 +1,15 @@
+.pipeline-kanban-card {
+  height: 100%;
+}
+
+.pipeline-kanban-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .pipeline-kanban-card {
+    min-width: 260px;
+  }
+}
