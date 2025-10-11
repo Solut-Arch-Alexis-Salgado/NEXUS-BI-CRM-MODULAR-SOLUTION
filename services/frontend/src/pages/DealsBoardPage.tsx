@@ -29,6 +29,7 @@ type FeedbackEntry = { type: 'success' | 'error'; message: string };
 type FeedbackMap = Record<string, FeedbackEntry>;
 
 type ArchiveMode = 'standard' | 'success';
+type ArchiveOutcome = 'success' | 'negative';
 
 interface ArchiveMutationVariables {
   target: ArchiveTarget;
@@ -58,7 +59,7 @@ const DealsBoardPage = () => {
   const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
   const [promotionLead, setPromotionLead] = useState<Lead | null>(null);
   const [archiveFlow, setArchiveFlow] = useState<
-    { target: ArchiveTarget; mode: 'standard' | 'success' } | null
+    { target: ArchiveTarget; mode: ArchiveMode; outcome: ArchiveOutcome } | null
   >(null);
   const [transitioningLeadId, setTransitioningLeadId] = useState<string | null>(null);
   const [transitioningItemId, setTransitioningItemId] = useState<string | null>(null);
@@ -371,6 +372,7 @@ const DealsBoardPage = () => {
 
   const archiveTarget = archiveFlow?.target ?? null;
   const archiveMode = archiveFlow?.mode ?? 'standard';
+  const archiveOutcome: ArchiveOutcome = archiveFlow?.outcome ?? 'negative';
   const archiveStage = archiveTarget
     ? archiveTarget.type === 'PULL'
       ? archiveTarget.item.status
@@ -381,22 +383,16 @@ const DealsBoardPage = () => {
     if (!archivePipeline || !archiveStage) {
       return [];
     }
-    if (archiveMode === 'success') {
-      return ['Successfully'];
-    }
-    return getArchiveReasons(archivePipeline, archiveStage);
-  }, [archiveMode, archivePipeline, archiveStage]);
+    return getArchiveReasons(archivePipeline, archiveStage, archiveOutcome);
+  }, [archiveOutcome, archivePipeline, archiveStage]);
   const archiveReasonOptions = archiveReasons.map((reason) => ({
     value: reason as ArchiveReason,
     label: reason,
   }));
-  const archiveDefaultReason: ArchiveReason | undefined =
-    archiveMode === 'success'
-      ? ('Successfully' as ArchiveReason)
-      : archiveReasonOptions[0]?.value;
+  const archiveDefaultReason: ArchiveReason | undefined = archiveReasonOptions[0]?.value;
   const archiveNoteRequired =
-    archiveMode === 'success' ? false : archiveStage === 'PERSO' || archiveStage === 'NUOVI';
-  const archiveReasonDisabled = archiveMode === 'success';
+    archiveOutcome === 'success' ? false : archiveStage === 'PERSO' || archiveStage === 'NUOVI';
+  const archiveReasonDisabled = archiveOutcome === 'success';
 
   const archivingEntityId = useMemo(() => {
     if (!archiveTarget || !archiveMutation.isPending) {
@@ -611,12 +607,22 @@ const DealsBoardPage = () => {
             }}
             onArchiveLead={
               canArchive
-                ? (lead) => setArchiveFlow({ target: { type: 'PUSH', lead }, mode: 'standard' })
+                ? (lead, outcome) =>
+                    setArchiveFlow({
+                      target: { type: 'PUSH', lead },
+                      mode: outcome === 'success' ? 'success' : 'standard',
+                      outcome,
+                    })
                 : undefined
             }
             onArchiveLeadSuccessfully={
               canArchive
-                ? (lead) => setArchiveFlow({ target: { type: 'PUSH', lead }, mode: 'success' })
+                ? (lead) =>
+                    setArchiveFlow({
+                      target: { type: 'PUSH', lead },
+                      mode: 'success',
+                      outcome: 'success',
+                    })
                 : undefined
             }
             onTransition={handlePushTransition}
@@ -637,12 +643,22 @@ const DealsBoardPage = () => {
           onItemClick={handlePullItemClick}
           onArchiveItem={
             canArchive
-              ? (item) => setArchiveFlow({ target: { type: 'PULL', item }, mode: 'standard' })
+              ? (item, outcome) =>
+                  setArchiveFlow({
+                    target: { type: 'PULL', item },
+                    mode: outcome === 'success' ? 'success' : 'standard',
+                    outcome,
+                  })
               : undefined
           }
           onArchiveItemSuccessfully={
             canArchive
-              ? (item) => setArchiveFlow({ target: { type: 'PULL', item }, mode: 'success' })
+              ? (item) =>
+                  setArchiveFlow({
+                    target: { type: 'PULL', item },
+                    mode: 'success',
+                    outcome: 'success',
+                  })
               : undefined
           }
           archivingItemId={archiveTarget?.type === 'PULL' ? archivingEntityId : null}
@@ -692,6 +708,9 @@ const DealsBoardPage = () => {
       <ArchiveModal
         open={!!archiveTarget}
         target={archiveTarget}
+        pipelineType={archivePipeline ?? 'PUSH'}
+        stageKey={archiveStage ?? 'DEFAULT'}
+        outcome={archiveOutcome}
         confirmLoading={archiveMutation.isPending}
         defaultReason={archiveDefaultReason}
         reasonOptions={archiveReasonOptions}
@@ -704,7 +723,7 @@ const DealsBoardPage = () => {
         onConfirm={({ reason, note }) => {
           if (archiveTarget) {
             const normalizedReason =
-              archiveMode === 'success' ? ('Successfully' as ArchiveReason) : reason;
+              archiveOutcome === 'success' ? ('Successfully' as ArchiveReason) : reason;
             archiveMutation.mutate({
               target: archiveTarget,
               reason: normalizedReason,

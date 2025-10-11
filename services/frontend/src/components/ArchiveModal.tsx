@@ -9,6 +9,9 @@ export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item:
 interface ArchiveModalProps {
   open: boolean;
   target: ArchiveTarget | null;
+  pipelineType: PipelineType;
+  stageKey: string;
+  outcome?: 'success' | 'negative';
   onCancel: () => void;
   onConfirm: (values: { reason: ArchiveReason; note?: string }) => void;
   confirmLoading?: boolean;
@@ -21,6 +24,9 @@ interface ArchiveModalProps {
 export const ArchiveModal = ({
   open,
   target,
+  pipelineType,
+  stageKey,
+  outcome = 'negative',
   onCancel,
   onConfirm,
   confirmLoading,
@@ -30,17 +36,12 @@ export const ArchiveModal = ({
   noteRequired,
 }: ArchiveModalProps) => {
   const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
-  const pipelineType: PipelineType = target?.type ?? 'PUSH';
-  const stageKey = target
-    ? target.type === 'PULL'
-      ? target.item.status
-      : target.lead.status
-    : 'DEFAULT';
+  const ctxOutcome = outcome ?? 'negative';
   const reasons = useMemo(
-    () => getArchiveReasons(pipelineType, stageKey ?? 'DEFAULT'),
-    [pipelineType, stageKey],
+    () => getArchiveReasons(pipelineType, stageKey ?? 'DEFAULT', ctxOutcome),
+    [pipelineType, stageKey, ctxOutcome],
   );
-  const successOnly = reasons.length === 1 && reasons[0] === 'Successfully';
+  const successOnly = ctxOutcome === 'success' && reasons.length === 1 && reasons[0] === 'Successfully';
   const options = useMemo(() => {
     if (reasonOptions && reasonOptions.length > 0) {
       return reasonOptions;
