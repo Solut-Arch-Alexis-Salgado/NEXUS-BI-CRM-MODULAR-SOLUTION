@@ -58,10 +58,20 @@ export const PipelineBoard = ({
 
   const renderColumn = (column: PushPipelineColumn, position: 'top' | 'bottom', keySuffix = '') => {
     const baseClass = 'pipeline-board__column';
-    const className =
-      position === 'bottom'
-        ? `${baseClass} ${baseClass}--bottom`
-        : `${baseClass}`;
+    const variantClass =
+      column.stage.status === 'ATTIVO'
+        ? 'wonColumn'
+        : column.stage.status === 'PERSO'
+          ? 'lostColumn'
+          : '';
+    const className = [
+      baseClass,
+      position === 'bottom' ? `${baseClass}--bottom` : '',
+      'kanban-column',
+      variantClass,
+    ]
+      .filter(Boolean)
+      .join(' ');
     return (
       <div className={className} key={`${column.stage.status}${keySuffix}`}>
         {loading || column.query.isLoading ? (

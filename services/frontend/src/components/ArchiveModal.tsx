@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
 import type { ArchiveReason } from '../lib';
-import { getFallbackArchiveReasonOptions } from '../domain/pipeline/archive';
-import type { Lead, PullPipelineItem } from '../types';
+import { getArchiveReasons } from '../domain/pipeline/archive';
+import type { Lead, PipelineType, PullPipelineItem } from '../types';
 
 export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item: PullPipelineItem };
 
@@ -30,48 +30,52 @@ export const ArchiveModal = ({
   noteRequired,
 }: ArchiveModalProps) => {
   const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
-  const fallbackOptions = useMemo(() => {
-    if (!target) {
-      return getFallbackArchiveReasonOptions();
-    }
-    const stageId = target.type === 'PULL' ? target.item.status : target.lead.status;
-    return getFallbackArchiveReasonOptions(stageId);
-  }, [target]);
-
+  const pipelineType: PipelineType = target?.type ?? 'PUSH';
+  const stageKey = target
+    ? target.type === 'PULL'
+      ? target.item.status
+      : target.lead.status
+    : 'DEFAULT';
+  const reasons = useMemo(
+    () => getArchiveReasons(pipelineType, stageKey ?? 'DEFAULT'),
+    [pipelineType, stageKey],
+  );
+  const successOnly = reasons.length === 1 && reasons[0] === 'Successfully';
   const options = useMemo(() => {
-    if (!reasonOptions || reasonOptions.length === 0) {
-      return fallbackOptions;
-    }
-    if (reasonDisabled) {
+    if (reasonOptions && reasonOptions.length > 0) {
       return reasonOptions;
     }
-    const merged = new Map<ArchiveReason, string>();
-    reasonOptions.forEach((option) => {
-      merged.set(option.value, option.label);
-    });
-    fallbackOptions.forEach((option) => {
-      if (!merged.has(option.value)) {
-        merged.set(option.value, option.label);
-      }
-    });
-    return Array.from(merged.entries()).map(([value, label]) => ({ value, label }));
-  }, [fallbackOptions, reasonDisabled, reasonOptions]);
+    return reasons.map((reason) => ({ value: reason as ArchiveReason, label: reason }));
+  }, [reasonOptions, reasons]);
 
   useEffect(() => {
     if (!open) {
       form.resetFields();
       return;
     }
-    const initialReason = defaultReason ?? form.getFieldValue('reason') ?? options[0]?.value;
+    const preferredReason = successOnly ? ('Successfully' as ArchiveReason) : defaultReason;
+    const initialReason = preferredReason ?? form.getFieldValue('reason') ?? options[0]?.value;
     if (initialReason) {
       form.setFieldsValue({ reason: initialReason });
     }
-  }, [open, form, defaultReason, options]);
+  }, [open, form, defaultReason, options, successOnly]);
 
   const handleOk = async () => {
+    if (successOnly) {
+      const noteValue = form.getFieldValue('note');
+      onConfirm({
+        reason: 'Successfully',
+        note: typeof noteValue === 'string' && noteValue.trim() ? noteValue.trim() : undefined,
+      });
+      return;
+    }
     const values = await form.validateFields();
+    const chosen = values.reason;
+    if (!chosen) {
+      return;
+    }
     onConfirm({
-      reason: values.reason,
+      reason: chosen,
       note: values.note?.trim() ? values.note.trim() : undefined,
     });
   };
@@ -111,19 +115,21 @@ export const ArchiveModal = ({
           </Space>
         ) : null}
         <Form form={form} layout="vertical" preserve={false}>
-          <Form.Item
-            name="reason"
-            label="Motivazione"
-            rules={[{ required: true, message: 'Inserisci la motivazione dell\'archiviazione' }]}
-          >
-            <Select
-              placeholder="Seleziona una motivazione"
-              options={options}
-              showSearch
-              optionFilterProp="label"
-              disabled={reasonDisabled || options.length <= 1}
-            />
-          </Form.Item>
+          {!successOnly ? (
+            <Form.Item
+              name="reason"
+              label="Motivazione"
+              rules={[{ required: true, message: 'Inserisci la motivazione dell\'archiviazione' }]}
+            >
+              <Select
+                placeholder="Seleziona una motivazione"
+                options={options}
+                showSearch
+                optionFilterProp="label"
+                disabled={reasonDisabled || options.length <= 1}
+              />
+            </Form.Item>
+          ) : null}
           <Form.Item
             name="note"
             label={noteRequired ? 'Note' : 'Nota (opzionale)'}

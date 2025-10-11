@@ -1,7 +1,6 @@
 import { formatDateIt, formatTimeIt } from '../../lib/format';
 import { stageCodeToLabel } from '../../lib/labels';
 import type { ArchiveReason } from '../../lib';
-import { getArchiveReasonLabel } from '../../domain/pipeline/archive';
 import type { JournalEntry } from '../../types';
 
 const STAGE_EVENT_TYPES = new Set(['stage_transition', 'lead_recycle', 'order_reopen', 'rework']);
@@ -38,7 +37,9 @@ export const TimelineItem = ({ event }: TimelineItemProps) => {
       : undefined
     : undefined;
   const archiveReason = isArchiveEvent
-    ? getArchiveReasonLabel(event.payload?.reason as ArchiveReason | undefined)
+    ? (typeof event.payload?.reason === 'string'
+        ? (event.payload.reason as ArchiveReason)
+        : undefined)
     : undefined;
   const archiveStageLabel = isArchiveEvent && event.from_stage ? stageCodeToLabel(event.from_stage) : undefined;
   const stageEventLabel = STAGE_EVENT_LABELS[event.type] ?? 'Cambio stage';

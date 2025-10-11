@@ -8,6 +8,7 @@ import type { PullBoardColumn } from '../hooks/usePullPipelineBoard';
 import { PipelineActionMenu } from './pipeline/ActionMenu';
 import { PULL_STAGE_MAP } from '../domain/pipeline/adapters';
 import type { PipelineTransitionExtras } from '../domain/pipeline/types';
+import './PipelineBoard.css';
 
 interface PullPipelineBoardProps {
   columns: PullBoardColumn[];
@@ -86,18 +87,18 @@ const PullPipelineCard = ({
       bordered
       style={{ minHeight: 360 }}
     >
-      <Space direction="vertical" size={12} style={{ width: '100%' }}>
-        {column.items.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nessun cliente" />
-        ) : (
-          column.items.map((item) => {
+      {column.items.length === 0 ? (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nessun cliente" />
+      ) : (
+        <div className="kanban-list">
+          {column.items.map((item) => {
             const feedback = feedbackByItem?.[item.id];
             const itemStage = stageLookup[item.status];
             const allowStandardArchive = item.status === 'EVASO' || item.status === 'NON_EVASO';
             const allowPositiveArchive = item.status === 'EVASO';
             const archiveDisabled = archivingItemId === item.id || transitioningItemId === item.id;
             return (
-              <Card key={item.id} size="small" bordered style={{ background: '#fafafa' }}>
+              <Card key={item.id} size="small" bordered className="deal-card" style={{ background: '#fafafa' }}>
                 <Space direction="vertical" size={10} style={{ width: '100%' }}>
                   <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
                     <Typography.Link
@@ -148,9 +149,9 @@ const PullPipelineCard = ({
                 </Space>
               </Card>
             );
-          })
-        )}
-      </Space>
+          })}
+        </div>
+      )}
     </Card>
   );
 };
