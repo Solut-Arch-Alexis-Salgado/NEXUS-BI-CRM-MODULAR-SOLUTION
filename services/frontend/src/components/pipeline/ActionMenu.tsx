@@ -3,6 +3,7 @@ import { Button, Dropdown, Form, Input, Modal, Select, Tooltip, Typography } fro
 import type { MenuProps } from 'antd';
 import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../../domain/pipeline/types';
 import { MOVE_REASON_MAP, resolveMoveReasonKey } from '../../domain/pipeline/rules';
+import type { ClientType } from '../../types';
 import './ActionMenu.css';
 
 interface PipelineActionMenuProps {
@@ -51,8 +52,11 @@ export const PipelineActionMenu = ({
   );
 
   const [reasonForm] = Form.useForm<{ reason: string; note?: string }>();
+  const [qualificationForm] = Form.useForm<{ clientType: ClientType; reason: string; note?: string }>();
   const [pendingTransition, setPendingTransition] = useState<string | null>(null);
   const [reasonModalOpen, setReasonModalOpen] = useState(false);
+  const [qualificationModalOpen, setQualificationModalOpen] = useState(false);
+  const [qualificationValid, setQualificationValid] = useState(false);
 
   void _entityName;
 
@@ -108,6 +112,16 @@ export const PipelineActionMenu = ({
       return;
     }
     if (stage.pipelineType === 'PUSH') {
+      if (stage.id === 'NUOVI' && targetStageId === 'QUALIFICATI') {
+        const defaultReason = reasonOptions[0]?.value;
+        setPendingTransition(targetStageId);
+        setQualificationModalOpen(true);
+        if (defaultReason) {
+          qualificationForm.setFieldsValue({ reason: defaultReason });
+        }
+        setQualificationValid(Boolean(defaultReason) && Boolean(qualificationForm.getFieldValue('clientType')));
+        return;
+      }
       const defaultReason = reasonForm.getFieldValue('reason') ?? reasonOptions[0]?.value;
       if (defaultReason) {
         reasonForm.setFieldsValue({ reason: defaultReason });
@@ -123,6 +137,13 @@ export const PipelineActionMenu = ({
     setReasonModalOpen(false);
     setPendingTransition(null);
     reasonForm.resetFields();
+  };
+
+  const resetQualificationModal = () => {
+    setQualificationModalOpen(false);
+    setPendingTransition(null);
+    setQualificationValid(false);
+    qualificationForm.resetFields();
   };
 
   const handleReasonModalConfirm = async () => {
@@ -144,6 +165,24 @@ export const PipelineActionMenu = ({
     }
   };
 
+  const handleQualificationConfirm = async () => {
+    if (!pendingTransition) {
+      return;
+    }
+    try {
+      const values = await qualificationForm.validateFields();
+      const extras: PipelineTransitionExtras = {
+        reason: values.reason,
+        clientType: values.clientType,
+        note: values.note?.trim() ? values.note.trim() : undefined,
+      };
+      submitTransition(pendingTransition, extras);
+      resetQualificationModal();
+    } catch {
+      // handled by form validation
+    }
+  };
+
   useEffect(() => {
     if (!reasonModalOpen) {
       return;
@@ -153,6 +192,18 @@ export const PipelineActionMenu = ({
       reasonForm.setFieldsValue({ reason: reasonOptions[0].value });
     }
   }, [reasonForm, reasonModalOpen, reasonOptions]);
+
+  useEffect(() => {
+    if (!qualificationModalOpen) {
+      return;
+    }
+    const values = qualificationForm.getFieldsValue();
+    const nextReason = values.reason ?? reasonOptions[0]?.value;
+    if (!values.reason && nextReason) {
+      qualificationForm.setFieldsValue({ ...values, reason: nextReason });
+    }
+    setQualificationValid(Boolean(nextReason) && Boolean(values.clientType));
+  }, [qualificationForm, qualificationModalOpen, reasonOptions]);
 
   const isPromoteStage = stage.id === 'ATTIVO';
   const showPromote = onPromote && isPromoteStage;
@@ -284,6 +335,58 @@ export const PipelineActionMenu = ({
               showCount
               allowClear
             />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <Modal
+        open={qualificationModalOpen}
+        title="Qualifica lead"
+        onCancel={resetQualificationModal}
+        onOk={handleQualificationConfirm}
+        okText="Conferma"
+        okButtonProps={{ disabled: !qualificationValid }}
+        destroyOnClose
+      >
+        <Form
+          form={qualificationForm}
+          layout="vertical"
+          preserve={false}
+          onValuesChange={() => {
+            const values = qualificationForm.getFieldsValue();
+            setQualificationValid(Boolean(values.clientType) && Boolean(values.reason));
+          }}
+        >
+          <Form.Item
+            name="clientType"
+            label="Tipo cliente"
+            rules={[{ required: true, message: 'Seleziona il tipo cliente' }]}
+          >
+            <Select<ClientType>
+              placeholder="Seleziona il tipo di cliente"
+              options={[
+                { label: 'Tabaccheria', value: 'Tabaccheria' },
+                { label: 'Negoziante', value: 'Negoziante' },
+                { label: 'Distributore', value: 'Distributore' },
+                { label: 'Corporate', value: 'Corporate' },
+              ]}
+              showSearch
+              optionFilterProp="label"
+            />
+          </Form.Item>
+          <Form.Item
+            name="reason"
+            label="Motivazione"
+            rules={[{ required: true, message: 'Seleziona una motivazione' }]}
+          >
+            <Select
+              placeholder="Seleziona la motivazione"
+              options={reasonOptions}
+              showSearch
+              optionFilterProp="label"
+            />
+          </Form.Item>
+          <Form.Item name="note" label="Nota (opzionale)">
+            <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={280} showCount allowClear />
           </Form.Item>
         </Form>
       </Modal>

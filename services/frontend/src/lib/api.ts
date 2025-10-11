@@ -33,7 +33,6 @@ import type {
   CohortScope,
   ContactFilters,
   CreateLeadPayload,
-  CreatePipelineEntryPayload,
   GetAccountSnapshotsParams,
   GetKpisParams,
   GetPivotParams,
@@ -286,6 +285,11 @@ export const Api = {
           params: serializeContactFilters(filters),
         }),
     ),
+  getContact: (contactId: string) =>
+    call<Contact>(
+      () => mockApi.getContact(contactId),
+      () => request<Contact>({ method: 'get', url: `/crm/contacts/${encodeURIComponent(contactId)}` }),
+    ),
   createContact: (payload: Partial<Contact>) =>
     call<Contact>(
       () => mockApi.createContact(payload),
@@ -465,16 +469,6 @@ export const Api = {
         request<PullPipelineItem, UpdatePullPipelineStagePayload>({
           method: 'patch',
           url: `/crm/pipeline/pull/${payload.itemId}`,
-          data: payload,
-        }),
-    ),
-  createPipelineEntry: (payload: CreatePipelineEntryPayload) =>
-    call<{ pipeline: PipelineType; lead?: Lead; item?: PullPipelineItem }>(
-      () => mockApi.createPipelineEntry(payload),
-      () =>
-        request<{ pipeline: PipelineType; lead?: Lead; item?: PullPipelineItem }, CreatePipelineEntryPayload>({
-          method: 'post',
-          url: '/crm/pipeline',
           data: payload,
         }),
     ),

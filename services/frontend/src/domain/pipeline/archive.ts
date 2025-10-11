@@ -4,15 +4,14 @@ import type { UnifiedPipelineStage } from './types';
 // derived from docs/rules/business_rules_pipeline.md — keep in sync with docs.
 export const ARCHIVE_REASON_MAP = {
   NUOVI_LEAD: ['Not Qualified'],
-  ATTIVO: ['Successfully'],
-  DEFAULT: [
-    'Non ci conosce',
-    'Contratto esclusività',
+  INTERMEDI: [
+    'Non è interessato',
     'Budget insufficiente',
     'Timing non appropriato',
     'Prodotto non compatibile',
-    'Non è interessato',
   ],
+  ATTIVO: ['Successfully'],
+  DEFAULT: ['Non è interessato'],
 } as const;
 
 type ArchiveReasonMapKey = keyof typeof ARCHIVE_REASON_MAP;
@@ -20,6 +19,9 @@ type ArchiveReasonMapKey = keyof typeof ARCHIVE_REASON_MAP;
 const NORMALIZED_STAGE_KEYS: Record<string, ArchiveReasonMapKey> = {
   NUOVI: 'NUOVI_LEAD',
   NUOVI_LEAD: 'NUOVI_LEAD',
+  QUALIFICATI: 'INTERMEDI',
+  PROPOSTA: 'INTERMEDI',
+  NEGOZIAZIONE: 'INTERMEDI',
   ATTIVO: 'ATTIVO',
 };
 

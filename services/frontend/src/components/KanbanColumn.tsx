@@ -78,6 +78,10 @@ export const KanbanColumn = ({
   clientTypeByLead,
 }: KanbanColumnProps) => {
   const unifiedStage = stageLookup[stage.status];
+  const stageVariant = stage.status === 'ATTIVO' ? 'won' : stage.status === 'PERSO' ? 'lost' : null;
+  const cardClassName = stageVariant
+    ? `pipeline-kanban-card pipeline-kanban-card--${stageVariant}`
+    : 'pipeline-kanban-card';
 
   return (
     <Card
@@ -93,7 +97,7 @@ export const KanbanColumn = ({
           </Typography.Text>
         </Space>
       }
-      className="pipeline-kanban-card"
+      className={cardClassName}
       loading={loading}
       bordered
       style={{ minHeight: 360 }}
@@ -104,8 +108,8 @@ export const KanbanColumn = ({
         leads.map((lead) => {
           const feedback = feedbackByLead?.[lead.id];
           const clientType = clientTypeByLead?.[lead.id];
-          const allowStandardArchive = stage.status === 'NUOVI' || stage.status === 'ATTIVO' || stage.status === 'PERSO';
           const allowPositiveArchive = stage.status === 'ATTIVO';
+          const allowStandardArchive = stage.status !== 'ATTIVO';
           const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
           const canPromoteFromStage = stage.status === 'ATTIVO';
           const transitionBlocked = stage.status === 'QUALIFICATI' && !clientType;

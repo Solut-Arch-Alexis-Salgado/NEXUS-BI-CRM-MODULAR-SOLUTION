@@ -28,11 +28,11 @@ export const getAllowedTransitions = (
 ): string[] => PIPELINE_RULES[pipelineType]?.[stageId] ?? [];
 
 export const MOVE_REASON_MAP = {
-  NUOVI_LEAD: ['Interesse iniziale', 'Richiesta informazioni'],
-  QUALIFICATI: ['Budget confermato/stimato', 'Decision maker identificato'],
-  PROPOSTA: ['Proposta inviata', 'Call/Meeting programmato'],
-  NEGOZIAZIONE: ['Contratto/Ordine in revisione', 'Termini negoziati'],
-  ATTIVO: ['Vendita conclusa', 'Upsell effettuato'],
+  NUOVI_LEAD: ['Lead qualificato', 'Dati di contatto confermati'],
+  QUALIFICATI: ['Budget confermato', 'Decision maker identificato'],
+  PROPOSTA: ['Proposta inviata', 'Incontro programmato'],
+  NEGOZIAZIONE: ['Termini negoziati', 'Offerta aggiornata'],
+  ATTIVO: ['Cliente attivato', 'Upsell effettuato'],
   DEFAULT: ['Aggiornamento pipeline'],
 } as const;
 

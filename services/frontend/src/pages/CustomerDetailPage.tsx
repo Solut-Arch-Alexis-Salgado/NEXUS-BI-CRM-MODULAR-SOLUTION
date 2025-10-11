@@ -1,11 +1,14 @@
 import { CalendarOutlined, MailOutlined, PhoneOutlined, ShopOutlined } from '@ant-design/icons';
 import { App, Button, Card, Col, Descriptions, List, Result, Row, Space, Statistic, Tag, Typography } from 'antd';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAccountSnapshots, useLeads, useOrders } from '../hooks';
-import type { AccountSnapshot, Interaction, Lead, Order } from '../types';
+import type { AccountSnapshot, Contact, Interaction, Lead, Order } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { evaluateContactDataQuality, getDataQualityBadgeColor } from '../lib/dataQuality';
+import { Api } from '../lib';
 
 const CustomerDetailPage = () => {
   const { contactId } = useParams<{ contactId: string }>();
@@ -16,9 +19,26 @@ const CustomerDetailPage = () => {
   const navigate = useNavigate();
   const { message } = App.useApp();
 
+  const contactQuery = useQuery<Contact>({
+    queryKey: ['contact', contactId],
+    queryFn: () => Api.getContact(contactId!),
+    enabled: Boolean(contactId),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (!contactQuery.error) {
+      return;
+    }
+    if (isAxiosError(contactQuery.error) && contactQuery.error.response?.status === 404) {
+      message.error('Cliente non trovato');
+      navigate('/contacts', { replace: true });
+    }
+  }, [contactQuery.error, message, navigate]);
+
   const snapshot = useMemo(
     () => snapshots.data?.find((item: AccountSnapshot) => item.contact.id === contactId),
-    [snapshots.data, contactId]
+    [snapshots.data, contactId],
   );
 
   const relatedLeads = useMemo(
@@ -31,34 +51,37 @@ const CustomerDetailPage = () => {
     [ordersQuery.data, contactId]
   );
 
-  if (snapshots.isLoading) {
+  if (snapshots.isLoading || contactQuery.isLoading) {
     return <Card loading style={{ minHeight: 320 }} />;
   }
 
-  if (!snapshot) {
+  const resolvedContact = snapshot?.contact ?? contactQuery.data ?? null;
+
+  if (!resolvedContact) {
     return <Result status="404" title="Cliente non trovato" subTitle="Il contatto richiesto non è disponibile" />;
   }
 
-  const authorized = hasTerritoryAccess(snapshot.contact.territory) &&
-    (user?.role !== 'SALES_REP' || snapshot.contact.ownerId === user?.id);
+  const authorized =
+    hasTerritoryAccess(resolvedContact.territory) &&
+    (user?.role !== 'SALES_REP' || resolvedContact.ownerId === user?.id);
 
   if (!authorized) {
     return <Result status="403" title="Accesso negato" subTitle="Non disponi dei permessi per questo cliente" />;
   }
 
-  const dataQuality = evaluateContactDataQuality(snapshot.contact);
-  const lastOrder = snapshot.lastOrder ?? relatedOrders[0];
+  const dataQuality = evaluateContactDataQuality(resolvedContact);
+  const lastOrder = snapshot?.lastOrder ?? relatedOrders[0];
 
   const handleQuickOrder = () => {
     navigate('/quick-order', { state: { contactId } });
   };
 
   const handleCopyEmail = () => {
-    if (!snapshot.contact.email) {
+    if (!resolvedContact.email) {
       message.warning('Email non disponibile');
       return;
     }
-    navigator.clipboard.writeText(snapshot.contact.email);
+    navigator.clipboard.writeText(resolvedContact.email);
     message.success('Email copiata negli appunti');
   };
 
@@ -67,9 +90,9 @@ const CustomerDetailPage = () => {
       <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
         <div>
           <Typography.Title level={3} style={{ marginBottom: 0 }}>
-            {snapshot.contact.companyName ?? `${snapshot.contact.firstName} ${snapshot.contact.lastName}`}
+            {resolvedContact.companyName ?? `${resolvedContact.firstName} ${resolvedContact.lastName}`}
           </Typography.Title>
-          <Typography.Text type="secondary">Territorio {snapshot.contact.territory}</Typography.Text>
+          <Typography.Text type="secondary">Territorio {resolvedContact.territory}</Typography.Text>
         </div>
         <Space>
           <Button onClick={() => navigate('/contacts')}>Torna alla lista</Button>
@@ -84,13 +107,13 @@ const CustomerDetailPage = () => {
               <Space size="large" wrap>
                 <Space>
                   <MailOutlined />
-                  <Typography.Link onClick={handleCopyEmail}>{snapshot.contact.email ?? '—'}</Typography.Link>
+                  <Typography.Link onClick={handleCopyEmail}>{resolvedContact.email ?? '—'}</Typography.Link>
                 </Space>
                 <Space>
                   <PhoneOutlined />
-                  <Typography.Text>{snapshot.contact.phone ?? '—'}</Typography.Text>
+                  <Typography.Text>{resolvedContact.phone ?? '—'}</Typography.Text>
                 </Space>
-                <Tag color="purple">{snapshot.contact.region ?? 'Regione N/D'}</Tag>
+                <Tag color="purple">{resolvedContact.region ?? 'Regione N/D'}</Tag>
               </Space>
 
               <Space wrap>
@@ -103,7 +126,7 @@ const CustomerDetailPage = () => {
               </Space>
 
               <Descriptions bordered size="small" column={1} labelStyle={{ width: 200 }}>
-                <Descriptions.Item label="Responsabile">{snapshot.contact.ownerId}</Descriptions.Item>
+                <Descriptions.Item label="Responsabile">{resolvedContact.ownerId}</Descriptions.Item>
                 <Descriptions.Item label="Ultimo ordine">
                   {lastOrder
                     ? `${new Date(lastOrder.orderDate).toLocaleDateString('it-IT')} · €${lastOrder.totalValue.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`
@@ -111,10 +134,10 @@ const CustomerDetailPage = () => {
                 </Descriptions.Item>
                 <Descriptions.Item label="Tag">
                   <Space wrap>
-                    {(snapshot.contact.tags ?? []).map((tag: string) => (
+                    {(resolvedContact.tags ?? []).map((tag: string) => (
                       <Tag key={tag}>{tag}</Tag>
                     ))}
-                    {snapshot.contact.tags?.length ? null : <Tag color="default">Nessun tag</Tag>}
+                    {resolvedContact.tags?.length ? null : <Tag color="default">Nessun tag</Tag>}
                   </Space>
                 </Descriptions.Item>
               </Descriptions>
@@ -126,12 +149,12 @@ const CustomerDetailPage = () => {
                 <Statistic
                   title="Lifetime value"
                   prefix="€"
-                  value={snapshot.contact.lifetimeValue ?? 0}
+                  value={resolvedContact.lifetimeValue ?? 0}
                   precision={0}
                 />
                 <Statistic
                   title="Lead aperti"
-                  value={snapshot.openLeads.length}
+                  value={snapshot?.openLeads.length ?? relatedLeads.length}
                   suffix="lead"
                 />
               </Space>
@@ -187,7 +210,7 @@ const CustomerDetailPage = () => {
 
       <Card title="Interazioni recenti">
         <List
-          dataSource={snapshot.recentInteractions}
+          dataSource={snapshot?.recentInteractions ?? []}
           locale={{ emptyText: 'Nessuna interazione registrata' }}
           renderItem={(interaction: Interaction) => (
             <List.Item>
