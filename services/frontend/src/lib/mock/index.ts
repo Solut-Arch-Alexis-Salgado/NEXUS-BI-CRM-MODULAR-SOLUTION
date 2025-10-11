@@ -326,12 +326,14 @@ const throwTransitionNotAllowed = (fromStage: string, toStage: string, pipeline:
 };
 
 const normalizeContact = (contact: Contact): Contact => {
-  const derivedFullName = `${contact.firstName ?? ''} ${contact.lastName ?? ''}`.trim();
+  const namePart = `${contact.firstName ?? ''} ${contact.lastName ?? ''}`.trim();
+  const derivedFullName = namePart !== '' ? namePart : undefined;
+  const fullName = contact.fullName ?? derivedFullName ?? contact.email ?? contact.id;
   return {
     ...contact,
     company: contact.company ?? contact.companyName,
     companyName: contact.companyName ?? contact.company,
-    fullName: contact.fullName ?? (derivedFullName || contact.email || contact.id),
+    fullName,
     tags: contact.tags ?? [],
     lastOrderDate: contact.lastOrderDate ?? undefined,
     lifetimeValue: contact.lifetimeValue ?? 0,
@@ -671,6 +673,9 @@ export const mockApi = {
     if (!contact) {
       throw new Error('Contatto non trovato');
     }
+    const namePart = `${contact.firstName ?? ''} ${contact.lastName ?? ''}`.trim();
+    const fullName =
+      contact.fullName ?? (namePart !== '' ? namePart : undefined) ?? contact.email ?? `Lead ${contactId}`;
     const pipeline = payload.pipeline;
     const existingMembership = findExistingMembership(contactId, pipeline);
     if (existingMembership?.isActive) {
@@ -688,12 +693,9 @@ export const mockApi = {
     if (pipeline === 'PUSH') {
       const ownerId = contact.ownerId ?? 'user-john';
       const territory = contact.territory;
-      const title =
-        contact.companyName ??
-        contact.company ??
-        `${contact.firstName} ${contact.lastName}`.trim() ||
-        contact.email ||
-        `Lead ${contactId}`;
+      const companyLabel = contact.companyName ?? contact.company;
+      const normalizedCompany = companyLabel?.trim() ? companyLabel : undefined;
+      const title = normalizedCompany ?? fullName;
       const amount = contact.lifetimeValue ?? 0;
       let existingLead = leadsStore.find((item) => item.contactId === contactId);
       if (existingLead) {
@@ -730,7 +732,7 @@ export const mockApi = {
       const item: PullPipelineItem = {
         id: generateId('pl'),
         contactId,
-        contactName: `${contact.firstName} ${contact.lastName}`.trim(),
+        contactName: fullName,
         ownerId: contact.ownerId,
         ownerName: USER_NAMES[contact.ownerId] ?? contact.ownerId,
         territory: contact.territory,

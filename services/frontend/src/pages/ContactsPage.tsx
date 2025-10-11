@@ -15,6 +15,7 @@ import {
   Tag,
   Typography,
 } from 'antd';
+import { isAxiosError } from 'axios';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -46,6 +47,8 @@ interface CreateContactForm {
   region?: string;
   tags?: string[];
 }
+
+type SimpleOption = { value: string; label: string };
 
 const ContactsPage = () => {
   const { contacts, isLoading, filters, setFilters, data } = useContacts();
@@ -204,21 +207,21 @@ const ContactsPage = () => {
     [],
   );
 
-  const pushStageOptions = useMemo(
+  const pushStageOptions = useMemo<SimpleOption[]>(
     () =>
       PIPELINE_PUSH_STAGES.map((stage: SalesStageDefinition) => ({
-        value: stage.status,
+        value: String(stage.status),
         label: stage.label,
       })),
     [],
   );
 
-  const pullStageOptions = useMemo(
-    () => PIPELINE_PULL_COLUMNS.map((column) => ({ value: column.status, label: column.label })),
+  const pullStageOptions = useMemo<SimpleOption[]>(
+    () => PIPELINE_PULL_COLUMNS.map((column) => ({ value: String(column.status), label: column.label })),
     [],
   );
 
-  const stageOptionsByPipeline = useMemo(
+  const stageOptionsByPipeline = useMemo<Record<PipelineType, SimpleOption[]>>(
     () => ({
       PUSH: pushStageOptions,
       PULL: pullStageOptions,
@@ -575,7 +578,7 @@ const ContactsPage = () => {
                   label="Stage"
                   rules={[{ required: true, message: 'Seleziona uno stage' }]}
                 >
-                  <Select options={options} />
+                  <Select<unknown, SimpleOption> options={options} />
                 </Form.Item>
               );
             }}
