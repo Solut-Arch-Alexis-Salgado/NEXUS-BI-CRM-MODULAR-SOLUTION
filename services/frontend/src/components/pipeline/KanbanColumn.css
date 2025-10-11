@@ -1,5 +1,9 @@
 .pipeline-kanban-card {
-  min-width: 320px;
+  min-width: 280px;
+}
+
+.pipeline-kanban-card .ant-card-head {
+  border: none;
 }
 
 .pipeline-kanban-card .ant-card-body {
@@ -24,8 +28,24 @@
   width: 100%;
 }
 
+.pipeline-kanban-card--won .ant-card-head {
+  background: #e8f7ee;
+}
+
+.pipeline-kanban-card--won .ant-card-head-title {
+  color: #0f6b3e;
+}
+
+.pipeline-kanban-card--lost .ant-card-head {
+  background: #fdecec;
+}
+
+.pipeline-kanban-card--lost .ant-card-head-title {
+  color: #a91515;
+}
+
 @media (max-width: 768px) {
   .pipeline-kanban-card {
-    min-width: 260px;
+    min-width: 240px;
   }
 }

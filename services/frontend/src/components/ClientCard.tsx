@@ -1,7 +1,5 @@
 import { PhoneOutlined } from '@ant-design/icons';
-import { Button, Card, Dropdown, Space, Tag, Tooltip, Typography, message, notification } from 'antd';
-import type { MenuProps } from 'antd';
-import { isAxiosError } from 'axios';
+import { Button, Card, Space, Tag, Tooltip, Typography } from 'antd';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useContactMembership } from '../hooks';
@@ -28,56 +26,9 @@ const DEFAULT_STAGE: Record<PipelineType, string> = {
   PULL: 'NUOVO_ORDINE',
 };
 
-export const ClientCard = ({
-  contact,
-  onClick,
-  onOpenTimeline,
-  onOpenPipeline: _onOpenPipeline,
-}: ClientCardProps) => {
-  void _onOpenPipeline;
+export const ClientCard = ({ contact, onClick, onOpenTimeline, onOpenPipeline }: ClientCardProps) => {
   const qualityBadges = evaluateContactDataQuality(contact).slice(0, 2);
-  const { exists, pipeline, stage, updatedAt, createMembership, refetch } = useContactMembership(contact.id);
-
-  const handleAssignToPipeline = (pipeline: PipelineType) => {
-    const defaultStage = DEFAULT_STAGE[pipeline];
-    createMembership.mutate(
-      { pipeline, stage: defaultStage },
-      {
-        onSuccess: (response) => {
-          const nextPipeline = response.pipeline ?? pipeline;
-          const nextStage = response.stage ?? DEFAULT_STAGE[nextPipeline];
-          const pipelineLabel = PIPELINE_LABELS[nextPipeline];
-          const stageLabel = stageCodeToLabel(nextStage);
-          console.debug('[ClientCard] membership assigned', {
-            contactId: contact.id,
-            pipeline: nextPipeline,
-            stage: nextStage,
-            updatedAt: response.updatedAt ?? updatedAt ?? null,
-          });
-          message.success(`Aggiunto a ${pipelineLabel} • ${stageLabel}`);
-        },
-        onError: (error: unknown) => {
-          if (isAxiosError(error) && error.response?.status === 409) {
-            const code = (error.response.data as { code?: string } | undefined)?.code;
-            if (code === 'ALREADY_IN_PIPELINE') {
-              message.info('Il contatto è già presente nella pipeline selezionata.');
-              void refetch();
-              console.debug('[ClientCard] membership already present', {
-                contactId: contact.id,
-                pipeline,
-              });
-              return;
-            }
-          }
-          const description = error instanceof Error ? error.message : undefined;
-          notification.error({
-            message: 'Impossibile aggiungere alla pipeline',
-            description,
-          });
-        },
-      },
-    );
-  };
+  const { exists, pipeline, stage } = useContactMembership(contact.id);
 
   const handleCardClick = () => {
     onClick?.(contact);
@@ -86,17 +37,6 @@ export const ClientCard = ({
   const handleTimelineClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     onOpenTimeline(contact);
-  };
-
-  const pipelineMenu: MenuProps = {
-    items: [
-      { key: 'PUSH', label: 'Prospect PUSH', disabled: createMembership.isPending },
-      { key: 'PULL', label: 'Clienti attivi PULL', disabled: createMembership.isPending },
-    ],
-    onClick: ({ key, domEvent }) => {
-      domEvent.stopPropagation();
-      handleAssignToPipeline(key as PipelineType);
-    },
   };
 
   const activePipeline = pipeline ?? null;
@@ -140,19 +80,16 @@ export const ClientCard = ({
   const pipelineCta = exists
     ? pipelinePill
     : (
-        <Dropdown menu={pipelineMenu} trigger={['click']}>
-          <Button
-            type="primary"
-            size="small"
-            loading={createMembership.isPending}
-            disabled={createMembership.isPending}
-            onClick={(event) => {
-              event.stopPropagation();
-            }}
-          >
-            {contact.isClosed ? 'Riapri pipeline' : 'Aggiungi a pipeline'}
-          </Button>
-        </Dropdown>
+        <Button
+          type="primary"
+          size="small"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenPipeline(contact);
+          }}
+        >
+          {contact.isClosed ? 'Riapri pipeline' : 'Aggiungi a pipeline'}
+        </Button>
       );
 
   const closedReasonLabel = contact.closedReason?.replaceAll('_', ' ') ?? 'Senza motivo';

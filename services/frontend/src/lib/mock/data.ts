@@ -188,37 +188,13 @@ export const mockJournalEntries: JournalEntry[] = [
 
 export const mockRecommendations: Recommendation[] = [
   {
-    id: 'rec_001',
-    accountId: 'ct_001',
-    title: 'Programma un follow-up con il buyer',
-    description: 'Il lead non interagisce da 10 giorni: proponi una chiamata di verifica sulle condizioni.',
-    type: 'ACTION',
-    confidence: 0.82,
-    tags: ['follow-up', 'engagement'],
+    id: 'rec_fallback_follow_up',
+    accountId: 'template',
     pipeline: 'PUSH',
-    createdAt: '2025-09-20T08:30:00Z',
-  },
-  {
-    id: 'rec_002',
-    accountId: 'ct_002',
-    title: 'Suggerisci upsell kit degustazione',
-    description: 'Storico ordini indica interesse per gusti premium: proponi il nuovo kit degustazione autunnale.',
-    type: 'PRODUCT',
-    confidence: 0.74,
-    tags: ['upsell', 'premium'],
-    pipeline: 'PULL',
-    createdAt: '2025-09-22T10:10:00Z',
-  },
-  {
-    id: 'rec_003',
-    accountId: 'ct_004',
-    title: 'Offri spedizione express gratuita',
-    description: 'Cliente in fase di evasione: offri upgrade spedizione per aumentare la soddisfazione.',
-    type: 'ACTION',
-    confidence: 0.67,
-    tags: ['retention'],
-    pipeline: 'PULL',
-    createdAt: '2025-09-23T14:45:00Z',
+    type: 'follow_up',
+    label: 'Programma un follow-up',
+    reason: 'Suggerimento generico di fallback per i nuovi lead.',
+    priority: 3,
   },
 ];
 
@@ -226,6 +202,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_001',
     firstName: 'Mario',
+    fullName: 'Mario Rossi',
     lastName: 'Rossi',
     email: 'mario.rossi@example.it',
     ownerId: 'user-john',
@@ -245,6 +222,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_002',
     firstName: 'Giulia',
+    fullName: 'Giulia Bianchi',
     lastName: 'Bianchi',
     email: 'giulia.bianchi@example.it',
     ownerId: 'user-francesco',
@@ -264,6 +242,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_003',
     firstName: 'Lorenzo',
+    fullName: 'Lorenzo Ferri',
     lastName: 'Ferri',
     email: 'lorenzo.ferri@example.it',
     ownerId: 'user-alex',
@@ -283,6 +262,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_004',
     firstName: 'Sara',
+    fullName: 'Sara Neri',
     lastName: 'Neri',
     email: 'sara.neri@example.it',
     ownerId: 'user-ivan',
@@ -302,6 +282,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_005',
     firstName: 'Chiara',
+    fullName: 'Chiara Rinaldi',
     lastName: 'Rinaldi',
     email: 'chiara.rinaldi@example.it',
     ownerId: 'user-john',
@@ -321,6 +302,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_006',
     firstName: 'Paolo',
+    fullName: 'Paolo Greco',
     lastName: 'Greco',
     email: 'paolo.greco@example.it',
     ownerId: 'user-francesco',
@@ -340,6 +322,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_007',
     firstName: 'Luca',
+    fullName: 'Luca Mariani',
     lastName: 'Mariani',
     email: 'luca.mariani@example.it',
     ownerId: 'user-francesco',
@@ -359,6 +342,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_008',
     firstName: 'Veronica',
+    fullName: 'Veronica Seri',
     lastName: 'Seri',
     email: 'veronica.seri@example.it',
     ownerId: 'user-ivan',
@@ -378,6 +362,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_009',
     firstName: 'Gianni',
+    fullName: 'Gianni Bellini',
     lastName: 'Bellini',
     email: 'gianni.bellini@example.it',
     ownerId: 'user-john',
@@ -397,6 +382,7 @@ export const mockContacts: Contact[] = [
   {
     id: 'ct_010',
     firstName: 'Marta',
+    fullName: 'Marta Guidi',
     lastName: 'Guidi',
     email: 'marta.guidi@example.it',
     ownerId: 'user-francesco',

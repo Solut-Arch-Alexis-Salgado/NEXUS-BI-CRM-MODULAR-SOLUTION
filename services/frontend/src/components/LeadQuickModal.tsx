@@ -32,6 +32,8 @@ interface LeadQuickModalProps {
 const CLIENT_TYPE_OPTIONS: { label: string; value: ClientType }[] = [
   { label: 'Tabaccheria', value: 'Tabaccheria' },
   { label: 'Negoziante', value: 'Negoziante' },
+  { label: 'Distributore', value: 'Distributore' },
+  { label: 'Corporate', value: 'Corporate' },
 ];
 
 const formatDateLabel = (value?: string | null) => {
@@ -67,34 +69,62 @@ const getModalTitle = (target: QuickViewTarget | null) => {
   return `${contact.firstName} ${contact.lastName}`.trim() || contact.email || contact.id;
 };
 
+const RECOMMENDATION_TYPE_META: Record<Recommendation['type'], { label: string; color: string }> = {
+  next_best_action: { label: 'Prossima azione', color: 'geekblue' },
+  cross_sell: { label: 'Cross-sell', color: 'purple' },
+  retention: { label: 'Retention', color: 'green' },
+  follow_up: { label: 'Follow-up', color: 'orange' },
+};
+
+const PRIORITY_COLORS: Record<Recommendation['priority'], string> = {
+  1: 'red',
+  2: 'gold',
+  3: 'default',
+};
+
+const formatDueDate = (value?: string) => {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return date.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+};
+
 const RecommendationList = ({ items }: { items: Recommendation[] }) => {
   if (!items.length) {
     return <Empty description="Nessuna raccomandazione disponibile" />;
   }
+  const sorted = [...items].sort((a, b) => a.priority - b.priority);
   return (
     <List
       itemLayout="vertical"
-      dataSource={items}
-      renderItem={(item) => (
-        <List.Item key={item.id} extra={item.confidence ? <Tag color="blue">Confidenza {Math.round(item.confidence * 100)}%</Tag> : null}>
-          <List.Item.Meta
-            title={
-              <Space size={8} wrap>
-                <Typography.Text strong>{item.title}</Typography.Text>
-                <Tag color="purple">{item.type}</Tag>
-              </Space>
-            }
-            description={item.description}
-          />
-          {item.tags?.length ? (
-            <Space size={4} wrap>
-              {item.tags.map((tag) => (
-                <Tag key={tag}>{tag}</Tag>
-              ))}
+      dataSource={sorted}
+      renderItem={(item) => {
+        const meta = RECOMMENDATION_TYPE_META[item.type];
+        const dueAt = formatDueDate(item.suggested_due_at);
+        return (
+          <List.Item
+            key={item.id}
+            extra={<Tag color={PRIORITY_COLORS[item.priority]}>Priorità {item.priority}</Tag>}
+          >
+            <List.Item.Meta
+              title={
+                <Space size={8} wrap>
+                  <Typography.Text strong>{item.label}</Typography.Text>
+                  <Tag color={meta.color}>{meta.label}</Tag>
+                </Space>
+              }
+              description={item.reason}
+            />
+            <Space size={8} wrap>
+              {dueAt ? <Tag color="blue">Entro {dueAt}</Tag> : null}
             </Space>
-          ) : null}
-        </List.Item>
-      )}
+          </List.Item>
+        );
+      }}
     />
   );
 };

@@ -46,7 +46,6 @@ import type {
   AnalyticsFilterParams,
   ContactFilters,
   CreateLeadPayload,
-  CreatePipelineEntryPayload,
   PostJournalEventPayload,
   GetPivotParams,
   GetKpisParams,
@@ -326,11 +325,18 @@ const throwTransitionNotAllowed = (fromStage: string, toStage: string, pipeline:
   throw error;
 };
 
-const normalizeContact = (contact: Contact): Contact => ({
-  ...contact,
-  company: contact.company ?? contact.companyName,
-  companyName: contact.companyName ?? contact.company,
-});
+const normalizeContact = (contact: Contact): Contact => {
+  const derivedFullName = `${contact.firstName ?? ''} ${contact.lastName ?? ''}`.trim();
+  return {
+    ...contact,
+    company: contact.company ?? contact.companyName,
+    companyName: contact.companyName ?? contact.company,
+    fullName: contact.fullName ?? (derivedFullName || contact.email || contact.id),
+    tags: contact.tags ?? [],
+    lastOrderDate: contact.lastOrderDate ?? undefined,
+    lifetimeValue: contact.lifetimeValue ?? 0,
+  };
+};
 
 const USER_NAMES: Record<string, string> = {
   'user-francesco': 'Francesco Butera',
@@ -392,6 +398,22 @@ export const mockApi = {
       page,
       pageSize,
     };
+  },
+  async getContact(contactId: string): Promise<Contact> {
+    const contact = contactsStore.find((item) => item.id === contactId);
+    if (!contact) {
+      const error = new Error('Contatto non trovato');
+      const axiosLikeError = error as Error & {
+        status?: number;
+        response?: { status: number; data: { code: string; detail: string } };
+        isAxiosError?: boolean;
+      };
+      axiosLikeError.status = 404;
+      axiosLikeError.response = { status: 404, data: { code: 'CONTACT_NOT_FOUND', detail: 'Contatto non trovato' } };
+      axiosLikeError.isAxiosError = true;
+      throw error;
+    }
+    return normalizeContact({ ...contact });
   },
   async createContact(payload: Partial<Contact>): Promise<Contact> {
     const contact: Contact = normalizeContact({
@@ -641,49 +663,6 @@ export const mockApi = {
 
     return { ok: true };
   },
-  async createPipelineEntry(payload: CreatePipelineEntryPayload) {
-    const contact = contactsStore.find((item) => item.id === payload.contactId);
-    if (!contact) {
-      throw new Error('Contatto non trovato');
-    }
-    if (payload.pipeline === 'PULL') {
-      const now = new Date().toISOString();
-      const item: PullPipelineItem = {
-        id: generateId('pl'),
-        contactId: contact.id,
-        contactName: `${contact.firstName} ${contact.lastName}`.trim(),
-        ownerId: payload.ownerId,
-        ownerName: USER_NAMES[payload.ownerId] ?? payload.ownerId,
-        territory: payload.territory ?? contact.territory,
-        status: 'NUOVO_ORDINE',
-        expectedValue: payload.expectedValue ?? contact.lifetimeValue ?? 0,
-        lastOrderDate: contact.lastOrderDate,
-        notes: 'Cliente promosso manualmente in pipeline PULL.',
-        createdAt: now,
-        updatedAt: now,
-      };
-      removePullPipelineMembership(contact.id);
-      pullPipelineStore.unshift(item);
-      const contactIndex = contactsStore.findIndex((candidate) => candidate.id === contact.id);
-      if (contactIndex !== -1) {
-        contactsStore[contactIndex] = normalizeContact({ ...contactsStore[contactIndex], isActive: true });
-      }
-      return { pipeline: 'PULL' as const, item };
-    }
-
-    const title =
-      payload.title ?? `${contact.company ?? `${contact.firstName} ${contact.lastName}`}-Nuova opportunità`;
-    const amount = payload.amount ?? contact.lifetimeValue ?? 0;
-    const lead = await this.createLead({
-      contactId: contact.id,
-      ownerId: payload.ownerId,
-      territory: payload.territory ?? contact.territory,
-      title,
-      amount,
-      notes: 'Lead creato dalla rubrica contatti.',
-    });
-    return { pipeline: 'PUSH' as const, lead };
-  },
   async createContactMembership(
     contactId: string,
     payload: CreateContactMembershipPayload,
@@ -697,14 +676,115 @@ export const mockApi = {
     if (existingMembership?.isActive) {
       throwMembershipConflict(existingMembership.pipeline);
     }
-    const stage = payload.stage ?? DEFAULT_MEMBERSHIP_STAGE[pipeline];
-    const updatedAt = new Date().toISOString();
+    const targetStage = payload.stage ?? DEFAULT_MEMBERSHIP_STAGE[pipeline];
+    const now = new Date().toISOString();
+    const note = payload.note ?? null;
+
+    let membership: MembershipInfo | null = null;
+    let lead: Lead | undefined;
+    let pullItem: PullPipelineItem | undefined;
+    let effectiveStage = targetStage;
+
+    if (pipeline === 'PUSH') {
+      const ownerId = contact.ownerId ?? 'user-john';
+      const territory = contact.territory;
+      const title =
+        contact.companyName ??
+        contact.company ??
+        `${contact.firstName} ${contact.lastName}`.trim() ||
+        contact.email ||
+        `Lead ${contactId}`;
+      const amount = contact.lifetimeValue ?? 0;
+      let existingLead = leadsStore.find((item) => item.contactId === contactId);
+      if (existingLead) {
+        existingLead.notes = note ?? existingLead.notes;
+        existingLead = await this.updateLeadStage(existingLead.id, targetStage as LeadStatus);
+        lead = existingLead;
+      } else {
+        lead = await this.createLead({
+          contactId,
+          ownerId,
+          territory,
+          title,
+          amount,
+          notes: note ?? 'Lead creato dalla rubrica contatti.',
+        });
+        if (targetStage !== 'NUOVI') {
+          lead = await this.updateLeadStage(lead.id, targetStage as LeadStatus);
+        }
+      }
+      if (lead) {
+        lead.notes = note ?? lead.notes;
+        effectiveStage = lead.status;
+        membership = buildMembership({
+          contactId,
+          pipeline: 'PUSH',
+          stage: lead.status,
+          isActive: lead.status !== 'PERSO',
+          activatedAt: lead.createdAt,
+        });
+      }
+    } else {
+      const status = targetStage as PullPipelineStatus;
+      removePullPipelineMembership(contactId);
+      const item: PullPipelineItem = {
+        id: generateId('pl'),
+        contactId,
+        contactName: `${contact.firstName} ${contact.lastName}`.trim(),
+        ownerId: contact.ownerId,
+        ownerName: USER_NAMES[contact.ownerId] ?? contact.ownerId,
+        territory: contact.territory,
+        status,
+        expectedValue: contact.lifetimeValue ?? 0,
+        lastOrderDate: contact.lastOrderDate,
+        notes: note ?? 'Inserito dalla rubrica contatti.',
+        createdAt: now,
+        updatedAt: now,
+      };
+      pullPipelineStore.unshift(item);
+      pullItem = item;
+      effectiveStage = item.status;
+      membership = buildMembership({
+        contactId,
+        pipeline: 'PULL',
+        stage: item.status,
+        isActive: true,
+        activatedAt: now,
+      });
+      const contactIndex = contactsStore.findIndex((candidate) => candidate.id === contactId);
+      if (contactIndex !== -1) {
+        const existing = contactsStore[contactIndex];
+        const tags = new Set(existing.tags ?? []);
+        tags.add('CLIENTE_ATTIVO');
+        contactsStore[contactIndex] = normalizeContact({
+          ...existing,
+          isActive: true,
+          tags: Array.from(tags),
+        });
+      }
+    }
+
+    const journalEntry = await this.postJournalEvent({
+      contact_id: contactId,
+      pipeline_type: pipeline,
+      type: 'stage_transition',
+      from_stage: existingMembership?.stage ?? null,
+      to_stage: effectiveStage,
+      performed_at: now,
+      note: note ?? undefined,
+      payload: { createdVia: 'contacts' },
+    });
+
     return {
       exists: true,
       pipeline,
-      stage,
-      updatedAt,
+      stage: effectiveStage,
+      updatedAt: now,
       idempotencyKey: generateId('idem'),
+      lead,
+      pullItem,
+      membership: membership ?? undefined,
+      journalEntry,
     } satisfies CreateMembershipResponse;
   },
   async promoteLead(payload: PromoteLeadPayload) {
@@ -1003,20 +1083,199 @@ export const mockApi = {
     return entry;
   },
   async getRecommendations(params: GetRecommendationsParams = {}): Promise<Recommendation[]> {
-    const { accountId, pipeline, territory, limit } = params;
-    let recommendations = [...mockRecommendations];
-    if (accountId) {
-      recommendations = recommendations.filter((item) => item.accountId === accountId);
+    const { accountId, pipeline, limit } = params;
+    if (!accountId) {
+      return [];
     }
-    if (pipeline) {
-      recommendations = recommendations.filter((item) => item.pipeline === pipeline);
+
+    const contact = contactsStore.find((item) => item.id === accountId);
+    if (!contact) {
+      return [];
     }
-    if (territory && territory !== 'ALL') {
-      // mock data does not include territory, keep all entries
-      recommendations = recommendations.map((item) => ({ ...item }));
+
+    const resolvePriority = (segment?: string): 1 | 2 | 3 => {
+      if (!segment) {
+        return 3;
+      }
+      const normalized = segment.toLowerCase();
+      if (normalized === 'a' || normalized.includes('loyal')) {
+        return 1;
+      }
+      if (normalized === 'b' || normalized.includes('promising')) {
+        return 2;
+      }
+      return 3;
+    };
+
+    const addDays = (days: number): string => {
+      const base = new Date();
+      base.setDate(base.getDate() + days);
+      return base.toISOString();
+    };
+
+    const resolvePushStage = (): LeadStatus => {
+      const lead = leadsStore.find((item) => item.contactId === accountId);
+      return lead?.status ?? 'NUOVI';
+    };
+
+    const resolvePullStage = (): PullPipelineStatus => {
+      const item = pullPipelineStore.find((entry) => entry.contactId === accountId);
+      return item?.status ?? 'NUOVO_ORDINE';
+    };
+
+    const priority = resolvePriority(contact.rfm?.segment);
+
+    const stageTemplates: Record<string, Array<{ type: Recommendation['type']; label: string; reason: string; dueInDays?: number; priorityOffset?: number }>> = {
+      NUOVI: [
+        {
+          type: 'follow_up',
+          label: 'Contatta il lead entro 48h',
+          reason: 'Lead nuovo: pianifica una chiamata o visita entro 24-48 ore.',
+          dueInDays: 2,
+        },
+        {
+          type: 'next_best_action',
+          label: 'Registra la prossima visita',
+          reason: 'Conferma il prossimo touchpoint per consolidare la relazione.',
+          priorityOffset: 1,
+        },
+      ],
+      QUALIFICATI: [
+        {
+          type: 'next_best_action',
+          label: 'Invia brochure prodotti',
+          reason: 'Lead qualificato: condividi materiali mirati con il decision maker.',
+        },
+        {
+          type: 'cross_sell',
+          label: 'Suggerisci kit dedicato',
+          reason: 'Clienti simili apprezzano bundle di prova personalizzati.',
+          priorityOffset: 1,
+        },
+      ],
+      PROPOSTA: [
+        {
+          type: 'next_best_action',
+          label: 'Personalizza l’offerta',
+          reason: 'Adatta il preventivo con riferimenti a casi simili del settore.',
+        },
+        {
+          type: 'cross_sell',
+          label: 'Evidenzia prodotti complementari',
+          reason: 'Mostra cosa acquistano clienti simili per aumentare lo scontrino medio.',
+          priorityOffset: 1,
+        },
+      ],
+      NEGOZIAZIONE: [
+        {
+          type: 'retention',
+          label: 'Proponi beneficio mirato',
+          reason: 'Valuta sconto, estensione o bonus per superare le ultime obiezioni.',
+        },
+        {
+          type: 'follow_up',
+          label: 'Agenda un richiamo di verifica',
+          reason: 'Concorda un momento per chiudere i dettagli della trattativa.',
+          dueInDays: 3,
+          priorityOffset: 1,
+        },
+      ],
+      ATTIVO: [
+        {
+          type: 'cross_sell',
+          label: 'Upsell hardware o nuove linee',
+          reason: 'Cliente attivo: proponi upgrade premium o bundle stagionali.',
+        },
+        {
+          type: 'next_best_action',
+          label: 'Promuovi best seller in catalogo',
+          reason: 'Suggerisci prodotti speciali per aumentare la frequenza di acquisto.',
+          priorityOffset: 1,
+        },
+      ],
+      PERSO: [
+        {
+          type: 'follow_up',
+          label: 'Pianifica re-engagement tra 30 giorni',
+          reason: 'Lead perso: prevedi un contatto con nuova proposta di valore.',
+          dueInDays: 30,
+        },
+        {
+          type: 'retention',
+          label: 'Analizza feedback di chiusura',
+          reason: 'Raccogli insight per ottimizzare prossime offerte.',
+          priorityOffset: 1,
+        },
+      ],
+      NUOVO_ORDINE: [
+        {
+          type: 'next_best_action',
+          label: 'Conferma disponibilità prodotto',
+          reason: 'Ordine nuovo: verifica stock e comunica tempi di evasione.',
+        },
+      ],
+      IN_LAVORAZIONE: [
+        {
+          type: 'follow_up',
+          label: 'Allinea il team logistica',
+          reason: 'Aggiorna il cliente sullo stato di lavorazione dell’ordine.',
+        },
+      ],
+      EVASO: [
+        {
+          type: 'cross_sell',
+          label: 'Suggerisci riordino mirato',
+          reason: 'Ordine evaso: proponi articoli complementari per il prossimo acquisto.',
+        },
+      ],
+      NON_EVASO: [
+        {
+          type: 'retention',
+          label: 'Risolvi i motivi della mancata evasione',
+          reason: 'Identifica criticità e pianifica un piano di recupero.',
+        },
+      ],
+    };
+
+    const stageCandidates: string[] = [];
+    if (!pipeline || pipeline === 'PUSH') {
+      stageCandidates.push(resolvePushStage());
     }
+    if (!pipeline || pipeline === 'PULL') {
+      stageCandidates.push(resolvePullStage());
+    }
+
+    const templates = stageCandidates.reduce<Recommendation[]>((acc, stageValue) => {
+      const stageKey = stageValue in stageTemplates ? stageValue : undefined;
+      if (!stageKey) {
+        return acc;
+      }
+      const entries = stageTemplates[stageKey];
+      const pipelineForStage: PipelineType = stageKey in { NUOVO_ORDINE: true, IN_LAVORAZIONE: true, EVASO: true, NON_EVASO: true }
+        ? 'PULL'
+        : 'PUSH';
+      entries.forEach((template) => {
+        const templatePriority = (template.priorityOffset
+          ? Math.min(priority + template.priorityOffset, 3)
+          : priority) as 1 | 2 | 3;
+        acc.push({
+          id: generateId('rec'),
+          accountId,
+          pipeline: pipelineForStage,
+          type: template.type,
+          label: template.label,
+          reason: template.reason,
+          priority: templatePriority,
+          suggested_due_at: template.dueInDays ? addDays(template.dueInDays) : undefined,
+        });
+      });
+      return acc;
+    }, []);
+
+    const recommendations = templates.length ? templates : mockRecommendations.map((item) => ({ ...item, accountId }));
+
     if (typeof limit === 'number') {
-      recommendations = recommendations.slice(0, limit);
+      return recommendations.slice(0, limit);
     }
     return recommendations;
   },

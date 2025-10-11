@@ -474,6 +474,12 @@ const DealsBoardPage = () => {
       {
         onSuccess: () => {
           setFeedbackEntry('PUSH', lead.id, { type: 'success', message: 'Stato aggiornato' }, 3000);
+          if (transitionExtras?.clientType) {
+            setClientTypeByLead((current) => ({
+              ...current,
+              [lead.id]: transitionExtras.clientType,
+            }));
+          }
           if (trimmedNote) {
             logLostNote(lead, targetStageId, trimmedNote);
           }

@@ -1,13 +1,16 @@
 import type {
   Contact,
+  Lead,
   LeadStatus,
   OrderStatus,
   PipelineType,
   PivotQuery,
+  PullPipelineItem,
   PullPipelineStatus,
   Territory,
   TerritoryFilter,
   JournalEventType,
+  JournalEntry,
 } from '../types';
 
 export type CohortScope = 'weekly' | 'monthly';
@@ -104,16 +107,6 @@ export interface OrderCreatePayload {
   status: OrderStatus;
   orderDate?: string;
   lines: OrderLinePayload[];
-}
-
-export interface CreatePipelineEntryPayload {
-  pipeline: PipelineType;
-  contactId: string;
-  ownerId: string;
-  title?: string;
-  amount?: number;
-  territory?: Territory;
-  expectedValue?: number;
 }
 
 export interface CreateContactMembershipPayload {
@@ -228,6 +221,10 @@ export interface ContactMembershipResponse {
 
 export interface CreateMembershipResponse extends ContactMembershipResponse {
   idempotencyKey: string;
+  membership?: MembershipInfo;
+  lead?: Lead;
+  pullItem?: PullPipelineItem;
+  journalEntry?: JournalEntry;
 }
 
 export interface PostJournalEventPayload {
