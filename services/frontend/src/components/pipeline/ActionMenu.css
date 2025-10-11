@@ -4,23 +4,21 @@
   width: 100%;
 }
 
-.pipeline-action-menu__actions {
+.action-buttons {
   display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: 1fr;
   gap: 0.5rem;
 }
 
-.pipeline-action-menu__action {
-  display: grid;
+.action-buttons .ant-btn {
+  min-width: 0;
+  height: 32px;
+  white-space: nowrap;
 }
 
-.pipeline-action-menu__actions .ant-btn,
-.pipeline-action-menu__actions .ant-dropdown-trigger {
-  height: 32px;
-  padding: 0 0.75rem;
-  font-size: 0.875rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.action-buttons .ant-dropdown-trigger {
+  width: 100%;
 }
 
 .pipeline-action-menu__feedback {
@@ -28,14 +26,8 @@
   font-size: 0.875rem;
 }
 
-@media (min-width: 768px) {
-  .pipeline-action-menu__actions {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .pipeline-action-menu__action {
-    display: flex;
+@media (min-width: 1024px) {
+  .action-buttons {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   }
 }

@@ -105,8 +105,9 @@ export const KanbanColumn = ({
       {leads.length === 0 ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nessun lead in questo stage" />
       ) : (
-        leads.map((lead) => {
-          const feedback = feedbackByLead?.[lead.id];
+        <div className="kanban-list">
+          {leads.map((lead) => {
+            const feedback = feedbackByLead?.[lead.id];
           const clientType = clientTypeByLead?.[lead.id];
           const allowPositiveArchive = stage.status === 'ATTIVO';
           const allowStandardArchive = stage.status !== 'ATTIVO';
@@ -125,11 +126,16 @@ export const KanbanColumn = ({
               : extras;
             onTransition(lead, targetStageId, nextExtras);
           };
-          return (
-            <Card key={lead.id} size="small" bordered className="pipeline-kanban-card__item">
-              <Space direction="vertical" size={12} className="pipeline-kanban-card__item-content">
-                <LeadDetails lead={lead} onLeadClick={onLeadClick} />
-                {unifiedStage ? (
+            return (
+              <Card
+                key={lead.id}
+                size="small"
+                bordered
+                className="pipeline-kanban-card__item deal-card"
+              >
+                <Space direction="vertical" size={12} className="pipeline-kanban-card__item-content">
+                  <LeadDetails lead={lead} onLeadClick={onLeadClick} />
+                  {unifiedStage ? (
                   <PipelineActionMenu
                     stage={unifiedStage}
                     stageLookup={stageLookup}
@@ -160,9 +166,10 @@ export const KanbanColumn = ({
                   />
                 ) : null}
               </Space>
-            </Card>
-          );
-        })
+              </Card>
+            );
+          })}
+        </div>
       )}
     </Card>
   );

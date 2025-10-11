@@ -12,11 +12,7 @@ import { usePushPipelineBoard } from '../hooks/usePushPipelineBoard';
 import { usePullPipelineBoard } from '../hooks/usePullPipelineBoard';
 import type { ClientType, Lead, PipelineType, PullPipelineItem } from '../types';
 import { Api } from '../lib';
-import {
-  getArchiveReasonLabel,
-  getFallbackArchiveReasonOptions,
-  POSITIVE_ARCHIVE_REASON,
-} from '../domain/pipeline/archive';
+import { getArchiveReasons } from '../domain/pipeline/archive';
 import type { PipelineTransitionExtras } from '../domain/pipeline/types';
 import type {
   ArchiveReason,
@@ -380,23 +376,24 @@ const DealsBoardPage = () => {
       ? archiveTarget.item.status
       : archiveTarget.lead.status
     : null;
-  const fallbackArchiveReasonOptions = useMemo(
-    () => getFallbackArchiveReasonOptions(archiveStage ?? undefined),
-    [archiveStage],
-  );
-  const archiveReasonOptions =
-    archiveMode === 'success'
-      ? [
-          {
-            value: POSITIVE_ARCHIVE_REASON,
-            label: getArchiveReasonLabel(POSITIVE_ARCHIVE_REASON) ?? 'Archivia – Successfully',
-          },
-        ]
-      : fallbackArchiveReasonOptions;
+  const archivePipeline: PipelineType | null = archiveTarget?.type ?? null;
+  const archiveReasons = useMemo(() => {
+    if (!archivePipeline || !archiveStage) {
+      return [];
+    }
+    if (archiveMode === 'success') {
+      return ['Successfully'];
+    }
+    return getArchiveReasons(archivePipeline, archiveStage);
+  }, [archiveMode, archivePipeline, archiveStage]);
+  const archiveReasonOptions = archiveReasons.map((reason) => ({
+    value: reason as ArchiveReason,
+    label: reason,
+  }));
   const archiveDefaultReason: ArchiveReason | undefined =
     archiveMode === 'success'
-      ? POSITIVE_ARCHIVE_REASON
-      : fallbackArchiveReasonOptions[0]?.value;
+      ? ('Successfully' as ArchiveReason)
+      : archiveReasonOptions[0]?.value;
   const archiveNoteRequired =
     archiveMode === 'success' ? false : archiveStage === 'PERSO' || archiveStage === 'NUOVI';
   const archiveReasonDisabled = archiveMode === 'success';
@@ -706,9 +703,11 @@ const DealsBoardPage = () => {
         }}
         onConfirm={({ reason, note }) => {
           if (archiveTarget) {
+            const normalizedReason =
+              archiveMode === 'success' ? ('Successfully' as ArchiveReason) : reason;
             archiveMutation.mutate({
               target: archiveTarget,
-              reason: archiveMode === 'success' ? POSITIVE_ARCHIVE_REASON : reason,
+              reason: normalizedReason,
               note: note ?? undefined,
               mode: archiveMode,
             });

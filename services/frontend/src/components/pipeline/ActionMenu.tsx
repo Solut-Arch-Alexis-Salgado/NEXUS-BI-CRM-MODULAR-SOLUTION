@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Dropdown, Form, Input, Modal, Select, Tooltip, Typography } from 'antd';
+import { Button, Dropdown, Form, Input, Modal, Select, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../../domain/pipeline/types';
 import { MOVE_REASON_MAP, resolveMoveReasonKey } from '../../domain/pipeline/rules';
+import { getArchiveReasons, isSuccessOnly } from '../../domain/pipeline/archive';
 import type { ClientType } from '../../types';
 import './ActionMenu.css';
 
@@ -208,93 +209,107 @@ export const PipelineActionMenu = ({
   const isPromoteStage = stage.id === 'ATTIVO';
   const showPromote = onPromote && isPromoteStage;
 
+  const pipelineType = stage.pipelineType;
+  const stageKey = stage.id;
+
+  const reasons = getArchiveReasons(pipelineType, stageKey);
+  const showArchiveSuccess = isSuccessOnly(pipelineType, stageKey);
+  const canArchive = reasons.length > 0 && !showArchiveSuccess;
+
+  const canForward = Boolean(primaryForward) && !disableTransitions;
+  const canBackward = Boolean(primaryBackward) && !disableTransitions;
+  const canArchiveStandard = canArchive && Boolean(onArchive) && !archiveDisabled;
+  const canArchiveSuccessfully =
+    showArchiveSuccess && Boolean(onArchiveSuccessful) && !archiveSuccessfulDisabled;
+  const canPromote = Boolean(showPromote) && !promoteDisabled;
+
+  const onForward = () => {
+    if (!primaryForward || disableTransitions) {
+      return;
+    }
+    initiateTransition(primaryForward);
+  };
+
+  const onBackward = () => {
+    if (!primaryBackward || disableTransitions) {
+      return;
+    }
+    submitTransition(primaryBackward);
+  };
+
+  const openArchiveModal = () => {
+    if (!onArchive || archiveDisabled) {
+      return;
+    }
+    onArchive();
+  };
+
+  const handleArchiveSuccessfully = () => {
+    if (!onArchiveSuccessful || archiveSuccessfulDisabled) {
+      return;
+    }
+    onArchiveSuccessful();
+  };
+
+  const handlePromote = () => {
+    if (!onPromote || promoteDisabled) {
+      return;
+    }
+    onPromote();
+  };
+
   return (
     <div className="pipeline-action-menu">
-      <div className="pipeline-action-menu__actions">
-        <div className="pipeline-action-menu__action">
-          {forwardTransitions.length ? (
-            forwardTransitions.length === 1 ? (
-              <Tooltip
-                title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
-              >
-                <Button
-                  type="primary"
-                  onClick={() => primaryForward && initiateTransition(primaryForward)}
-                  disabled={disableTransitions}
-                >
-                  Sposta avanti
-                </Button>
-              </Tooltip>
-            ) : (
-              <Dropdown
-                menu={{
-                  items: forwardMenu,
-                  onClick: ({ key }) => initiateTransition(key as string),
-                }}
-                trigger={['click']}
-                disabled={disableTransitions}
-              >
-                <Button type="primary">Sposta avanti</Button>
-              </Dropdown>
-            )
+      <div className="action-buttons">
+        {canForward && (
+          forwardTransitions.length > 1 ? (
+            <Dropdown
+              menu={{
+                items: forwardMenu,
+                onClick: ({ key }) => initiateTransition(key as string),
+              }}
+              trigger={['click']}
+            >
+              <Button type="primary">Sposta avanti</Button>
+            </Dropdown>
           ) : (
-            <Tooltip title="Nessuna transizione disponibile per questo stage.">
-              <Button disabled>Sposta avanti</Button>
-            </Tooltip>
-          )}
-        </div>
+            <Button type="primary" onClick={onForward}>
+              Sposta avanti
+            </Button>
+          )
+        )}
 
-        {backwardTransitions.length ? (
-          <div className="pipeline-action-menu__action">
-            {backwardTransitions.length === 1 ? (
-              <Tooltip
-                title={disableTransitions ? 'Attendi il completamento dell\'azione corrente.' : undefined}
-              >
-                <Button
-                  onClick={() => primaryBackward && submitTransition(primaryBackward)}
-                  disabled={disableTransitions}
-                >
-                  Sposta indietro
-                </Button>
-              </Tooltip>
-            ) : (
-              <Dropdown
-                menu={{
-                  items: backwardMenu,
-                  onClick: ({ key }) => submitTransition(key as string),
-                }}
-                trigger={['click']}
-                disabled={disableTransitions}
-              >
-                <Button>Sposta indietro</Button>
-              </Dropdown>
-            )}
-          </div>
-        ) : null}
+        {canBackward && (
+          backwardTransitions.length > 1 ? (
+            <Dropdown
+              menu={{
+                items: backwardMenu,
+                onClick: ({ key }) => submitTransition(key as string),
+              }}
+              trigger={['click']}
+            >
+              <Button>Sposta indietro</Button>
+            </Dropdown>
+          ) : (
+            <Button onClick={onBackward}>Sposta indietro</Button>
+          )
+        )}
 
-        {onArchive ? (
-          <div className="pipeline-action-menu__action">
-            <Button danger onClick={onArchive} disabled={Boolean(archiveDisabled)}>
+        {showArchiveSuccess ? (
+          canArchiveSuccessfully && (
+            <Button onClick={handleArchiveSuccessfully}>Archivia – Successfully</Button>
+          )
+        ) : (
+          canArchiveStandard && (
+            <Button danger onClick={openArchiveModal}>
               Archivia
             </Button>
-          </div>
-        ) : null}
+          )
+        )}
 
-        {onArchiveSuccessful ? (
-          <div className="pipeline-action-menu__action">
-            <Button onClick={onArchiveSuccessful} disabled={Boolean(archiveSuccessfulDisabled)}>
-              Archivia – Successfully
-            </Button>
-          </div>
-        ) : null}
-
-        {showPromote ? (
-          <div className="pipeline-action-menu__action">
-            <Button onClick={onPromote} disabled={!isPromoteStage || Boolean(promoteDisabled)}>
-              Promuovi a PULL
-            </Button>
-          </div>
-        ) : null}
+        {canPromote && (
+          <Button onClick={handlePromote}>Promuovi a PULL</Button>
+        )}
       </div>
 
       {feedback?.type === 'error' ? (

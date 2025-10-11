@@ -1,5 +1,7 @@
 .pipeline-kanban-card {
-  min-width: 280px;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .pipeline-kanban-card .ant-card-head {
@@ -22,6 +24,11 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
+  height: 100%;
+}
+
+.deal-card .ant-card-body {
+  flex: 1;
 }
 
 .pipeline-kanban-card__item-content {
@@ -46,6 +53,6 @@
 
 @media (max-width: 768px) {
   .pipeline-kanban-card {
-    min-width: 240px;
+    min-width: 0;
   }
 }

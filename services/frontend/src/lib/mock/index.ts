@@ -19,7 +19,7 @@ import {
   mockRecommendations,
 } from './data';
 import { PIPELINE_RULES } from '../../domain/pipeline/rules';
-import { canArchiveSuccessfully, POSITIVE_ARCHIVE_REASON } from '../../domain/pipeline/archive';
+import { isSuccessOnly } from '../../domain/pipeline/archive';
 import type {
   AccountSnapshot,
   CategoryMixRow,
@@ -1328,7 +1328,8 @@ export const mockApi = {
     let membership: MembershipInfo | null = null;
     let pipeline: PipelineType;
     let stage: string;
-    const isPositiveArchive = payload.reason === POSITIVE_ARCHIVE_REASON;
+    const isPositiveArchive =
+      payload.reason === 'Successfully' || payload.reason === 'SUCCESSO_CLIENTE_ATTIVO';
 
     const leadIndex = leadsStore.findIndex((item) => item.contactId === contactId);
     if (leadIndex !== -1) {
@@ -1381,7 +1382,7 @@ export const mockApi = {
         activatedAt: removedItem.createdAt,
       });
       const updatedTags = new Set(contact.tags ?? []);
-      if (isPositiveArchive && canArchiveSuccessfully(pipeline, stage)) {
+      if (isPositiveArchive && isSuccessOnly(pipeline, stage)) {
         updatedTags.add('CLIENTE_ATTIVO');
         contactsStore[contactIndex] = normalizeContact({
           ...contact,
