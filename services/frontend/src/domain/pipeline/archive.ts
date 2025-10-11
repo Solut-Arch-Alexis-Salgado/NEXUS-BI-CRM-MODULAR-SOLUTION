@@ -1,35 +1,21 @@
-import type { PipelineType } from '../pipeline/types';
+import type { PipelineType } from './types';
 
-type Outcome = 'success' | 'negative';
+export type Outcome = 'success' | 'negative';
 
 /**
- * Mappa per contesto: ragioni di archiviazione diverse a seconda dell’OUTCOME.
- * - success  = esiti positivi (Won / Evaso)
- * - negative = esiti negativi (Lost) o abbandono da stadi intermedi
+ * Ragioni di archiviazione per contesto (pipeline:stage) e per outcome.
+ * - success  = esito positivo (Won / Evaso)
+ * - negative = perdita/abbandono (Lost o stadi intermedi)
  */
 const REASONS_BY_CONTEXT: Record<Outcome, Record<string, string[]>> = {
   success: {
-    // PULL
     'PULL:EVASO': ['Successfully'],
-    // PUSH (eventuali success in futuro; attualmente l’unico success esplicito è Attivo → “Archivia – Successfully”)
     'PUSH:ATTIVO': ['Successfully'],
   },
-
   negative: {
-    // PULL intermedio (es.: NON_EVASO)
-    'PULL:NON_EVASO': [
-      'Non è interessato',
-      'Budget insufficiente',
-      'Timing non appropriato',
-      'Prodotto non compatibile',
-    ],
-
-    // PUSH: stadi intermedi con motivazioni di perdita
     'PUSH:NUOVI': ['Not Qualified'],
     'PUSH:QUALIFICATI': [
       'Non è interessato',
-      'Non conosce il Brand',
-      'Esclusiva concorrente',
       'Budget insufficiente',
       'Timing non appropriato',
       'Prodotto non compatibile',
@@ -40,16 +26,21 @@ const REASONS_BY_CONTEXT: Record<Outcome, Record<string, string[]>> = {
       'Timing non appropriato',
       'Prodotto non compatibile',
     ],
-
-    // ✅ REQUISITO NUOVO: Negoziazione → Lost deve avere ragioni di perdita,
-    //   NON quelle di “Won”.
+    // *** Requisito chiave: Negoziazione→Lost usa SOLO ragioni negative ***
     'PUSH:NEGOZIAZIONE': [
       'Mancato accordo termini',
       'Esclusiva concorrente',
       'Budget insufficiente',
       'Timing non appropriato',
-      'Prodotto non compatibile',
+      'Prodotto/servizio non compatibile',
       'Decision maker non convinto',
+    ],
+    // PULL (intermedi)
+    'PULL:NON_EVASO': [
+      'Non è interessato',
+      'Budget insufficiente',
+      'Timing non appropriato',
+      'Prodotto non compatibile',
     ],
   },
 };
@@ -68,8 +59,8 @@ export function getArchiveReasons(
   return REASONS_BY_CONTEXT[outcome][key] ?? DEFAULTS[outcome];
 }
 
-/** vero solo quando il contesto è “success” con unica opzione */
 export function isSuccessOnly(pipeline: PipelineType, stageKey: string): boolean {
-  const r = getArchiveReasons(pipeline, stageKey, 'success');
+  const key = `${pipeline}:${stageKey}`;
+  const r = REASONS_BY_CONTEXT.success[key] ?? DEFAULTS.success;
   return r.length === 1 && r[0] === 'Successfully';
 }
