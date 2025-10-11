@@ -394,6 +394,18 @@ const DealsBoardPage = () => {
     archiveOutcome === 'success' ? false : archiveStage === 'PERSO' || archiveStage === 'NUOVI';
   const archiveReasonDisabled = archiveOutcome === 'success';
 
+  useEffect(() => {
+    if (!archiveFlow || archiveFlow.outcome !== 'success' || archiveMutation.isPending) {
+      return;
+    }
+    archiveMutation.mutate({
+      target: archiveFlow.target,
+      reason: 'Successfully',
+      note: null,
+      mode: archiveFlow.mode,
+    });
+  }, [archiveFlow, archiveMutation]);
+
   const archivingEntityId = useMemo(() => {
     if (!archiveTarget || !archiveMutation.isPending) {
       return null;
@@ -706,7 +718,7 @@ const DealsBoardPage = () => {
         }}
       />
       <ArchiveModal
-        open={!!archiveTarget}
+        open={archiveOutcome !== 'success' && !!archiveTarget}
         target={archiveTarget}
         pipelineType={archivePipeline ?? 'PUSH'}
         stageKey={archiveStage ?? 'DEFAULT'}

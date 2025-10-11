@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Form, Input, Modal, Select, Space, Tag, Typography } from 'antd';
 import type { ArchiveReason } from '../lib';
 import { getArchiveReasons } from '../domain/pipeline/archive';
+import type { Outcome } from '../domain/pipeline/archive';
 import type { Lead, PipelineType, PullPipelineItem } from '../types';
 
 export type ArchiveTarget = { type: 'PUSH'; lead: Lead } | { type: 'PULL'; item: PullPipelineItem };
@@ -11,7 +12,7 @@ interface ArchiveModalProps {
   target: ArchiveTarget | null;
   pipelineType: PipelineType;
   stageKey: string;
-  outcome?: 'success' | 'negative';
+  outcome?: Outcome;
   onCancel: () => void;
   onConfirm: (values: { reason: ArchiveReason; note?: string }) => void;
   confirmLoading?: boolean;
@@ -21,22 +22,23 @@ interface ArchiveModalProps {
   noteRequired?: boolean;
 }
 
-export const ArchiveModal = ({
-  open,
-  target,
-  pipelineType,
-  stageKey,
-  outcome = 'negative',
-  onCancel,
-  onConfirm,
-  confirmLoading,
-  defaultReason,
-  reasonOptions,
-  reasonDisabled,
-  noteRequired,
-}: ArchiveModalProps) => {
+export const ArchiveModal = (props: ArchiveModalProps) => {
+  const {
+    open,
+    target,
+    pipelineType,
+    stageKey,
+    outcome,
+    onCancel,
+    onConfirm,
+    confirmLoading,
+    defaultReason,
+    reasonOptions,
+    reasonDisabled,
+    noteRequired,
+  } = props;
   const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
-  const ctxOutcome = outcome ?? 'negative';
+  const ctxOutcome: Outcome = outcome ?? 'negative';
   const reasons = useMemo(
     () => getArchiveReasons(pipelineType, stageKey ?? 'DEFAULT', ctxOutcome),
     [pipelineType, stageKey, ctxOutcome],
