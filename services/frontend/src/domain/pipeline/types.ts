@@ -1,4 +1,5 @@
 import type { ClientType } from '../../types';
+export type { PipelineType } from '../../types';
 
 export type StageId = string;
 

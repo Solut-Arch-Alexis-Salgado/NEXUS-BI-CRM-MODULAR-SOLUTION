@@ -14,7 +14,7 @@ interface PipelineActionMenuProps {
   entityName: string;
   onTransition: (targetStageId: string, extras?: PipelineTransitionExtras) => void;
   transitionInProgress?: boolean;
-  onArchive?: () => void;
+  onArchive?: (outcome: 'success' | 'negative') => void;
   onArchiveSuccessful?: () => void;
   archiveDisabled?: boolean;
   archiveSuccessfulDisabled?: boolean;
@@ -212,15 +212,16 @@ export const PipelineActionMenu = ({
   const pipelineType = stage.pipelineType;
   const stageKey = stage.id;
 
-  const reasons = getArchiveReasons(pipelineType, stageKey);
-  const showArchiveSuccess = isSuccessOnly(pipelineType, stageKey);
-  const canArchive = reasons.length > 0 && !showArchiveSuccess;
+  const successOnly = isSuccessOnly(pipelineType, stageKey);
+  const archiveOutcome: 'success' | 'negative' = successOnly ? 'success' : 'negative';
+  const reasons = getArchiveReasons(pipelineType, stageKey, archiveOutcome);
+  const canArchive = archiveOutcome === 'negative' && reasons.length > 0;
 
   const canForward = Boolean(primaryForward) && !disableTransitions;
   const canBackward = Boolean(primaryBackward) && !disableTransitions;
   const canArchiveStandard = canArchive && Boolean(onArchive) && !archiveDisabled;
   const canArchiveSuccessfully =
-    showArchiveSuccess && Boolean(onArchiveSuccessful) && !archiveSuccessfulDisabled;
+    successOnly && Boolean(onArchiveSuccessful) && !archiveSuccessfulDisabled;
   const canPromote = Boolean(showPromote) && !promoteDisabled;
 
   const onForward = () => {
@@ -237,11 +238,11 @@ export const PipelineActionMenu = ({
     submitTransition(primaryBackward);
   };
 
-  const openArchiveModal = () => {
+  const openArchiveModal = (outcome: 'success' | 'negative' = 'negative') => {
     if (!onArchive || archiveDisabled) {
       return;
     }
-    onArchive();
+    onArchive(outcome);
   };
 
   const handleArchiveSuccessfully = () => {
@@ -295,13 +296,13 @@ export const PipelineActionMenu = ({
           )
         )}
 
-        {showArchiveSuccess ? (
+        {successOnly ? (
           canArchiveSuccessfully && (
             <Button onClick={handleArchiveSuccessfully}>Archivia – Successfully</Button>
           )
         ) : (
           canArchiveStandard && (
-            <Button danger onClick={openArchiveModal}>
+            <Button danger onClick={() => openArchiveModal(archiveOutcome)}>
               Archivia
             </Button>
           )

@@ -16,7 +16,7 @@ interface PullPipelineBoardProps {
   metrics?: PullPipelineMetricsSnapshot[];
   loading?: boolean;
   onItemClick?: (itemId: string) => void;
-  onArchiveItem?: (item: PullPipelineItem) => void;
+  onArchiveItem?: (item: PullPipelineItem, outcome: 'success' | 'negative') => void;
   onArchiveItemSuccessfully?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
@@ -62,7 +62,7 @@ const PullPipelineCard = ({
 }: {
   column: PullBoardColumn;
   onItemClick?: (itemId: string) => void;
-  onArchiveItem?: (item: PullPipelineItem) => void;
+  onArchiveItem?: (item: PullPipelineItem, outcome: 'success' | 'negative') => void;
   onArchiveItemSuccessfully?: (item: PullPipelineItem) => void;
   canArchive?: boolean;
   archivingItemId?: string | null;
@@ -132,7 +132,7 @@ const PullPipelineCard = ({
                     transitionInProgress={transitioningItemId === item.id}
                       onArchive={
                         canArchive && onArchiveItem && allowStandardArchive
-                          ? () => onArchiveItem(item)
+                          ? (outcome) => onArchiveItem(item, outcome)
                           : undefined
                       }
                       onArchiveSuccessful={

@@ -12,7 +12,7 @@ interface KanbanColumnProps {
   loading?: boolean;
   onLeadClick?: (leadId: string) => void;
   onPromoteLead?: (lead: Lead) => void;
-  onArchiveLead?: (lead: Lead) => void;
+  onArchiveLead?: (lead: Lead, outcome: 'success' | 'negative') => void;
   onArchiveLeadSuccessfully?: (lead: Lead) => void;
   canArchive?: boolean;
   onTransition: (lead: Lead, targetStageId: string, extras?: PipelineTransitionExtras) => void;
@@ -148,7 +148,7 @@ export const KanbanColumn = ({
                     }
                     onArchive={
                       canArchive && onArchiveLead && allowStandardArchive
-                        ? () => onArchiveLead(lead)
+                        ? (outcome) => onArchiveLead(lead, outcome)
                         : undefined
                     }
                     onArchiveSuccessful={
