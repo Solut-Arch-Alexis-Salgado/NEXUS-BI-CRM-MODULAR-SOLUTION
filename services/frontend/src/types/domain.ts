@@ -3,7 +3,7 @@ export type TerritoryFilter = Territory | 'ALL';
 
 export type UserRole = 'CEO' | 'BACKOFFICE' | 'SALES_MANAGER' | 'SALES_REP';
 
-export type ClientType = 'Tabaccheria' | 'Negoziante';
+export type ClientType = 'Tabaccheria' | 'Negoziante' | 'Distributore' | 'Corporate';
 
 export type LeadStatus =
   | 'NUOVI'
@@ -48,6 +48,7 @@ export interface CustomerClusters {
 
 export interface Contact {
   id: string;
+  fullName?: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -94,6 +95,7 @@ export interface Lead {
   status: LeadStatus;
   ownerId: string;
   contactId: string;
+  clientType?: ClientType;
   territory?: Territory;
   value?: number;
   valueSummary?: LeadValueSummary;
@@ -212,13 +214,13 @@ export const PIPELINE_PUSH_STAGES: SalesStageDefinition[] = [
   },
   {
     status: 'ATTIVO',
-    label: 'Attivo',
+    label: 'Won',
     probability: 1,
     description: 'Cliente attivo con relazione commerciale avviata.',
   },
   {
     status: 'PERSO',
-    label: 'Perso',
+    label: 'Lost',
     probability: 0,
     description: 'Lead archiviato per mancata conversione.',
   },
@@ -323,16 +325,15 @@ export interface JournalEntry {
   payload?: Record<string, unknown>;
 }
 
-export type RecommendationType = 'PRODUCT' | 'ACTION' | 'INSIGHT';
+export type RecommendationType = 'next_best_action' | 'cross_sell' | 'retention' | 'follow_up';
 
 export interface Recommendation {
   id: string;
-  title: string;
-  description?: string;
   type: RecommendationType;
-  confidence?: number;
-  tags?: string[];
-  createdAt?: string;
+  label: string;
+  reason: string;
+  priority: 1 | 2 | 3;
+  suggested_due_at?: string;
   pipeline?: PipelineType;
   accountId?: string;
 }

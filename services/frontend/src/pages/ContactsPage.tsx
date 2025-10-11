@@ -15,17 +15,27 @@ import {
   Tag,
   Typography,
 } from 'antd';
+import { isAxiosError } from 'axios';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useContacts } from '../hooks';
-import type { Contact, Lead, PipelineType, PullPipelineItem, Territory } from '../types';
+import type {
+  Contact,
+  Lead,
+  PipelineType,
+  PullPipelineItem,
+  Territory,
+  SalesStageDefinition,
+} from '../types';
 import { Api } from '../lib';
 import { formatDateIt } from '../lib/format';
 import { ClientCard, LeadQuickModal, type QuickViewTarget } from '../components';
 import type { ContactFilters, PaginatedContacts } from '../lib';
 import { useAuth } from '../context/AuthContext';
+import { PIPELINE_PULL_COLUMNS, PIPELINE_PUSH_STAGES } from '../types';
+import { stageCodeToLabel } from '../lib';
 
 interface CreateContactForm {
   firstName: string;
@@ -38,6 +48,8 @@ interface CreateContactForm {
   tags?: string[];
 }
 
+type SimpleOption = { value: string; label: string };
+
 const ContactsPage = () => {
   const { contacts, isLoading, filters, setFilters, data } = useContacts();
   const { user, hasTerritoryAccess, activeTerritory, allowedTerritories } = useAuth();
@@ -49,7 +61,7 @@ const ContactsPage = () => {
   const [quickView, setQuickView] = useState<QuickViewTarget | null>(null);
   const [form] = Form.useForm<CreateContactForm>();
   const [filtersForm] = Form.useForm<ContactFilters>();
-  const [pipelineForm] = Form.useForm<{ pipeline: PipelineType }>();
+  const [pipelineForm] = Form.useForm<{ pipeline: PipelineType; stage: string; note?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { message } = App.useApp();
@@ -94,35 +106,45 @@ const ContactsPage = () => {
     },
   });
 
-  const createPipelineEntry = useMutation({
-    mutationFn: async ({ contact, pipeline }: { contact: Contact; pipeline: PipelineType }) => {
+  const addToPipeline = useMutation({
+    mutationFn: async ({
+      contact,
+      pipeline,
+      stage,
+      note,
+    }: {
+      contact: Contact;
+      pipeline: PipelineType;
+      stage: string;
+      note?: string;
+    }) => {
       if (!user) {
         throw new Error('Utente non autenticato');
       }
-      return await Api.createPipelineEntry({
+      return await Api.createContactMembership(contact.id, {
         pipeline,
-        contactId: contact.id,
-        ownerId: user.id,
-        territory: contact.territory,
-        amount: contact.lifetimeValue ?? 0,
-        expectedValue: contact.lifetimeValue ?? 0,
-        title: `${contact.company ?? `${contact.firstName} ${contact.lastName}`}`.trim(),
+        stage,
+        note: note?.trim() ? note.trim() : undefined,
       });
     },
-    onSuccess: (result, variables) => {
-      const lead = result.lead;
-      if (lead) {
-        queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
-          current ? [lead, ...current] : [lead],
-        );
+    onSuccess: (response, variables) => {
+      if (response.lead) {
+        const lead = response.lead;
+        queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) => {
+          const base = current ?? [];
+          const filtered = base.filter((item) => item.id !== lead.id);
+          return [lead, ...filtered];
+        });
         queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
         queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
       }
-      const pullItem = result.item;
-      if (pullItem) {
-        queryClient.setQueryData<PullPipelineItem[] | undefined>(['pipeline', 'items', 'PULL'], (current) =>
-          current ? [pullItem, ...current] : [pullItem],
-        );
+      if (response.pullItem) {
+        const pullItem = response.pullItem;
+        queryClient.setQueryData<PullPipelineItem[] | undefined>(['pipeline', 'items', 'PULL'], (current) => {
+          const base = current ?? [];
+          const filtered = base.filter((item) => item.id !== pullItem.id);
+          return [pullItem, ...filtered];
+        });
         queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
         queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
       }
@@ -134,13 +156,30 @@ const ContactsPage = () => {
           ...current,
           items: current.items.map((item) =>
             item.id === variables.contact.id
-              ? { ...item, isActive: result.pipeline === 'PULL' ? true : item.isActive }
+              ? {
+                  ...item,
+                  isActive: response.pipeline === 'PULL' ? true : item.isActive,
+                  closedReason: null,
+                  closedNote: null,
+                }
               : item,
           ),
         };
       });
+      queryClient.setQueryData(['membership', variables.contact.id], response);
+      const pipelineLabel = response.pipeline === 'PULL' ? 'Pipeline PULL' : 'Pipeline PUSH';
+      const stageLabel = stageCodeToLabel(response.stage ?? variables.stage);
+      message.success(`Aggiunto a ${pipelineLabel} • ${stageLabel}`);
     },
-    onError: () => {
+    onError: (error: unknown, variables) => {
+      if (isAxiosError(error) && error.response?.status === 409) {
+        const code = (error.response.data as { code?: string } | undefined)?.code;
+        if (code === 'ALREADY_IN_PIPELINE') {
+          message.info('Il contatto è già presente nella pipeline selezionata.');
+          queryClient.invalidateQueries({ queryKey: ['membership', variables.contact.id] });
+          return;
+        }
+      }
       message.error('Impossibile aggiungere il contatto alla pipeline');
     },
   });
@@ -160,9 +199,41 @@ const ContactsPage = () => {
     });
   }, [contacts, hasTerritoryAccess, activeTerritory, user]);
 
+  const defaultStageByPipeline: Record<PipelineType, string> = useMemo(
+    () => ({
+      PUSH: 'NUOVI',
+      PULL: 'NUOVO_ORDINE',
+    }),
+    [],
+  );
+
+  const pushStageOptions = useMemo<SimpleOption[]>(
+    () =>
+      PIPELINE_PUSH_STAGES.map((stage: SalesStageDefinition) => ({
+        value: String(stage.status),
+        label: stage.label,
+      })),
+    [],
+  );
+
+  const pullStageOptions = useMemo<SimpleOption[]>(
+    () => PIPELINE_PULL_COLUMNS.map((column) => ({ value: String(column.status), label: column.label })),
+    [],
+  );
+
+  const stageOptionsByPipeline = useMemo<Record<PipelineType, SimpleOption[]>>(
+    () => ({
+      PUSH: pushStageOptions,
+      PULL: pullStageOptions,
+    }),
+    [pullStageOptions, pushStageOptions],
+  );
+
   const openPipelineDialog = (contact: Contact) => {
+    const suggestedPipeline = contact.isActive ? 'PULL' : 'PUSH';
+    const defaultStage = defaultStageByPipeline[suggestedPipeline];
     setPipelineModal({ open: true, contact });
-    pipelineForm.setFieldsValue({ pipeline: contact.isActive ? 'PULL' : 'PUSH' });
+    pipelineForm.setFieldsValue({ pipeline: suggestedPipeline, stage: defaultStage });
   };
 
   const closePipelineDialog = () => {
@@ -183,12 +254,12 @@ const ContactsPage = () => {
     if (!pipelineModal.contact) {
       return;
     }
-    await createPipelineEntry.mutateAsync({ contact: pipelineModal.contact, pipeline: values.pipeline });
-    message.success(
-      values.pipeline === 'PULL'
-        ? 'Contatto promosso nella pipeline clienti attivi'
-        : 'Lead creato nella pipeline prospect',
-    );
+    await addToPipeline.mutateAsync({
+      contact: pipelineModal.contact,
+      pipeline: values.pipeline,
+      stage: values.stage,
+      note: values.note,
+    });
     closePipelineDialog();
   };
 
@@ -469,10 +540,19 @@ const ContactsPage = () => {
         open={pipelineModal.open}
         onCancel={closePipelineDialog}
         onOk={handlePipelineSubmit}
-        confirmLoading={createPipelineEntry.isPending}
+        confirmLoading={addToPipeline.isPending}
         destroyOnClose
       >
-        <Form<{ pipeline: PipelineType }> form={pipelineForm} layout="vertical">
+        <Form<{ pipeline: PipelineType; stage: string; note?: string }>
+          form={pipelineForm}
+          layout="vertical"
+          onValuesChange={(changed) => {
+            if (changed.pipeline) {
+              const nextPipeline = changed.pipeline as PipelineType;
+              pipelineForm.setFieldsValue({ stage: defaultStageByPipeline[nextPipeline] });
+            }
+          }}
+        >
           <Form.Item
             name="pipeline"
             label="Pipeline"
@@ -484,6 +564,27 @@ const ContactsPage = () => {
                 { value: 'PULL', label: 'Clienti attivi PULL' },
               ]}
             />
+          </Form.Item>
+          <Form.Item shouldUpdate={(prev, next) => prev.pipeline !== next.pipeline} noStyle>
+            {({ getFieldValue }) => {
+              const currentPipeline = getFieldValue('pipeline') as PipelineType | undefined;
+              if (!currentPipeline) {
+                return null;
+              }
+              const options = stageOptionsByPipeline[currentPipeline];
+              return (
+                <Form.Item
+                  name="stage"
+                  label="Stage"
+                  rules={[{ required: true, message: 'Seleziona uno stage' }]}
+                >
+                  <Select<unknown, SimpleOption> options={options} />
+                </Form.Item>
+              );
+            }}
+          </Form.Item>
+          <Form.Item name="note" label="Nota (opzionale)">
+            <Input.TextArea autoSize={{ minRows: 3, maxRows: 6 }} maxLength={240} showCount allowClear />
           </Form.Item>
         </Form>
       </Modal>
