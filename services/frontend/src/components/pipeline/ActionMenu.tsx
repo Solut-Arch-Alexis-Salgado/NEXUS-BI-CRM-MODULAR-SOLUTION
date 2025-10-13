@@ -220,15 +220,23 @@ export const PipelineActionMenu = ({
   const stageKey = stage.id;
 
   const successOnly = isSuccessOnly(pipelineType, stageKey);
-  const archiveOutcome: Outcome = successOnly ? 'success' : 'negative';
-  const archiveReasons = getArchiveReasons(pipelineType, stageKey, archiveOutcome);
-  if (archiveReasons.length === 0 && import.meta.env.DEV) {
-    console.warn('[PipelineActionMenu] Nessuna ragione di archiviazione trovata', {
-      pipelineType,
-      stageKey,
-      archiveOutcome,
-    });
-  }
+  const outcome: Outcome = successOnly ? 'success' : 'negative';
+  const reasons = getArchiveReasons(pipelineType, stageKey, outcome);
+  const negativeReasons = successOnly ? [] : reasons.length > 0 ? reasons : ['Altro'];
+
+  const handleArchiveSuccessfully = () => {
+    if (!successOnly || !onArchiveSuccessful || archiveSuccessfulDisabled) {
+      return;
+    }
+    onArchiveSuccessful();
+  };
+
+  const openArchiveModal = (desiredOutcome: Outcome) => {
+    if (!onArchive || archiveDisabled) {
+      return;
+    }
+    onArchive(desiredOutcome);
+  };
 
   const canForward = Boolean(primaryForward) && !disableTransitions;
   const canBackward = Boolean(primaryBackward) && !disableTransitions;
@@ -246,20 +254,6 @@ export const PipelineActionMenu = ({
       return;
     }
     submitTransition(primaryBackward);
-  };
-
-  const handleArchive = () => {
-    if (!onArchive || archiveDisabled) {
-      return;
-    }
-    onArchive(archiveOutcome);
-  };
-
-  const handleArchiveSuccessfully = () => {
-    if (!onArchiveSuccessful || archiveSuccessfulDisabled) {
-      return;
-    }
-    onArchiveSuccessful();
   };
 
   const handlePromote = () => {
@@ -307,23 +301,18 @@ export const PipelineActionMenu = ({
         )}
 
         {/* --- ARCHIVIAZIONE (Mutua esclusione) --- */}
-        {successOnly && onArchiveSuccessful ? (
-          <Button
-            onClick={handleArchiveSuccessfully}
-            data-testid="btn-archive-success"
-            disabled={archiveSuccessfulDisabled}
-          >
+        {successOnly && onArchiveSuccessful && !archiveSuccessfulDisabled ? (
+          <Button onClick={handleArchiveSuccessfully} data-testid="btn-archive-success">
             Archivia – Successfully
           </Button>
         ) : null}
 
-        {!successOnly && onArchive ? (
+        {!successOnly && onArchive && !archiveDisabled ? (
           <Button
             danger
-            onClick={handleArchive}
+            onClick={() => openArchiveModal('negative')}
             data-testid="btn-archive-open"
-            disabled={archiveDisabled}
-            data-reasons-count={archiveReasons.length}
+            data-reasons-count={negativeReasons.length}
           >
             Archivia
           </Button>

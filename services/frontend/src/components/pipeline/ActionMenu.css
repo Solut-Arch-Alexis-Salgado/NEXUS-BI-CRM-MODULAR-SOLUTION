@@ -5,20 +5,21 @@
 }
 
 .action-buttons {
-  display: grid;
-  grid-auto-flow: row;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+  width: 100%;
 }
 
-.action-buttons .ant-btn {
+.action-buttons > * {
+  flex: 1 1 160px;
+}
+
+.action-buttons .ant-btn,
+.action-buttons .ant-dropdown-trigger {
   min-width: 0;
   height: 32px;
   white-space: nowrap;
-}
-
-.action-buttons .ant-dropdown-trigger {
-  width: 100%;
 }
 
 .pipeline-action-menu__feedback {
@@ -26,8 +27,17 @@
   font-size: 0.875rem;
 }
 
-@media (min-width: 1024px) {
+@media (max-width: 768px) {
   .action-buttons {
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    flex-direction: column;
+  }
+
+  .action-buttons > * {
+    flex: 1 1 auto;
+  }
+
+  .action-buttons .ant-btn,
+  .action-buttons .ant-dropdown-trigger {
+    width: 100%;
   }
 }

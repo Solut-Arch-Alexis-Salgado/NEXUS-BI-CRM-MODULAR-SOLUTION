@@ -28,7 +28,7 @@ export const ArchiveModal = (props: ArchiveModalProps) => {
     target,
     pipelineType,
     stageKey,
-    outcome,
+    outcome: _outcome,
     onCancel,
     onConfirm,
     confirmLoading,
@@ -38,40 +38,30 @@ export const ArchiveModal = (props: ArchiveModalProps) => {
     noteRequired,
   } = props;
   const [form] = Form.useForm<{ reason: ArchiveReason; note?: string }>();
-  const ctxOutcome: Outcome = outcome ?? 'negative';
-  const reasons = useMemo(
-    () => getArchiveReasons(pipelineType, stageKey ?? 'DEFAULT', ctxOutcome),
-    [pipelineType, stageKey, ctxOutcome],
-  );
-  const successOnly = ctxOutcome === 'success' && reasons.length === 1 && reasons[0] === 'Successfully';
+  void _outcome;
+  const availableReasons = useMemo(() => {
+    const list = getArchiveReasons(pipelineType, stageKey ?? 'DEFAULT', 'negative');
+    return list.length > 0 ? list : ['Altro'];
+  }, [pipelineType, stageKey]);
   const options = useMemo(() => {
     if (reasonOptions && reasonOptions.length > 0) {
       return reasonOptions;
     }
-    return reasons.map((reason) => ({ value: reason as ArchiveReason, label: reason }));
-  }, [reasonOptions, reasons]);
+    return availableReasons.map((reason) => ({ value: reason as ArchiveReason, label: reason }));
+  }, [reasonOptions, availableReasons]);
 
   useEffect(() => {
     if (!open) {
       form.resetFields();
       return;
     }
-    const preferredReason = successOnly ? ('Successfully' as ArchiveReason) : defaultReason;
-    const initialReason = preferredReason ?? form.getFieldValue('reason') ?? options[0]?.value;
+    const initialReason = defaultReason ?? form.getFieldValue('reason') ?? options[0]?.value;
     if (initialReason) {
       form.setFieldsValue({ reason: initialReason });
     }
-  }, [open, form, defaultReason, options, successOnly]);
+  }, [open, form, defaultReason, options]);
 
   const handleOk = async () => {
-    if (successOnly) {
-      const noteValue = form.getFieldValue('note');
-      onConfirm({
-        reason: 'Successfully',
-        note: typeof noteValue === 'string' && noteValue.trim() ? noteValue.trim() : undefined,
-      });
-      return;
-    }
     const values = await form.validateFields();
     const chosen = values.reason;
     if (!chosen) {
@@ -118,21 +108,19 @@ export const ArchiveModal = (props: ArchiveModalProps) => {
           </Space>
         ) : null}
         <Form form={form} layout="vertical" preserve={false}>
-          {!successOnly ? (
-            <Form.Item
-              name="reason"
-              label="Motivazione"
-              rules={[{ required: true, message: 'Inserisci la motivazione dell\'archiviazione' }]}
-            >
-              <Select
-                placeholder="Seleziona una motivazione"
-                options={options}
-                showSearch
-                optionFilterProp="label"
-                disabled={reasonDisabled || options.length <= 1}
-              />
-            </Form.Item>
-          ) : null}
+          <Form.Item
+            name="reason"
+            label="Motivazione"
+            rules={[{ required: true, message: 'Inserisci la motivazione dell\'archiviazione' }]}
+          >
+            <Select
+              placeholder="Seleziona una motivazione"
+              options={options}
+              showSearch
+              optionFilterProp="label"
+              disabled={reasonDisabled || options.length <= 1}
+            />
+          </Form.Item>
           <Form.Item
             name="note"
             label={noteRequired ? 'Note' : 'Nota (opzionale)'}
