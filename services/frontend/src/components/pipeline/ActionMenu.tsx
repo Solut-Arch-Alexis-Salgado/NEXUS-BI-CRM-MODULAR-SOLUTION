@@ -12,6 +12,8 @@ import './ActionMenu.css';
 import { Form, Input } from 'antd';
 import { useEffect } from 'react';
 
+console.debug('[ActionMenu] mounted');
+
 interface PipelineActionMenuProps {
   stage: UnifiedPipelineStage;
   stageLookup: Record<string, UnifiedPipelineStage>;
@@ -221,7 +223,7 @@ export const PipelineActionMenu = ({
   const archiveOutcome: Outcome = successOnly ? 'success' : 'negative';
   const archiveReasons = getArchiveReasons(pipelineType, stageKey, archiveOutcome);
   const canArchiveButton =
-    archiveOutcome === 'negative' && archiveReasons.length > 0 && Boolean(onArchive) && !archiveDisabled;
+  !successOnly && Boolean(onArchive) && !archiveDisabled;
 
   const canForward = Boolean(primaryForward) && !disableTransitions;
   const canBackward = Boolean(primaryBackward) && !disableTransitions;
