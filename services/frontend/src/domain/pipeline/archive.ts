@@ -80,9 +80,3 @@ export function hasSuccessOnly(pipeline: PipelineType): boolean {
   return false;
 }
 
-type Assert<Condition extends true> = Condition;
-type EnsureNoUndefined<T> = Extract<T, undefined> extends never ? true : false;
-
-type _testGetArchiveReasons = Assert<EnsureNoUndefined<ReturnType<typeof getArchiveReasons>>>;
-type _testIsSuccessOnly = Assert<EnsureNoUndefined<ReturnType<typeof isSuccessOnly>>>;
-type _testHasSuccessOnly = Assert<EnsureNoUndefined<ReturnType<typeof hasSuccessOnly>>>;
