@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Button, Dropdown, Form, Input, Modal, Select, Typography } from 'antd';
+import { useMemo, useState } from 'react';
+import { Button, Dropdown, Modal, Select, Typography } from 'antd';
 import type { MenuProps } from 'antd';
+
 import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../../domain/pipeline/types';
 import { MOVE_REASON_MAP, resolveMoveReasonKey } from '../../domain/pipeline/rules';
 import { getArchiveReasons, isSuccessOnly } from '../../domain/pipeline/archive';
 import type { Outcome } from '../../domain/pipeline/archive';
-import type { ClientType } from '../../types';
+import type { ClientType } from '../../types/domain';
+
 import './ActionMenu.css';
+import { Form, Input } from 'antd';
+import { useEffect } from 'react';
 
 interface PipelineActionMenuProps {
   stage: UnifiedPipelineStage;
@@ -299,16 +303,21 @@ export const PipelineActionMenu = ({
 
         {/* --- ARCHIVIAZIONE (Mutua esclusione) --- */}
         {successOnly ? (
+          // SUCCESS STAGES (PUSH: ATTIVO, PULL: EVASO)
           canArchiveSuccessfully && (
-            <Button onClick={handleArchiveSuccessfully} data-testid="btn-archive-success">
+            <Button
+              onClick={handleArchiveSuccessfully}
+              data-testid="btn-archive-success"
+            >
               Archivia – Successfully
             </Button>
           )
         ) : (
+          // NEGATIVE / INTERMEDIATE STAGES
           canArchiveButton && (
             <Button
               danger
-              onClick={() => openArchiveModal(archiveOutcome)}
+              onClick={() => openArchiveModal('negative')}
               data-testid="btn-archive-open"
             >
               Archivia
@@ -316,8 +325,21 @@ export const PipelineActionMenu = ({
           )
         )}
 
+        {/* --- SAFETY FALLBACK: forza "Archivia" se il primario non è disponibile --- */}
+        {!successOnly && !canArchiveButton && (
+          <Button
+            onClick={() => openArchiveModal('negative')}
+            data-testid="btn-archive-fallback"
+          >
+            Archivia
+          </Button>
+        )}
+
+        {/* --- PROMOZIONE (se previsto) --- */}
         {canPromote && (
-          <Button onClick={handlePromote}>Promuovi a PULL</Button>
+          <Button onClick={handlePromote}>
+            Promuovi a PULL
+          </Button>
         )}
       </div>
 
