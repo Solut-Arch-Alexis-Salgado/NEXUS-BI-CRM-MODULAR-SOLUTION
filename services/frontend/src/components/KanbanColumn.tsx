@@ -2,6 +2,8 @@ import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
 import { Card, Empty, Space, Typography } from 'antd';
 import type { ClientType, Lead, SalesStageDefinition } from '../types';
 import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../domain/pipeline/types';
+import { getArchiveReasons, isSuccessOnly } from '../domain/pipeline/archive';
+import type { Outcome } from '../domain/pipeline/archive';
 import { PipelineActionMenu } from './pipeline/ActionMenu';
 import './pipeline/KanbanColumn.css';
 
@@ -78,6 +80,18 @@ export const KanbanColumn = ({
   clientTypeByLead,
 }: KanbanColumnProps) => {
   const unifiedStage = stageLookup[stage.status];
+  const pipelineType = unifiedStage?.pipelineType ?? 'PUSH';
+  const stageKey = unifiedStage?.id ?? stage.status;
+  const successOnly = isSuccessOnly(pipelineType, stageKey);
+  const archiveOutcome: Outcome = successOnly ? 'success' : 'negative';
+  const archiveReasons = getArchiveReasons(pipelineType, stageKey, archiveOutcome);
+  if (archiveReasons.length === 0 && import.meta.env.DEV) {
+    console.warn('[KanbanColumn] Nessuna ragione di archiviazione trovata', {
+      pipelineType,
+      stageKey,
+      archiveOutcome,
+    });
+  }
   const stageVariant = stage.status === 'ATTIVO' ? 'won' : stage.status === 'PERSO' ? 'lost' : null;
   const cardClassName = stageVariant
     ? `pipeline-kanban-card pipeline-kanban-card--${stageVariant}`
@@ -108,24 +122,24 @@ export const KanbanColumn = ({
         <div className="kanban-list">
           {leads.map((lead) => {
             const feedback = feedbackByLead?.[lead.id];
-          const clientType = clientTypeByLead?.[lead.id];
-          const allowPositiveArchive = stage.status === 'ATTIVO';
-          const allowStandardArchive = stage.status !== 'ATTIVO';
-          const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
-          const canPromoteFromStage = stage.status === 'ATTIVO';
-          const transitionBlocked = stage.status === 'QUALIFICATI' && !clientType;
-          const canTransitionFromLead = Boolean(canTransition) && !transitionBlocked;
-          const leadFeedback = feedback ??
-            (transitionBlocked
-              ? { type: 'error', message: 'Seleziona il tipo cliente per avanzare' }
-              : undefined);
+            const clientType = clientTypeByLead?.[lead.id];
+            const allowPositiveArchive = successOnly;
+            const allowStandardArchive = !successOnly;
+            const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
+            const canPromoteFromStage = stage.status === 'ATTIVO';
+            const transitionBlocked = stage.status === 'QUALIFICATI' && !clientType;
+            const canTransitionFromLead = Boolean(canTransition) && !transitionBlocked;
+            const leadFeedback =
+              feedback ??
+              (transitionBlocked
+                ? { type: 'error', message: 'Seleziona il tipo cliente per avanzare' }
+                : undefined);
 
-          const handleTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
-            const nextExtras = clientType
-              ? { ...extras, clientType }
-              : extras;
-            onTransition(lead, targetStageId, nextExtras);
-          };
+            const handleTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
+              const nextExtras = clientType ? { ...extras, clientType } : extras;
+              onTransition(lead, targetStageId, nextExtras);
+            };
+
             return (
               <Card
                 key={lead.id}
@@ -136,36 +150,36 @@ export const KanbanColumn = ({
                 <Space direction="vertical" size={12} className="pipeline-kanban-card__item-content">
                   <LeadDetails lead={lead} onLeadClick={onLeadClick} />
                   {unifiedStage ? (
-                  <PipelineActionMenu
-                    stage={unifiedStage}
-                    stageLookup={stageLookup}
-                    stageOrder={stageOrder}
-                    entityName={lead.title}
-                    onTransition={(targetStageId, extras) => handleTransition(targetStageId, extras)}
-                    transitionInProgress={transitioningLeadId === lead.id}
-                    onPromote={
-                      onPromoteLead && canPromoteFromStage ? () => onPromoteLead(lead) : undefined
-                    }
-                    onArchive={
-                      canArchive && onArchiveLead && allowStandardArchive
-                        ? (outcome) => onArchiveLead(lead, outcome)
-                        : undefined
-                    }
-                    onArchiveSuccessful={
-                      canArchive && onArchiveLeadSuccessfully && allowPositiveArchive
-                        ? () => onArchiveLeadSuccessfully(lead)
-                        : undefined
-                    }
-                    promoteDisabled={
-                      stage.status !== 'ATTIVO' || promotingLeadId === lead.id || transitioningLeadId === lead.id
-                    }
-                    archiveDisabled={archiveDisabled}
-                    archiveSuccessfulDisabled={archiveDisabled}
-                    canTransition={canTransitionFromLead}
-                    feedback={leadFeedback}
-                  />
-                ) : null}
-              </Space>
+                    <PipelineActionMenu
+                      stage={unifiedStage}
+                      stageLookup={stageLookup}
+                      stageOrder={stageOrder}
+                      entityName={lead.title}
+                      onTransition={(targetStageId, extras) => handleTransition(targetStageId, extras)}
+                      transitionInProgress={transitioningLeadId === lead.id}
+                      onPromote={
+                        onPromoteLead && canPromoteFromStage ? () => onPromoteLead(lead) : undefined
+                      }
+                      onArchive={
+                        canArchive && onArchiveLead && allowStandardArchive
+                          ? (outcome) => onArchiveLead(lead, outcome)
+                          : undefined
+                      }
+                      onArchiveSuccessful={
+                        canArchive && onArchiveLeadSuccessfully && allowPositiveArchive
+                          ? () => onArchiveLeadSuccessfully(lead)
+                          : undefined
+                      }
+                      promoteDisabled={
+                        stage.status !== 'ATTIVO' || promotingLeadId === lead.id || transitioningLeadId === lead.id
+                      }
+                      archiveDisabled={archiveDisabled}
+                      archiveSuccessfulDisabled={archiveDisabled}
+                      canTransition={canTransitionFromLead}
+                      feedback={leadFeedback}
+                    />
+                  ) : null}
+                </Space>
               </Card>
             );
           })}

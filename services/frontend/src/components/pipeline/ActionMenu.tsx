@@ -222,13 +222,16 @@ export const PipelineActionMenu = ({
   const successOnly = isSuccessOnly(pipelineType, stageKey);
   const archiveOutcome: Outcome = successOnly ? 'success' : 'negative';
   const archiveReasons = getArchiveReasons(pipelineType, stageKey, archiveOutcome);
-  const canArchiveButton =
-  !successOnly && Boolean(onArchive) && !archiveDisabled;
+  if (archiveReasons.length === 0 && import.meta.env.DEV) {
+    console.warn('[PipelineActionMenu] Nessuna ragione di archiviazione trovata', {
+      pipelineType,
+      stageKey,
+      archiveOutcome,
+    });
+  }
 
   const canForward = Boolean(primaryForward) && !disableTransitions;
   const canBackward = Boolean(primaryBackward) && !disableTransitions;
-  const canArchiveSuccessfully =
-    successOnly && Boolean(onArchiveSuccessful) && !archiveSuccessfulDisabled;
   const canPromote = Boolean(showPromote) && !promoteDisabled;
 
   const onForward = () => {
@@ -245,11 +248,11 @@ export const PipelineActionMenu = ({
     submitTransition(primaryBackward);
   };
 
-  const openArchiveModal = (outcome: Outcome = 'negative') => {
+  const handleArchive = () => {
     if (!onArchive || archiveDisabled) {
       return;
     }
-    onArchive(outcome);
+    onArchive(archiveOutcome);
   };
 
   const handleArchiveSuccessfully = () => {
@@ -304,38 +307,27 @@ export const PipelineActionMenu = ({
         )}
 
         {/* --- ARCHIVIAZIONE (Mutua esclusione) --- */}
-        {successOnly ? (
-          // SUCCESS STAGES (PUSH: ATTIVO, PULL: EVASO)
-          canArchiveSuccessfully && (
-            <Button
-              onClick={handleArchiveSuccessfully}
-              data-testid="btn-archive-success"
-            >
-              Archivia – Successfully
-            </Button>
-          )
-        ) : (
-          // NEGATIVE / INTERMEDIATE STAGES
-          canArchiveButton && (
-            <Button
-              danger
-              onClick={() => openArchiveModal('negative')}
-              data-testid="btn-archive-open"
-            >
-              Archivia
-            </Button>
-          )
-        )}
-
-        {/* --- SAFETY FALLBACK: forza "Archivia" se il primario non è disponibile --- */}
-        {!successOnly && !canArchiveButton && (
+        {successOnly && onArchiveSuccessful ? (
           <Button
-            onClick={() => openArchiveModal('negative')}
-            data-testid="btn-archive-fallback"
+            onClick={handleArchiveSuccessfully}
+            data-testid="btn-archive-success"
+            disabled={archiveSuccessfulDisabled}
+          >
+            Archivia – Successfully
+          </Button>
+        ) : null}
+
+        {!successOnly && onArchive ? (
+          <Button
+            danger
+            onClick={handleArchive}
+            data-testid="btn-archive-open"
+            disabled={archiveDisabled}
+            data-reasons-count={archiveReasons.length}
           >
             Archivia
           </Button>
-        )}
+        ) : null}
 
         {/* --- PROMOZIONE (se previsto) --- */}
         {canPromote && (
