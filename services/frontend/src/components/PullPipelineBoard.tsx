@@ -8,6 +8,7 @@ import type { PullBoardColumn } from '../hooks/usePullPipelineBoard';
 import { PipelineActionMenu } from './pipeline/ActionMenu';
 import { PULL_STAGE_MAP } from '../domain/pipeline/adapters';
 import type { PipelineTransitionExtras } from '../domain/pipeline/types';
+import { isSuccessOnly } from '../domain/pipeline/archive';
 import './PipelineBoard.css';
 
 interface PullPipelineBoardProps {
@@ -94,8 +95,9 @@ const PullPipelineCard = ({
           {column.items.map((item) => {
             const feedback = feedbackByItem?.[item.id];
             const itemStage = stageLookup[item.status];
-            const allowStandardArchive = item.status === 'EVASO' || item.status === 'NON_EVASO';
-            const allowPositiveArchive = item.status === 'EVASO';
+            const successOnly = itemStage
+              ? isSuccessOnly(itemStage.pipelineType, itemStage.id)
+              : false;
             const archiveDisabled = archivingItemId === item.id || transitioningItemId === item.id;
             return (
               <Card key={item.id} size="small" bordered className="deal-card" style={{ background: '#fafafa' }}>
@@ -125,20 +127,20 @@ const PullPipelineCard = ({
                   {itemStage ? (
                     <PipelineActionMenu
                       stage={itemStage}
-                    stageLookup={stageLookup}
-                    stageOrder={stageOrder}
-                    entityName={item.contactName ?? item.contactId}
-                    onTransition={(targetStageId, extras) => onTransition(item, targetStageId, extras)}
-                    transitionInProgress={transitioningItemId === item.id}
-                      onArchive={
-                        canArchive && onArchiveItem && allowStandardArchive
-                          ? (outcome) => onArchiveItem(item, outcome)
+                      stageLookup={stageLookup}
+                      stageOrder={stageOrder}
+                      entityName={item.contactName ?? item.contactId}
+                      onTransition={(targetStageId, extras) => onTransition(item, targetStageId, extras)}
+                      transitionInProgress={transitioningItemId === item.id}
+                      onArchiveSuccessful={
+                        successOnly && canArchive
+                          ? () => onArchiveItemSuccessfully?.(item)
                           : undefined
                       }
-                      onArchiveSuccessful={
-                        canArchive && onArchiveItemSuccessfully && allowPositiveArchive
-                          ? () => onArchiveItemSuccessfully(item)
-                          : undefined
+                      onArchive={
+                        successOnly || !canArchive
+                          ? undefined
+                          : (outcome) => onArchiveItem?.(item, outcome)
                       }
                       archiveDisabled={archiveDisabled}
                       archiveSuccessfulDisabled={archiveDisabled}
