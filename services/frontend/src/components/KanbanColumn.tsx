@@ -2,8 +2,7 @@ import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
 import { Card, Empty, Space, Typography } from 'antd';
 import type { ClientType, Lead, SalesStageDefinition } from '../types';
 import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../domain/pipeline/types';
-import { getArchiveReasons, isSuccessOnly } from '../domain/pipeline/archive';
-import type { Outcome } from '../domain/pipeline/archive';
+import { isSuccessOnly } from '../domain/pipeline/archive';
 import { PipelineActionMenu } from './pipeline/ActionMenu';
 import './pipeline/KanbanColumn.css';
 
@@ -80,18 +79,6 @@ export const KanbanColumn = ({
   clientTypeByLead,
 }: KanbanColumnProps) => {
   const unifiedStage = stageLookup[stage.status];
-  const pipelineType = unifiedStage?.pipelineType ?? 'PUSH';
-  const stageKey = unifiedStage?.id ?? stage.status;
-  const successOnly = isSuccessOnly(pipelineType, stageKey);
-  const archiveOutcome: Outcome = successOnly ? 'success' : 'negative';
-  const archiveReasons = getArchiveReasons(pipelineType, stageKey, archiveOutcome);
-  if (archiveReasons.length === 0 && import.meta.env.DEV) {
-    console.warn('[KanbanColumn] Nessuna ragione di archiviazione trovata', {
-      pipelineType,
-      stageKey,
-      archiveOutcome,
-    });
-  }
   const stageVariant = stage.status === 'ATTIVO' ? 'won' : stage.status === 'PERSO' ? 'lost' : null;
   const cardClassName = stageVariant
     ? `pipeline-kanban-card pipeline-kanban-card--${stageVariant}`
@@ -123,8 +110,6 @@ export const KanbanColumn = ({
           {leads.map((lead) => {
             const feedback = feedbackByLead?.[lead.id];
             const clientType = clientTypeByLead?.[lead.id];
-            const allowPositiveArchive = successOnly;
-            const allowStandardArchive = !successOnly;
             const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
             const canPromoteFromStage = stage.status === 'ATTIVO';
             const transitionBlocked = stage.status === 'QUALIFICATI' && !clientType;
@@ -139,6 +124,10 @@ export const KanbanColumn = ({
               const nextExtras = clientType ? { ...extras, clientType } : extras;
               onTransition(lead, targetStageId, nextExtras);
             };
+
+            const successOnly = unifiedStage
+              ? isSuccessOnly(unifiedStage.pipelineType, unifiedStage.id)
+              : false;
 
             return (
               <Card
@@ -160,15 +149,15 @@ export const KanbanColumn = ({
                       onPromote={
                         onPromoteLead && canPromoteFromStage ? () => onPromoteLead(lead) : undefined
                       }
-                      onArchive={
-                        canArchive && onArchiveLead && allowStandardArchive
-                          ? (outcome) => onArchiveLead(lead, outcome)
+                      onArchiveSuccessful={
+                        successOnly && canArchive
+                          ? () => onArchiveLeadSuccessfully?.(lead)
                           : undefined
                       }
-                      onArchiveSuccessful={
-                        canArchive && onArchiveLeadSuccessfully && allowPositiveArchive
-                          ? () => onArchiveLeadSuccessfully(lead)
-                          : undefined
+                      onArchive={
+                        successOnly || !canArchive
+                          ? undefined
+                          : (outcome) => onArchiveLead?.(lead, outcome)
                       }
                       promoteDisabled={
                         stage.status !== 'ATTIVO' || promotingLeadId === lead.id || transitioningLeadId === lead.id
