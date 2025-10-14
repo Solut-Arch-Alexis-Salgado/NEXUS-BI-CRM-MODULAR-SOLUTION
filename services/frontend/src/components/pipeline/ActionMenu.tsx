@@ -1,16 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Dropdown, Modal, Select, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 
 import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../../domain/pipeline/types';
-import { MOVE_REASON_MAP, resolveMoveReasonKey } from '../../domain/pipeline/rules';
+import { getMoveReasons } from '../../domain/pipeline/rules';
 import { getArchiveReasons, isSuccessOnly } from '../../domain/pipeline/archive';
 import type { Outcome } from '../../domain/pipeline/archive';
 import type { ClientType } from '../../types/domain';
 
 import './ActionMenu.css';
 import { Form, Input } from 'antd';
-import { useEffect } from 'react';
 
 console.debug('[ActionMenu] mounted');
 
@@ -104,9 +103,12 @@ export const PipelineActionMenu = ({
     label: resolveStageLabel(stageId, stageLookup),
   }));
 
-  const moveReasonKey = resolveMoveReasonKey(stage.id);
-  const moveReasons = MOVE_REASON_MAP[moveReasonKey] ?? MOVE_REASON_MAP.DEFAULT;
-  const reasonOptions = moveReasons.map((reason) => ({ value: reason, label: reason }));
+  const buildReasonOptions = useCallback(
+    (targetStageId?: string) =>
+      getMoveReasons(stage.id, targetStageId).map((reason) => ({ value: reason, label: reason })),
+    [stage.id],
+  );
+  const [reasonOptions, setReasonOptions] = useState(() => buildReasonOptions());
 
   const submitTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
     if (!targetStageId) {
@@ -120,8 +122,11 @@ export const PipelineActionMenu = ({
       return;
     }
     if (stage.pipelineType === 'PUSH') {
+      const nextReasonOptions = buildReasonOptions(targetStageId);
+      setReasonOptions(nextReasonOptions);
+
       if (stage.id === 'NUOVI' && targetStageId === 'QUALIFICATI') {
-        const defaultReason = reasonOptions[0]?.value;
+        const defaultReason = nextReasonOptions[0]?.value;
         setPendingTransition(targetStageId);
         setQualificationModalOpen(true);
         if (defaultReason) {
@@ -130,7 +135,7 @@ export const PipelineActionMenu = ({
         setQualificationValid(Boolean(defaultReason) && Boolean(qualificationForm.getFieldValue('clientType')));
         return;
       }
-      const defaultReason = reasonForm.getFieldValue('reason') ?? reasonOptions[0]?.value;
+      const defaultReason = reasonForm.getFieldValue('reason') ?? nextReasonOptions[0]?.value;
       if (defaultReason) {
         reasonForm.setFieldsValue({ reason: defaultReason });
       }
@@ -212,6 +217,10 @@ export const PipelineActionMenu = ({
     }
     setQualificationValid(Boolean(nextReason) && Boolean(values.clientType));
   }, [qualificationForm, qualificationModalOpen, reasonOptions]);
+
+  useEffect(() => {
+    setReasonOptions(buildReasonOptions());
+  }, [buildReasonOptions]);
 
   const isPromoteStage = stage.id === 'ATTIVO';
   const showPromote = onPromote && isPromoteStage;
