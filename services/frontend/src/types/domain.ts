@@ -46,6 +46,17 @@ export interface CustomerClusters {
   prodotti: string;
 }
 
+export interface ContactPipelineState {
+  pipeline: PipelineType;
+  stage: string;
+  isActive: boolean;
+  activatedAt?: string | null;
+  updatedAt?: string | null;
+  extras?: {
+    clientType?: ClientType;
+  };
+}
+
 export interface Contact {
   id: string;
   fullName?: string;
@@ -53,6 +64,7 @@ export interface Contact {
   lastName: string;
   email: string;
   ownerId: string;
+  clientType?: ClientType;
   company?: string;
   companyName?: string;
   phone?: string;
@@ -67,6 +79,7 @@ export interface Contact {
   closedReason?: string | null;
   closedNote?: string | null;
   tags?: string[];
+  pipelineStates?: ContactPipelineState[];
   rfm?: RfmScore;
   clusters?: CustomerClusters;
 }
@@ -94,6 +107,7 @@ export interface Lead {
   title: string;
   status: LeadStatus;
   ownerId: string;
+  ownerName?: string;
   contactId: string;
   clientType?: ClientType;
   territory?: Territory;

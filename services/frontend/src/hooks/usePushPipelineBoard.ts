@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { message } from 'antd';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey, UseMutationResult, UseQueryResult } from '@tanstack/react-query';
-import { Api, isRetryablePipelineError } from '../lib';
+import { Api, isRetryablePipelineError, type PromotionRequest, type PromotionResponse } from '../lib';
 import { PIPELINE_PUSH_STAGES, type Lead, type PipelineMetricSnapshot, type PipelineSummary } from '../types';
 import type { SalesStageDefinition } from '../types';
 import type { PipelineTransitionRequest, PipelineTransitionResponse } from '../lib';
@@ -43,6 +43,16 @@ type TransitionMutationType = UseMutationResult<
   PushTransitionContext
 >;
 
+type PromoteVariables = { lead: Lead; note?: string };
+type PromoteContext = {
+  stageKey: QueryKey;
+  stageId: Lead['status'];
+  previousStage?: Lead[];
+  previousAllLeads?: Lead[];
+};
+
+type PromoteMutationType = UseMutationResult<PromotionResponse, unknown, PromoteVariables, PromoteContext>;
+
 export interface PushPipelineColumn {
   stage: SalesStageDefinition;
   leads: Lead[];
@@ -63,6 +73,11 @@ export interface UsePushPipelineBoardResult {
   transitionLead: (
     params: { lead: Lead; toStage: string; extras?: PipelineTransitionExtras },
     options?: Parameters<TransitionMutationType['mutate']>[1],
+  ) => void;
+  promoteMutation: PromoteMutationType;
+  promoteLead: (
+    params: { lead: Lead; note?: string },
+    options?: Parameters<PromoteMutationType['mutate']>[1],
   ) => void;
 }
 
@@ -227,6 +242,85 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
 
   const leads = useMemo<Lead[]>(() => columns.flatMap((column) => column.leads), [columns]);
 
+  const promoteMutation = useMutation<PromotionResponse, unknown, PromoteVariables, PromoteContext>({
+    mutationFn: ({ lead, note }) => {
+      const payload: PromotionRequest = {
+        contactId: lead.contactId,
+        fromPipeline: 'PUSH',
+        fromStage: lead.status,
+        toPipeline: 'PULL',
+        toStage: 'NUOVO_ORDINE',
+        note,
+      };
+      return Api.promoteToPull(payload);
+    },
+    onMutate: async ({ lead }) => {
+      const stageId = lead.status;
+      const stageKey = buildColumnKey(stageId);
+
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: stageKey }),
+        queryClient.cancelQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] }),
+        queryClient.cancelQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] }),
+        queryClient.cancelQueries({ queryKey: ['leads'] }),
+      ]);
+
+      const previousStage = queryClient.getQueryData<Lead[]>(stageKey);
+      const previousAllLeads = queryClient.getQueryData<Lead[]>(['leads']);
+
+      queryClient.setQueryData<Lead[]>(stageKey, (current) =>
+        (current ?? []).filter((candidate) => candidate.id !== lead.id),
+      );
+      queryClient.setQueryData<Lead[]>(['leads'], (current) =>
+        current ? current.filter((candidate) => candidate.id !== lead.id) : current,
+      );
+
+      return {
+        stageKey,
+        stageId,
+        previousStage,
+        previousAllLeads,
+      } satisfies PromoteContext;
+    },
+    onError: (error, _variables, context) => {
+      if (import.meta.env.DEV) {
+        console.debug('[usePushPipelineBoard] promotion error', error);
+      }
+
+      message.error('Impossibile promuovere il lead. Riprova.');
+
+      if (context?.previousStage) {
+        queryClient.setQueryData<Lead[]>(context.stageKey, context.previousStage);
+      }
+      if (context?.previousAllLeads) {
+        queryClient.setQueryData<Lead[]>(['leads'], context.previousAllLeads);
+      }
+
+      if (context) {
+        queryClient.invalidateQueries({ queryKey: context.stageKey });
+      }
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+    },
+    onSuccess: (_response, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', variables.lead.status] });
+      queryClient.invalidateQueries({ queryKey: ['pipeline', 'column', 'NUOVO_ORDINE'] });
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
+    },
+    onSettled: (_data, _error, _variables, context) => {
+      if (context) {
+        queryClient.invalidateQueries({ queryKey: context.stageKey });
+      }
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
+
   const transitionLead = (
     { lead, toStage, extras }: { lead: Lead; toStage: string; extras?: PipelineTransitionExtras },
     options?: Parameters<typeof transitionMutation.mutate>[1],
@@ -253,11 +347,26 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
     }
   };
 
+  const promoteLead = (
+    { lead, note }: { lead: Lead; note?: string },
+    options?: Parameters<typeof promoteMutation.mutate>[1],
+  ) => {
+    try {
+      promoteMutation.mutate({ lead, note }, options);
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.error('[usePushPipelineBoard] promote mutate error', error);
+      }
+      message.error('Impossibile promuovere il lead. Riprova.');
+    }
+  };
+
   const isLoading =
     stageQueries.some((query) => query.isLoading) ||
     summaryQuery.isLoading ||
     metricsQuery.isLoading ||
-    transitionMutation.isPending;
+    transitionMutation.isPending ||
+    promoteMutation.isPending;
 
   const error =
     stageQueries.find((query) => query.error)?.error ??
@@ -276,5 +385,7 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
     error,
     transitionMutation,
     transitionLead,
+    promoteMutation,
+    promoteLead,
   };
 };

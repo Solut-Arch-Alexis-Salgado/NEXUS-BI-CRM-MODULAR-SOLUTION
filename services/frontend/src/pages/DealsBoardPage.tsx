@@ -14,13 +14,7 @@ import type { ClientType, Lead, PipelineType, PullPipelineItem } from '../types'
 import { Api } from '../lib';
 import { getArchiveReasons } from '../domain/pipeline/archive';
 import type { PipelineTransitionExtras } from '../domain/pipeline/types';
-import type {
-  ArchiveReason,
-  ArchiveRequest,
-  ArchiveResponse,
-  PromotionRequest,
-  PromotionResponse,
-} from '../lib';
+import type { ArchiveReason, ArchiveRequest, ArchiveResponse } from '../lib';
 import type { PaginatedContacts } from '../lib';
 import { useAuth } from '../context/AuthContext';
 
@@ -77,6 +71,49 @@ const DealsBoardPage = () => {
       Object.values(feedbackTimers.current).forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
+
+  useEffect(() => {
+    const visibleIds = new Set(pushBoard.leads.map((lead) => lead.id));
+    const serverValues = pushBoard.leads.reduce<Record<string, ClientType | undefined>>((acc, lead) => {
+      if (lead.clientType) {
+        acc[lead.id] = lead.clientType;
+      }
+      return acc;
+    }, {});
+    setClientTypeByLead((current) => {
+      const next: Record<string, ClientType | undefined> = {};
+      let changed = false;
+
+      pushBoard.leads.forEach((lead) => {
+        const serverValue = serverValues[lead.id];
+        if (serverValue) {
+          next[lead.id] = serverValue;
+          if (current[lead.id] !== serverValue) {
+            changed = true;
+          }
+        } else if (current[lead.id]) {
+          next[lead.id] = current[lead.id];
+        }
+      });
+
+      Object.keys(current).forEach((id) => {
+        if (!visibleIds.has(id)) {
+          changed = true;
+        }
+      });
+
+      const currentKeys = Object.keys(current);
+      const nextKeys = Object.keys(next);
+      if (!changed && currentKeys.length === nextKeys.length) {
+        const allEqual = nextKeys.every((key) => current[key] === next[key]);
+        if (allEqual) {
+          return current;
+        }
+      }
+
+      return next;
+    });
+  }, [pushBoard.leads]);
 
   const scheduleFeedbackClear = (key: string, delay: number) => {
     if (feedbackTimers.current[key]) {
@@ -144,60 +181,6 @@ const DealsBoardPage = () => {
     }
     return 'Impossibile aggiornare lo stage.';
   };
-
-  const promotionMutation = useMutation<PromotionResponse, unknown, { lead: Lead; note?: string }>({
-    mutationFn: ({ lead, note }) =>
-      Api.promoteToPull({
-        contactId: lead.contactId,
-        fromPipeline: 'PUSH',
-        fromStage: lead.status,
-        toPipeline: 'PULL',
-        toStage: 'NUOVO_ORDINE',
-        note,
-      } satisfies PromotionRequest),
-    onSuccess: (response, variables) => {
-      message.success('Cliente promosso nella pipeline PULL');
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PUSH'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PUSH'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'items', 'PULL'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'summary', 'PULL'] });
-      queryClient.invalidateQueries({ queryKey: ['pipeline', 'metrics', 'PULL'] });
-      queryClient.invalidateQueries({ queryKey: ['contacts'] });
-      queryClient.invalidateQueries({
-        predicate: ({ queryKey }) => Array.isArray(queryKey) && queryKey[0] === 'journal' && queryKey.includes(variables.lead.contactId),
-      });
-      queryClient.setQueryData<Lead[] | undefined>(['leads'], (current) =>
-        current
-          ? current.map((lead) =>
-              lead.id === variables.lead.id
-                ? { ...lead, status: 'ATTIVO', stage: 'ATTIVO', updatedAt: new Date().toISOString() }
-                : lead,
-            )
-          : current,
-      );
-      queryClient.setQueryData<PaginatedContacts | undefined>(['contacts'], (current) => {
-        if (!current) {
-          return current;
-        }
-        return {
-          ...current,
-          items: current.items.map((contact) =>
-            contact.id === variables.lead.contactId
-              ? {
-                  ...contact,
-                  isActive: true,
-                  tags: response.tags.length ? response.tags : contact.tags,
-                }
-              : contact,
-          ),
-        };
-      });
-      setPromotionLead(null);
-    },
-    onError: (error) => {
-      message.error(parseErrorMessage(error, 'Impossibile promuovere il lead'));
-    },
-  });
 
   const archiveMutation = useMutation<ArchiveResponse, unknown, ArchiveMutationVariables, ArchiveMutationContext>({
     mutationFn: ({ target, reason, note }) => {
@@ -365,10 +348,10 @@ const DealsBoardPage = () => {
     },
   });
 
-  const promotingLeadId = useMemo(() => (promotionMutation.isPending ? promotionLead?.id ?? null : null), [
-    promotionMutation.isPending,
-    promotionLead,
-  ]);
+  const promotingLeadId = useMemo(
+    () => (pushBoard.promoteMutation.isPending ? promotionLead?.id ?? null : null),
+    [pushBoard.promoteMutation.isPending, promotionLead],
+  );
 
   const archiveTarget = archiveFlow?.target ?? null;
   const archiveMode = archiveFlow?.mode ?? 'standard';
@@ -687,7 +670,9 @@ const DealsBoardPage = () => {
         target={quickView}
         onClose={() => openQuickView(null)}
         clientType={
-          quickView?.type === 'lead' ? clientTypeByLead[quickView.entity.id] : undefined
+          quickView?.type === 'lead'
+            ? clientTypeByLead[quickView.entity.id] ?? quickView.entity.clientType
+            : undefined
         }
         onClientTypeChange={(leadId, value) => {
           setClientTypeByLead((current) => {
@@ -706,14 +691,57 @@ const DealsBoardPage = () => {
       <PromotionModal
         open={!!promotionLead}
         lead={promotionLead}
-        confirmLoading={promotionMutation.isPending}
+        confirmLoading={pushBoard.promoteMutation.isPending}
         onCancel={() => {
           setPromotionLead(null);
-          promotionMutation.reset();
+          pushBoard.promoteMutation.reset();
         }}
         onConfirm={(values) => {
           if (promotionLead) {
-            promotionMutation.mutate({ lead: promotionLead, note: values.note });
+            const leadToPromote = promotionLead;
+            pushBoard.promoteLead(
+              { lead: leadToPromote, note: values.note },
+              {
+                onSuccess: (response) => {
+                  message.success('Cliente promosso nella pipeline PULL');
+                  setPromotionLead(null);
+                  setClientTypeByLead((current) => {
+                    if (!(leadToPromote.id in current)) {
+                      return current;
+                    }
+                    const next = { ...current };
+                    delete next[leadToPromote.id];
+                    return next;
+                  });
+                  queryClient.invalidateQueries({
+                    predicate: ({ queryKey }) =>
+                      Array.isArray(queryKey) &&
+                      queryKey[0] === 'journal' &&
+                      queryKey.includes(leadToPromote.contactId),
+                  });
+                  queryClient.setQueryData<PaginatedContacts | undefined>(['contacts'], (current) => {
+                    if (!current) {
+                      return current;
+                    }
+                    return {
+                      ...current,
+                      items: current.items.map((contact) =>
+                        contact.id === leadToPromote.contactId
+                          ? {
+                              ...contact,
+                              isActive: true,
+                              tags: response.tags.length ? response.tags : contact.tags,
+                            }
+                          : contact,
+                      ),
+                    } satisfies PaginatedContacts;
+                  });
+                },
+                onError: (error) => {
+                  message.error(parseErrorMessage(error, 'Impossibile promuovere il lead'));
+                },
+              },
+            );
           }
         }}
       />
