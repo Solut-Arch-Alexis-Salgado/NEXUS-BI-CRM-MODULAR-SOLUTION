@@ -26,6 +26,8 @@ import type {
   CategoryPerformanceEntry,
   CohortRetentionRow,
   Contact,
+  ContactPipelineState,
+  ClientType,
   Lead,
   LeadStatus,
   Order,
@@ -340,6 +342,44 @@ const normalizeContact = (contact: Contact): Contact => {
   };
 };
 
+const updateContactPipelineStates = (
+  contact: Contact,
+  pipeline: PipelineType,
+  stage: string,
+  extras?: { clientType?: ClientType },
+): ContactPipelineState[] => {
+  const existingStates = contact.pipelineStates ?? [];
+  const now = new Date().toISOString();
+  const index = existingStates.findIndex((state) => state.pipeline === pipeline);
+  const base: ContactPipelineState =
+    index !== -1
+      ? { ...existingStates[index] }
+      : { pipeline, stage, isActive: pipeline === 'PULL' ? true : stage !== 'PERSO', activatedAt: now, updatedAt: now };
+
+  base.stage = stage;
+  base.isActive = pipeline === 'PULL' ? true : stage !== 'PERSO';
+  base.updatedAt = now;
+  if (extras) {
+    base.extras = { ...(base.extras ?? {}), ...extras };
+  }
+
+  const nextStates = [...existingStates];
+  if (index !== -1) {
+    nextStates[index] = base;
+  } else {
+    nextStates.push(base);
+  }
+  return nextStates;
+};
+
+const resolveStoredClientType = (contact: Contact | undefined): ClientType | undefined => {
+  if (!contact) {
+    return undefined;
+  }
+  const pipelineState = contact.pipelineStates?.find((state) => state.pipeline === 'PUSH');
+  return pipelineState?.extras?.clientType ?? contact.clientType;
+};
+
 const USER_NAMES: Record<string, string> = {
   'user-francesco': 'Francesco Butera',
   'user-john': 'John Sforza',
@@ -475,7 +515,9 @@ export const mockApi = {
       status: 'NUOVI',
       stage: 'NUOVI',
       ownerId: payload.ownerId,
+      ownerName: USER_NAMES[payload.ownerId] ?? payload.ownerId,
       contactId: payload.contactId,
+      clientType: contact.clientType,
       territory: contact.territory,
       value: payload.amount,
       valueSummary: { amount: payload.amount, currency: payload.currency ?? 'EUR' },
@@ -487,6 +529,11 @@ export const mockApi = {
       reminder: { nextAt: null, snoozedUntil: null },
     };
     leadsStore.unshift(lead);
+    const contactIndex = contactsStore.findIndex((item) => item.id === payload.contactId);
+    if (contactIndex !== -1) {
+      const pipelineStates = updateContactPipelineStates(contact, 'PUSH', 'NUOVI');
+      contactsStore[contactIndex] = normalizeContact({ ...contact, pipelineStates });
+    }
     return lead;
   },
   async updateLead(leadId: string, patch: LeadPatchPayload): Promise<Lead> {
@@ -495,9 +542,12 @@ export const mockApi = {
       throw new Error('Lead non trovato');
     }
     const current = leadsStore[index];
+    const resolvedOwnerId = current.ownerId;
     const updated: Lead = {
       ...current,
       ...patch,
+      ownerId: resolvedOwnerId,
+      ownerName: current.ownerName ?? USER_NAMES[resolvedOwnerId] ?? resolvedOwnerId,
       status: patch.stage ?? patch.status ?? current.status,
       stage: patch.stage ?? patch.status ?? current.stage ?? current.status,
       value: patch.value ?? patch.amount ?? current.value,
@@ -510,17 +560,33 @@ export const mockApi = {
     leadsStore[index] = updated;
     const contactIndex = contactsStore.findIndex((contact) => contact.id === updated.contactId);
     if (contactIndex !== -1) {
+      const contact = contactsStore[contactIndex];
+      const tags = new Set(contact.tags ?? []);
       if (updated.status === 'ATTIVO') {
-        contactsStore[contactIndex] = normalizeContact({
-          ...contactsStore[contactIndex],
-          isActive: true,
-        });
+        tags.add('CLIENTE_ATTIVO');
       } else if (updated.status === 'PERSO') {
-        contactsStore[contactIndex] = normalizeContact({
-          ...contactsStore[contactIndex],
-          isActive: false,
-        });
+        tags.delete('CLIENTE_ATTIVO');
       }
+      const resolvedClientType = updated.clientType ?? resolveStoredClientType(contact);
+      const pipelineStates = updateContactPipelineStates(
+        contact,
+        'PUSH',
+        updated.status,
+        resolvedClientType ? { clientType: resolvedClientType } : undefined,
+      );
+      const nextContact = normalizeContact({
+        ...contact,
+        clientType: resolvedClientType ?? contact.clientType,
+        pipelineStates,
+        tags: Array.from(tags),
+        isActive:
+          updated.status === 'ATTIVO'
+            ? true
+            : updated.status === 'PERSO'
+              ? false
+              : contact.isActive,
+      });
+      contactsStore[contactIndex] = nextContact;
     }
     return updated;
   },
@@ -581,33 +647,64 @@ export const mockApi = {
       }
 
       const previousStage = lead.status;
+      const contactIndex = contactsStore.findIndex((item) => item.id === contactId);
+      const contact = contactIndex !== -1 ? contactsStore[contactIndex] : undefined;
+      const normalizedClientType = clientType ?? undefined;
+      let nextClientType: ClientType | undefined = lead.clientType;
+      if (target === 'QUALIFICATI') {
+        nextClientType =
+          (normalizedClientType as ClientType | undefined) ??
+          lead.clientType ??
+          resolveStoredClientType(contact);
+        if (!nextClientType) {
+          const error = new Error('Tipo cliente obbligatorio per avanzare');
+          const axiosLikeError = error as Error & {
+            status?: number;
+            response?: { status: number; data: { detail: string } };
+            isAxiosError?: boolean;
+          };
+          axiosLikeError.status = 422;
+          axiosLikeError.response = { status: 422, data: { detail: 'Tipo cliente obbligatorio per avanzare' } };
+          axiosLikeError.isAxiosError = true;
+          throw error;
+        }
+      }
+
       const updated: Lead = {
         ...lead,
         status: target as LeadStatus,
         stage: target as LeadStatus,
         updatedAt: now,
+        clientType: nextClientType ?? lead.clientType,
       };
       leadsStore[leadIndex] = updated;
 
-      const contactIndex = contactsStore.findIndex((item) => item.id === contactId);
       if (contactIndex !== -1) {
         const contact = contactsStore[contactIndex];
         const tags = new Set(contact.tags ?? []);
         if (target === 'ATTIVO') {
           tags.add('CLIENTE_ATTIVO');
-          contactsStore[contactIndex] = normalizeContact({
-            ...contact,
-            isActive: true,
-            tags: Array.from(tags),
-          });
         } else if (target === 'PERSO') {
           tags.delete('CLIENTE_ATTIVO');
-          contactsStore[contactIndex] = normalizeContact({
-            ...contact,
-            isActive: false,
-            tags: Array.from(tags),
-          });
         }
+        const pipelineStates = updateContactPipelineStates(
+          contact,
+          'PUSH',
+          target,
+          nextClientType ? { clientType: nextClientType } : undefined,
+        );
+        contactsStore[contactIndex] = normalizeContact({
+          ...contact,
+          clientType: nextClientType ?? contact.clientType,
+          pipelineStates,
+          tags: Array.from(tags),
+          isActive:
+            target === 'ATTIVO'
+              ? true
+              : target === 'PERSO'
+                ? false
+                : contact.isActive,
+        });
       }
 
       const eventType =
@@ -616,8 +713,8 @@ export const mockApi = {
       if (reason) {
         transitionPayload.reason = reason;
       }
-      if (clientType) {
-        transitionPayload.clientType = clientType;
+      if (nextClientType && target === 'QUALIFICATI') {
+        transitionPayload.clientType = nextClientType;
       }
       await this.postJournalEvent({
         contact_id: contactId,
@@ -825,24 +922,18 @@ export const mockApi = {
       throw new Error('Lead o contatto non trovato per la promozione');
     }
     const leadIndex = leadsStore.findIndex((item) => item.id === lead.id);
+    const [removedLead] = leadIndex !== -1 ? leadsStore.splice(leadIndex, 1) : [lead];
     const now = new Date().toISOString();
-    const updatedLead: Lead = {
-      ...lead,
-      status: 'ATTIVO',
-      stage: 'ATTIVO',
-      updatedAt: now,
-    };
-    leadsStore[leadIndex] = updatedLead;
-
+    const pullStatus = (payload.toStage as PullPipelineStatus) ?? 'NUOVO_ORDINE';
     const pullItem: PullPipelineItem = {
       id: generateId('pl'),
       contactId: payload.contactId,
       contactName: `${contact.firstName} ${contact.lastName}`.trim(),
-      ownerId: updatedLead.ownerId,
-      ownerName: USER_NAMES[updatedLead.ownerId] ?? updatedLead.ownerId,
-      territory: updatedLead.territory ?? contact.territory,
-      status: (payload.toStage as PullPipelineStatus) ?? 'NUOVO_ORDINE',
-      expectedValue: updatedLead.value ?? updatedLead.valueSummary?.amount ?? 0,
+      ownerId: removedLead.ownerId,
+      ownerName: USER_NAMES[removedLead.ownerId] ?? removedLead.ownerId,
+      territory: removedLead.territory ?? contact.territory,
+      status: pullStatus,
+      expectedValue: removedLead.value ?? removedLead.valueSummary?.amount ?? 0,
       lastOrderDate: contact.lastOrderDate,
       notes: payload.note ?? 'Promosso dalla pipeline PUSH.',
       createdAt: now,
@@ -854,7 +945,27 @@ export const mockApi = {
     const tags = new Set(contact.tags ?? []);
     tags.delete('PROSPECT');
     tags.add('CLIENTE_ATTIVO');
-    const updatedContact = normalizeContact({ ...contact, isActive: true, tags: Array.from(tags) });
+
+    const pushClientType = removedLead.clientType ?? resolveStoredClientType(contact);
+    let pipelineStates = updateContactPipelineStates(
+      contact,
+      'PUSH',
+      'ATTIVO',
+      pushClientType ? { clientType: pushClientType } : undefined,
+    );
+    pipelineStates = updateContactPipelineStates(
+      { ...contact, pipelineStates },
+      'PULL',
+      pullStatus,
+    );
+
+    const updatedContact = normalizeContact({
+      ...contact,
+      isActive: true,
+      tags: Array.from(tags),
+      clientType: pushClientType ?? contact.clientType,
+      pipelineStates,
+    });
     const contactIndex = contactsStore.findIndex((item) => item.id === contact.id);
     contactsStore[contactIndex] = updatedContact;
 
