@@ -87,6 +87,8 @@ type TransitionPayload = {
   clientType?: string | null;
 };
 
+type MembershipExtras = { clientType?: ClientType };
+
 const ARCHIVE_ENABLED_ROLES = new Set(['BACKOFFICE', 'CEO', 'OWNER']);
 let activeMockUserRole: string | null = null;
 
@@ -237,26 +239,42 @@ const buildMembership = ({
   stage,
   isActive,
   activatedAt,
+  extras,
 }: {
   contactId: string;
   pipeline: 'PUSH' | 'PULL';
   stage: string;
   isActive: boolean;
   activatedAt?: string;
-}): MembershipInfo => ({
-  pipeline,
-  stage,
-  isActive,
-  activatedAt: activatedAt ?? new Date().toISOString(),
-  deactivatedAt: isActive ? null : new Date().toISOString(),
-});
+  extras?: MembershipExtras;
+}): MembershipInfo & { extras?: MembershipExtras } => {
+  const membership: MembershipInfo & { extras?: MembershipExtras } = {
+    pipeline,
+    stage,
+    isActive,
+    activatedAt: activatedAt ?? new Date().toISOString(),
+    deactivatedAt: isActive ? null : new Date().toISOString(),
+  };
+
+  if (extras) {
+    membership.extras = { ...(membership.extras ?? {}), ...extras };
+  }
+
+  return membership;
+};
 
 const DEFAULT_MEMBERSHIP_STAGE: Record<PipelineType, string> = {
   PUSH: 'NUOVI',
   PULL: 'NUOVO_ORDINE',
 };
 
-const findExistingMembership = (contactId: string, pipeline: PipelineType): MembershipInfo | null => {
+const findExistingMembership = (
+  contactId: string,
+  pipeline: PipelineType,
+): (MembershipInfo & { extras?: MembershipExtras }) | null => {
+  const contact = contactsStore.find((item) => item.id === contactId);
+  const storedClientType = resolveStoredClientType(contact);
+
   if (pipeline === 'PUSH') {
     const lead = leadsStore.find((item) => item.contactId === contactId);
     if (lead) {
@@ -266,6 +284,10 @@ const findExistingMembership = (contactId: string, pipeline: PipelineType): Memb
         stage: lead.status,
         isActive: lead.status !== 'PERSO',
         activatedAt: lead.createdAt,
+        extras:
+          lead.clientType || storedClientType
+            ? { clientType: (lead.clientType ?? storedClientType) as ClientType }
+            : undefined,
       });
     }
   }
@@ -279,6 +301,7 @@ const findExistingMembership = (contactId: string, pipeline: PipelineType): Memb
         stage: pullItem.status,
         isActive: true,
         activatedAt: pullItem.createdAt,
+        extras: storedClientType ? { clientType: storedClientType } : undefined,
       });
     }
   }
@@ -781,6 +804,7 @@ export const mockApi = {
     const targetStage = payload.stage ?? DEFAULT_MEMBERSHIP_STAGE[pipeline];
     const now = new Date().toISOString();
     const note = payload.note ?? null;
+    const storedClientType = resolveStoredClientType(contact);
 
     let membership: MembershipInfo | null = null;
     let lead: Lead | undefined;
@@ -821,6 +845,10 @@ export const mockApi = {
           stage: lead.status,
           isActive: lead.status !== 'PERSO',
           activatedAt: lead.createdAt,
+          extras:
+            (lead.clientType ?? storedClientType)
+              ? { clientType: (lead.clientType ?? storedClientType) as ClientType }
+              : undefined,
         });
       }
     } else {
@@ -849,6 +877,10 @@ export const mockApi = {
         stage: item.status,
         isActive: true,
         activatedAt: now,
+        extras:
+          (storedClientType ?? contact.clientType)
+            ? { clientType: (storedClientType ?? contact.clientType) as ClientType }
+            : undefined,
       });
       const contactIndex = contactsStore.findIndex((candidate) => candidate.id === contactId);
       if (contactIndex !== -1) {
@@ -925,21 +957,39 @@ export const mockApi = {
     const [removedLead] = leadIndex !== -1 ? leadsStore.splice(leadIndex, 1) : [lead];
     const now = new Date().toISOString();
     const pullStatus = (payload.toStage as PullPipelineStatus) ?? 'NUOVO_ORDINE';
+    const existingPullIndex = pullPipelineStore.findIndex((item) => item.contactId === payload.contactId);
+    const basePullItem: PullPipelineItem = existingPullIndex !== -1
+      ? pullPipelineStore[existingPullIndex]
+      : {
+          id: generateId('pl'),
+          contactId: payload.contactId,
+          contactName: `${contact.firstName} ${contact.lastName}`.trim(),
+          ownerId: removedLead.ownerId,
+          ownerName: USER_NAMES[removedLead.ownerId] ?? removedLead.ownerId,
+          territory: removedLead.territory ?? contact.territory,
+          status: pullStatus,
+          expectedValue: removedLead.value ?? removedLead.valueSummary?.amount ?? 0,
+          lastOrderDate: contact.lastOrderDate,
+          notes: payload.note ?? 'Promosso dalla pipeline PUSH.',
+          createdAt: existingPullIndex !== -1 ? pullPipelineStore[existingPullIndex].createdAt : now,
+          updatedAt: now,
+        };
+
     const pullItem: PullPipelineItem = {
-      id: generateId('pl'),
-      contactId: payload.contactId,
-      contactName: `${contact.firstName} ${contact.lastName}`.trim(),
+      ...basePullItem,
       ownerId: removedLead.ownerId,
       ownerName: USER_NAMES[removedLead.ownerId] ?? removedLead.ownerId,
       territory: removedLead.territory ?? contact.territory,
       status: pullStatus,
       expectedValue: removedLead.value ?? removedLead.valueSummary?.amount ?? 0,
       lastOrderDate: contact.lastOrderDate,
-      notes: payload.note ?? 'Promosso dalla pipeline PUSH.',
-      createdAt: now,
+      notes: payload.note ?? basePullItem.notes ?? 'Promosso dalla pipeline PUSH.',
       updatedAt: now,
     };
-    removePullPipelineMembership(payload.contactId);
+
+    if (existingPullIndex !== -1) {
+      pullPipelineStore.splice(existingPullIndex, 1);
+    }
     pullPipelineStore.unshift(pullItem);
 
     const tags = new Set(contact.tags ?? []);
@@ -957,6 +1007,7 @@ export const mockApi = {
       { ...contact, pipelineStates },
       'PULL',
       pullStatus,
+      pushClientType ? { clientType: pushClientType } : undefined,
     );
 
     const updatedContact = normalizeContact({
@@ -975,6 +1026,7 @@ export const mockApi = {
       stage: pullItem.status,
       isActive: true,
       activatedAt: now,
+      extras: pushClientType ? { clientType: pushClientType } : undefined,
     });
 
     const historyEntry = createHistoryEntry({
