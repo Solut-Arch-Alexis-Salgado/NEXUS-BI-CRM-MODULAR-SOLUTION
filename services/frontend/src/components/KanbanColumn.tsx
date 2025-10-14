@@ -1,5 +1,5 @@
 import { CalendarOutlined, EuroOutlined } from '@ant-design/icons';
-import { Card, Empty, Space, Typography } from 'antd';
+import { Card, Empty, Space, Tag, Typography } from 'antd';
 import type { ClientType, Lead, SalesStageDefinition } from '../types';
 import type { PipelineTransitionExtras, UnifiedPipelineStage } from '../domain/pipeline/types';
 import { isSuccessOnly } from '../domain/pipeline/archive';
@@ -32,17 +32,35 @@ const dateFormatter = new Intl.DateTimeFormat('it-IT', {
   month: 'short',
 });
 
-const LeadDetails = ({ lead, onLeadClick }: { lead: Lead; onLeadClick?: (leadId: string) => void }) => (
+const LeadDetails = ({
+  lead,
+  onLeadClick,
+  ownerLabel,
+  showClientType,
+  clientType,
+}: {
+  lead: Lead;
+  onLeadClick?: (leadId: string) => void;
+  ownerLabel: string;
+  showClientType: boolean;
+  clientType?: ClientType;
+}) => (
   <Space direction="vertical" size={6} style={{ width: '100%' }}>
-    <Typography.Link
-      style={{ fontWeight: 600 }}
-      onClick={(event) => {
-        event.stopPropagation();
-        onLeadClick?.(lead.id);
-      }}
-    >
-      {lead.title}
-    </Typography.Link>
+    <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
+      <Typography.Link
+        style={{ fontWeight: 600 }}
+        onClick={(event) => {
+          event.stopPropagation();
+          onLeadClick?.(lead.id);
+        }}
+      >
+        {lead.title}
+      </Typography.Link>
+      <Tag data-testid="badge-owner">{ownerLabel}</Tag>
+    </Space>
+    {showClientType && clientType ? (
+      <Tag data-testid="badge-client-type">Tipo cliente: {clientType}</Tag>
+    ) : null}
     <Space size="small">
       <EuroOutlined />
       <Typography.Text>€{(lead.value ?? 0).toLocaleString('it-IT')}</Typography.Text>
@@ -109,7 +127,8 @@ export const KanbanColumn = ({
         <div className="kanban-list">
           {leads.map((lead) => {
             const feedback = feedbackByLead?.[lead.id];
-            const clientType = clientTypeByLead?.[lead.id];
+            const clientType = clientTypeByLead?.[lead.id] ?? lead.clientType;
+            const showClientTypeBadge = stage.status === 'QUALIFICATI';
             const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
             const canPromoteFromStage = stage.status === 'ATTIVO';
             const transitionBlocked = stage.status === 'QUALIFICATI' && !clientType;
@@ -137,7 +156,13 @@ export const KanbanColumn = ({
                 className="pipeline-kanban-card__item deal-card"
               >
                 <Space direction="vertical" size={12} className="pipeline-kanban-card__item-content">
-                  <LeadDetails lead={lead} onLeadClick={onLeadClick} />
+                  <LeadDetails
+                    lead={lead}
+                    onLeadClick={onLeadClick}
+                    ownerLabel={lead.ownerName ?? lead.ownerId}
+                    showClientType={showClientTypeBadge}
+                    clientType={clientType}
+                  />
                   {unifiedStage ? (
                     <PipelineActionMenu
                       stage={unifiedStage}

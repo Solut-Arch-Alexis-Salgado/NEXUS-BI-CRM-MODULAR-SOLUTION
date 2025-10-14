@@ -257,7 +257,7 @@ export const PipelineActionMenu = ({
   };
 
   const handlePromote = () => {
-    if (!onPromote || promoteDisabled) {
+    if (!onPromote || promoteDisabled || !isPromoteStage) {
       return;
     }
     onPromote();
@@ -320,7 +320,7 @@ export const PipelineActionMenu = ({
 
         {/* --- PROMOZIONE (se previsto) --- */}
         {canPromote && (
-          <Button onClick={handlePromote}>
+          <Button onClick={handlePromote} data-testid="btn-promote-to-pull">
             Promuovi a PULL
           </Button>
         )}
