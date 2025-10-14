@@ -5,6 +5,9 @@ policies:
   single_pipeline_membership: true     # un contatto può stare in UNA sola pipeline
   single_stage_per_contact: true       # e in UNA sola fase alla volta
   idempotency_header_required: true    # FE invia Idempotency-Key su mutation
+  success_only_contexts:
+    - "PULL:EVASO"
+    - "PUSH:ATTIVO"
   journal_required_for_events:         # audit trail obbligatorio
     - membership_create
     - stage_transition
@@ -13,6 +16,8 @@ policies:
     - order_reopen
     - archive_success
     - archive_lost
+    - promote_to_pull
+    - archive_reason_selected
 
 services:
   - service: crm-core-service
@@ -97,8 +102,15 @@ services:
         path: /contacts/{contact_id}/archive
         status: active
         description: Start archive workflow for a contact
-        request_schema: { reason?: string, notes?: string }
-        response_schema: { ok: boolean, contact_id: string }
+        request_schema:
+          outcome:
+            type: string
+            enum: ["success", "negative"]
+          reason?: string
+          notes?: string
+        response_schema:
+          ok: boolean
+          archived_as: string   # "success" | "negative"
         callers:
           helpers: [Api.archiveContact]
           ui: [ArchiveContactDialog, BoardActions]
@@ -131,7 +143,19 @@ services:
         status: active
         description: Current pipeline membership for a contact
         request_schema: {}
-        response_schema: Membership
+        response_schema:
+          contact_id: string
+          pipeline_type:
+            - PUSH
+            - PULL
+          stage: string
+          extras:
+            owner_id: string
+            owner_name: string
+            client_type:
+              type: string
+              enum: ["Tabaccheria", "Negoziante", "Distributore", "Corporate"]
+            last_transition_ts: string
         callers:
           helpers: [Api.getContactMembership]
           ui: [DealsBoardPage, ContactDetailPipelineSection]
@@ -162,6 +186,8 @@ services:
             - PUSH
             - PULL
           to_stage: string
+          reason?: string
+          notes?: string
         response_schema: { ok: boolean, contact_id?: string, pipeline_type?: string, to_stage?: string }
         callers:
           helpers: [Api.transitionPipelineStage]
@@ -201,7 +227,7 @@ services:
         status: active
         description: Promote an item from PUSH to PULL pipeline
         request_schema: { contact_id: string, from_stage?: string, to_stage?: string }
-        response_schema: { ok: boolean }
+        response_schema: { ok: boolean, journal_id: string }
         callers:
           helpers: [Api.promotePipeline]
           ui: [BoardActions menu: 'Promuovi a PULL']
@@ -344,19 +370,32 @@ schemas:
       enum: ["PUSH", "PULL"]
   Membership:
     contact_id: string
-    pipeline_type: 
+    pipeline_type:
       type: string
       enum: ["PUSH", "PULL"]
     stage: string
+    extras:
+      owner_id: string
+      owner_name: string
+      client_type:
+        - "Tabaccheria"
+        - "Negoziante"
+        - "Distributore"
+        - "Corporate"
+      last_transition_ts: string
   JournalEntry:
     id: string
     contact_id: string
-    action: 
+    action:
       type: string
-      enum: ["membership_create", "stage_transition", "lead_recycle", "rework", "order_reopen", "archive_success", "archive_lost"]
+      enum: ["membership_create", "stage_transition", "lead_recycle", "rework", "order_reopen", "archive_success", "archive_lost", "promote_to_pull", "archive_reason_selected"]
     from_stage: string
     to_stage: string
-    note: string
+    outcome?:
+      - "success"
+      - "negative"
+    reason?: string
+    note?: string
     user_id: string
     ts: string
   Enums:

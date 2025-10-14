@@ -62,9 +62,14 @@ Servono endpoint per popolare le viste frontend: contatti filtrati, leads con pi
   **Risposta**: matrice `cohort_month × months_since_first_purchase → value`
 
 ### 5) Recommendation (fase R&D)
-- `GET /reco/next-best-products?customerId&limit=5`  
+- `GET /reco/next-best-products?customerId&limit=5`
   - **MVP**: similarità coseno su matrice cliente×prodotto (da righe vendite), fallback top di categoria del cliente.
   - **Fase 2**: market-basket (association rules) o ALS.
+
+### [2025-10-07] Archive outcomes & reasons
+- **Outcome supportati**: `success`, `negative`.
+- **Validazione motivazioni**: il server verifica che la `reason` sia ammessa per lo stage/destinazione selezionati.
+- **Journal obbligatorio**: ogni scelta della motivazione genera un evento `archive_reason_selected` nel Journal.
 
 ---
 

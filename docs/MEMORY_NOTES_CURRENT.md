@@ -12,3 +12,6 @@ ARCHITETTURA:
 - Schema JSONB per technical_specs implementato
 
 PROSSIMA FASE: UI Development Ready
+
+KNOWN ISSUES — Post-launch [2025-10-07]
+- Riciclo da `PERSO` (Lost) a `QUALIFICATI` nella pipeline PUSH fallisce con errore: fix previsto nella prossima patch.
