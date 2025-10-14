@@ -3,7 +3,13 @@ import { message } from 'antd';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey, UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { Api, isRetryablePipelineError, type PromotionRequest, type PromotionResponse } from '../lib';
-import { PIPELINE_PUSH_STAGES, type Lead, type PipelineMetricSnapshot, type PipelineSummary } from '../types';
+import {
+  PIPELINE_PUSH_STAGES,
+  type ClientType,
+  type Lead,
+  type PipelineMetricSnapshot,
+  type PipelineSummary,
+} from '../types';
 import type { SalesStageDefinition } from '../types';
 import type { PipelineTransitionRequest, PipelineTransitionResponse } from '../lib';
 import type { PipelineTransitionExtras } from '../domain/pipeline/types';
@@ -149,11 +155,14 @@ export const usePushPipelineBoard = (): UsePushPipelineBoardResult => {
       const previousTarget = queryClient.getQueryData<Lead[]>(targetKey);
       const previousAllLeads = queryClient.getQueryData<Lead[]>(['leads']);
 
+      const normalizedClientType = (variables.clientType ?? undefined) as ClientType | undefined;
+      const optimisticClientType = normalizedClientType ?? variables.leadSnapshot.clientType;
       const optimisticLead: Lead = {
         ...variables.leadSnapshot,
         status: targetStage as Lead['status'],
         stage: targetStage as Lead['status'],
         updatedAt: new Date().toISOString(),
+        clientType: optimisticClientType,
       };
 
       queryClient.setQueryData<Lead[]>(sourceKey, (current) =>

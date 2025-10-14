@@ -36,6 +36,22 @@ export const MOVE_REASON_MAP = {
   DEFAULT: ['Aggiornamento pipeline'],
 } as const;
 
+export const MOVE_REASONS_BY_TARGET: Record<'WON' | 'LOST', string[]> = {
+  WON: [
+    'Proposta accettata',
+    'Contratto firmato',
+    'Vendita conclusa',
+    'Upsell effettuato',
+    'Crossell realizzato',
+  ],
+  LOST: [
+    'Prezzo troppo alto',
+    'Concorrenza più forte',
+    'Bisogno non prioritario',
+    'Timing non appropriato',
+  ],
+};
+
 export type MoveReasonKey = keyof typeof MOVE_REASON_MAP;
 
 const NORMALIZED_MOVE_STAGE: Record<string, MoveReasonKey> = {
@@ -52,4 +68,33 @@ export const resolveMoveReasonKey = (stageId?: string | null): MoveReasonKey => 
     return 'DEFAULT';
   }
   return NORMALIZED_MOVE_STAGE[stageId] ?? 'DEFAULT';
+};
+
+type NegotiationTargetKey = keyof typeof MOVE_REASONS_BY_TARGET;
+
+const resolveNegotiationTarget = (targetStageId?: string | null): NegotiationTargetKey | null => {
+  if (!targetStageId) {
+    return null;
+  }
+  const normalized = targetStageId.toUpperCase();
+  if (normalized === 'ATTIVO' || normalized === 'WON') {
+    return 'WON';
+  }
+  if (normalized === 'PERSO' || normalized === 'LOST') {
+    return 'LOST';
+  }
+  return null;
+};
+
+export const getMoveReasons = (stageId: string, targetStageId?: string | null): string[] => {
+  if (stageId === 'NEGOZIAZIONE') {
+    const targetKey = resolveNegotiationTarget(targetStageId);
+    if (targetKey) {
+      return [...MOVE_REASONS_BY_TARGET[targetKey]];
+    }
+  }
+
+  const key = resolveMoveReasonKey(stageId);
+  const reasons = MOVE_REASON_MAP[key] ?? MOVE_REASON_MAP.DEFAULT;
+  return [...reasons];
 };

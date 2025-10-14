@@ -36,45 +36,44 @@ const LeadDetails = ({
   lead,
   onLeadClick,
   ownerLabel,
-  showClientType,
   clientType,
 }: {
   lead: Lead;
   onLeadClick?: (leadId: string) => void;
   ownerLabel: string;
-  showClientType: boolean;
   clientType?: ClientType;
-}) => (
-  <Space direction="vertical" size={6} style={{ width: '100%' }}>
-    <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-      <Typography.Link
-        style={{ fontWeight: 600 }}
-        onClick={(event) => {
-          event.stopPropagation();
-          onLeadClick?.(lead.id);
-        }}
-      >
-        {lead.title}
-      </Typography.Link>
-      <Tag data-testid="badge-owner">{ownerLabel}</Tag>
-    </Space>
-    {showClientType && clientType ? (
-      <Tag data-testid="badge-client-type">Tipo cliente: {clientType}</Tag>
-    ) : null}
-    <Space size="small">
-      <EuroOutlined />
-      <Typography.Text>€{(lead.value ?? 0).toLocaleString('it-IT')}</Typography.Text>
-    </Space>
-    {lead.expectedCloseDate ? (
-      <Space size="small">
-        <CalendarOutlined />
-        <Typography.Text type="secondary">
-          Chiusura prevista {dateFormatter.format(new Date(lead.expectedCloseDate))}
-        </Typography.Text>
+}) => {
+  const clientTypeLabel = clientType ?? 'Da assegnare';
+  return (
+    <Space direction="vertical" size={6} style={{ width: '100%' }}>
+      <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
+        <Typography.Link
+          style={{ fontWeight: 600 }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onLeadClick?.(lead.id);
+          }}
+        >
+          {lead.title}
+        </Typography.Link>
+        <Tag data-testid="badge-owner">{ownerLabel}</Tag>
       </Space>
-    ) : null}
-  </Space>
-);
+      <Tag data-testid="badge-client-type">Tipo cliente: {clientTypeLabel}</Tag>
+      <Space size="small">
+        <EuroOutlined />
+        <Typography.Text>€{(lead.value ?? 0).toLocaleString('it-IT')}</Typography.Text>
+      </Space>
+      {lead.expectedCloseDate ? (
+        <Space size="small">
+          <CalendarOutlined />
+          <Typography.Text type="secondary">
+            Chiusura prevista {dateFormatter.format(new Date(lead.expectedCloseDate))}
+          </Typography.Text>
+        </Space>
+      ) : null}
+    </Space>
+  );
+};
 
 export const KanbanColumn = ({
   stage,
@@ -128,7 +127,6 @@ export const KanbanColumn = ({
           {leads.map((lead) => {
             const feedback = feedbackByLead?.[lead.id];
             const clientType = clientTypeByLead?.[lead.id] ?? lead.clientType;
-            const showClientTypeBadge = stage.status === 'QUALIFICATI';
             const archiveDisabled = archivingLeadId === lead.id || transitioningLeadId === lead.id;
             const canPromoteFromStage = stage.status === 'ATTIVO';
             const transitionBlocked = stage.status === 'QUALIFICATI' && !clientType;
@@ -160,7 +158,6 @@ export const KanbanColumn = ({
                     lead={lead}
                     onLeadClick={onLeadClick}
                     ownerLabel={lead.ownerName ?? lead.ownerId}
-                    showClientType={showClientTypeBadge}
                     clientType={clientType}
                   />
                   {unifiedStage ? (
