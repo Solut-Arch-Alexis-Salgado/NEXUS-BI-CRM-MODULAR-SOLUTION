@@ -116,3 +116,20 @@ master_clienti:
     - { name: "segmento", dtype: "string" }
     - { name: "clv", dtype: "float" }
 
+pipeline_journal_events:
+  file_name: "DF_PIPELINE_JOURNAL_EVENTS.csv"
+  description: "Audit eventi pipeline (membership/transition/archive/promote)"
+  columns:
+    - { name: "ts", dtype: "datetime" }
+    - { name: "contact_id", dtype: "string" }
+    - { name: "pipeline_type", dtype: "string" }
+    - { name: "action", dtype: "string" }
+    - { name: "from_stage", dtype: "string" }
+    - { name: "to_stage", dtype: "string" }
+    - { name: "outcome", dtype: "string" }
+    - { name: "reason", dtype: "string" }
+    - { name: "notes", dtype: "string" }
+    - { name: "user_id", dtype: "string" }
+    - { name: "owner_name", dtype: "string" }
+    - { name: "client_type", dtype: "string" }
+

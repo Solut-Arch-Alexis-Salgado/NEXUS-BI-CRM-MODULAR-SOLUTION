@@ -118,6 +118,12 @@ Tracciare anche il riacquisto (pull) con una mini-pipeline dedicata (2–3 fasi)
   - `/analytics/*`, `/crm/leads`, `/crm/orders` finché non esistono le API reali
 - Contratti e shape rispecchiano quelli descritti nel documento backend (vedi `Nexus-Backend-API-Plan.md`).
 
+### [2025-10-07] Stato sincronizzazione pipeline
+- [x] Badge owner + `client_type` mostrati nella card contatto/pipeline.
+- [x] Archivio con esito mutuamente esclusivo (`success` vs `negative`).
+- [x] Blocco avanzamento da **Qualificati** se manca `client_type` nel membership.
+- [x] Promote-to-PULL: rimozione da `ATTIVO` e inserimento immediato in pipeline `PULL`.
+
 ---
 
 ## Sicurezza (supply chain)
