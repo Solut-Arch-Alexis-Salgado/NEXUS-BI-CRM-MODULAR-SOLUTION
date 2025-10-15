@@ -21,6 +21,11 @@ class ArchiveReason(str, Enum):
     SUCCESSO_CLIENTE_ATTIVO = "SUCCESSO_CLIENTE_ATTIVO"
 
 
+class ArchiveOutcome(str, Enum):
+    SUCCESS = "success"
+    NEGATIVE = "negative"
+
+
 class IdempotencyMeta(BaseModel):
     key: Optional[str] = Field(default=None, description="Idempotency key provided by the client.")
     replayed: bool = Field(default=False, description="True if the response was replayed from cache.")
@@ -95,28 +100,76 @@ class ArchiveRequestOut(BaseModel):
 
 
 class PromotionRequest(BaseModel):
+    model_config = ConfigDict(json_schema_extra={
+        "examples": [
+            {
+                "contact_id": "ct_12345",
+                "from_pipeline": "PUSH",
+                "from_stage": "QUALIFICATI",
+                "to_pipeline": "PULL",
+                "to_stage": "IN_LAVORAZIONE",
+                "note": "Referente confermato, procedere con ordine.",
+            }
+        ]
+    })
+
     contact_id: str
-    from_pipeline: PipelineTypeLiteral
-    from_stage: str
-    to_pipeline: PipelineTypeLiteral
-    to_stage: str
-    note: Optional[str] = None
+    from_pipeline: Literal["PUSH"]
+    from_stage: Optional[str] = Field(
+        default=None,
+        description="Stage di origine nella pipeline PUSH. Se omesso viene rilevato automaticamente.",
+    )
+    to_pipeline: Literal["PULL"]
+    to_stage: Optional[str] = Field(
+        default=None,
+        description="Stage di destinazione nella pipeline PULL. Predefinito allo stage canonico.",
+    )
+    note: Optional[str] = Field(
+        default=None,
+        description="Nota operativa associata alla promozione della pipeline.",
+    )
 
 
 class PromotionResponse(BaseModel):
-    pipeline_state: PipelineStateOut
-    history_entry: PipelineHistoryOut
-    audit_log: AuditLogOut
-    contact: ContactSummary
-    tag_applied: bool
-    idempotency: Optional[IdempotencyMeta] = None
+    model_config = ConfigDict(json_schema_extra={
+        "examples": [
+            {
+                "ok": True,
+                "journal_id": "ph_67890",
+            }
+        ]
+    })
+
+    ok: bool = Field(description="Esito della richiesta di promozione.")
+    journal_id: str = Field(
+        description="Identificativo dell'evento di journal (PipelineHistory) generato dalla promozione."
+    )
 
 
 class TransitionRequest(BaseModel):
+    model_config = ConfigDict(json_schema_extra={
+        "examples": [
+            {
+                "contact_id": "ct_12345",
+                "pipeline_type": "PUSH",
+                "to_stage": "NEGOZIAZIONE",
+                "reason": "Revisione preventivo",
+                "note": "Cliente richiede sconto del 5%.",
+            }
+        ]
+    })
+
     contact_id: str
     pipeline_type: PipelineTypeLiteral
     to_stage: str
-    note: Optional[str] = None
+    reason: Optional[str] = Field(
+        default=None,
+        description="Motivazione della transizione, se prevista dalle regole di business.",
+    )
+    note: Optional[str] = Field(
+        default=None,
+        description="Nota operativa facoltativa per l'attività di transizione.",
+    )
 
 
 class TransitionResponse(BaseModel):
@@ -126,17 +179,91 @@ class TransitionResponse(BaseModel):
 
 
 class ArchiveRequestPayload(BaseModel):
-    reason: ArchiveReason
-    note: Optional[str] = None
+    model_config = ConfigDict(json_schema_extra={
+        "examples": [
+            {
+                "outcome": "success",
+                "reason": "Cliente attivato",
+                "note": "Contratto firmato in data odierna.",
+            }
+        ]
+    })
+
+    outcome: ArchiveOutcome = Field(
+        description="Esito della lavorazione associata all'archiviazione del contatto."
+    )
+    reason: Optional[str] = Field(
+        default=None,
+        description="Motivazione operativa dell'archiviazione. Viene accettata qualsiasi stringa."
+    )
+    note: Optional[str] = Field(
+        default=None,
+        description="Nota interna relativa alla richiesta di archiviazione.",
+    )
 
 
 class ArchiveActionResponse(BaseModel):
+    model_config = ConfigDict(json_schema_extra={
+        "examples": [
+            {
+                "pipeline_state": {
+                    "id": "ps_123",
+                    "contact_id": "ct_12345",
+                    "pipeline_type": "PULL",
+                    "stage_key": "ARCHIVED",
+                    "created_at": "2024-05-05T15:20:00Z",
+                    "updated_at": "2024-05-05T15:20:00Z",
+                },
+                "history_entry": {
+                    "id": "ph_67890",
+                    "contact_id": "ct_12345",
+                    "from_pipeline": "PULL",
+                    "from_stage": "IN_LAVORAZIONE",
+                    "to_pipeline": "PULL",
+                    "to_stage": "ARCHIVED",
+                    "performed_by": "usr_987",
+                    "note": "Contratto attivo",
+                    "at": "2024-05-05T15:20:00Z",
+                },
+                "audit_log": {
+                    "id": "al_321",
+                    "actor_id": "usr_987",
+                    "event_type": "ARCHIVE_APPROVED",
+                    "payload": {
+                        "contactId": "ct_12345",
+                        "reason": "SUCCESSO_CLIENTE_ATTIVO",
+                        "note": "Contratto firmato",
+                        "mode": "IMMEDIATE",
+                        "pipeline": "PULL",
+                        "fromStage": "IN_LAVORAZIONE",
+                    },
+                    "created_at": "2024-05-05T15:20:00Z",
+                },
+                "contact": {
+                    "id": "ct_12345",
+                    "first_name": "Mario",
+                    "last_name": "Rossi",
+                    "email": "mario.rossi@example.com",
+                    "is_active": False,
+                    "deleted_at": "2024-05-05T15:20:00Z",
+                },
+                "archive_request": None,
+                "mode": "IMMEDIATE",
+                "archived_as": "success",
+            }
+        ]
+    })
+
     pipeline_state: Optional[PipelineStateOut] = None
     history_entry: PipelineHistoryOut
     audit_log: AuditLogOut
     contact: Optional[ContactSummary] = None
     archive_request: Optional[ArchiveRequestOut] = None
     mode: str
+    archived_as: Optional[ArchiveOutcome] = Field(
+        default=None,
+        description="Classificazione dell'esito dell'archiviazione.",
+    )
 
 
 class ArchiveDecisionPayload(BaseModel):
@@ -151,10 +278,58 @@ class PermissionsResponse(BaseModel):
     permissions: Dict[str, bool]
 
 
+class ContactMembershipExtras(BaseModel):
+    model_config = ConfigDict(json_schema_extra={
+        "examples": [
+            {
+                "owner_id": "usr_123",
+                "owner_name": "Giulia Bianchi",
+                "client_type": "Tabaccheria",
+                "last_transition_ts": "2024-05-01T08:30:00Z",
+            }
+        ]
+    })
+
+    owner_id: Optional[str] = Field(
+        default=None,
+        description="Identificativo dell'utente proprietario del contatto.",
+    )
+    owner_name: Optional[str] = Field(
+        default=None,
+        description="Nome completo o riferimento leggibile del proprietario.",
+    )
+    client_type: Optional[Literal["Tabaccheria", "Negoziante", "Distributore", "Corporate"]] = Field(
+        default=None,
+        description="Tipologia del cliente secondo il catalogo CRM.",
+    )
+    last_transition_ts: Optional[datetime] = Field(
+        default=None,
+        description="Timestamp dell'ultima transizione registrata per il contatto.",
+    )
+
+
 class ContactMembershipResponse(BaseModel):
     """Representation of the contact membership for a given pipeline."""
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "exists": True,
+                    "pipeline": "PULL",
+                    "stage": "IN_LAVORAZIONE",
+                    "updatedAt": "2024-04-28T10:15:00Z",
+                    "extras": {
+                        "owner_id": "usr_123",
+                        "owner_name": "Giulia Bianchi",
+                        "client_type": "Negoziante",
+                        "last_transition_ts": "2024-04-27T09:00:00Z",
+                    },
+                }
+            ]
+        },
+    )
 
     exists: bool = Field(description="True when an active membership is present for the contact.")
     pipeline: Optional[PipelineTypeLiteral] = Field(
@@ -169,6 +344,10 @@ class ContactMembershipResponse(BaseModel):
         default=None,
         alias="updatedAt",
         description="Timestamp of the most recent update to the membership state.",
+    )
+    extras: Optional[ContactMembershipExtras] = Field(
+        default=None,
+        description="Metadati supplementari relativi al contatto e alla membership.",
     )
 
 class ContactMembershipCreateResponse(ContactMembershipResponse):

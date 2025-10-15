@@ -36,6 +36,7 @@ async def archive_contact(
     try:
         result = await service.archive_contact(
             contact_id=contact_id,
+            outcome=payload.outcome,
             reason=payload.reason,
             note=payload.note,
             actor=actor,

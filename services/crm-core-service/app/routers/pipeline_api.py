@@ -43,7 +43,7 @@ async def promote_contact(
     payload: PromotionRequest,
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
-    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
 ):
     try:
         result = await service.promote_push_to_pull(
@@ -73,6 +73,7 @@ async def transition_stage(
             contact_id=payload.contact_id,
             pipeline_type=_pipeline_type(payload.pipeline_type, "pipeline_type"),
             to_stage=payload.to_stage,
+            reason=payload.reason,
             note=payload.note,
             actor=actor,
         )

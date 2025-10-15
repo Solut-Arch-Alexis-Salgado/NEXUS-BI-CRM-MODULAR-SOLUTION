@@ -20,7 +20,7 @@ from prisma.models import (
     PipelineState,
 )
 
-from ..models.pipeline_domain import ArchiveReason
+from ..models.pipeline_domain import ArchiveOutcome, ArchiveReason
 from .permissions import ActorContext
 from .pipeline_rules import get_stage_config, resolve_stage_alias
 from .journal import record_event, to_event_code
@@ -29,6 +29,13 @@ from .journal import record_event, to_event_code
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
     PipelineType.PUSH: "NUOVI",
     PipelineType.PULL: "NUOVO_ORDINE",
+}
+
+_CLIENT_TYPE_CANONICAL: dict[str, str] = {
+    "TABACCHERIA": "Tabaccheria",
+    "NEGOZIANTE": "Negoziante",
+    "DISTRIBUTORE": "Distributore",
+    "CORPORATE": "Corporate",
 }
 
 _LEGACY_ARCHIVE_REASON_ALIASES: dict[str, ArchiveReason] = {
@@ -88,11 +95,52 @@ class PipelineService:
             raise PipelineServiceError(409, "Membership conflict")
 
         state = states[0]
+        normalized_stage = _normalize_stage(state.stageKey)
+
+        contact = await self._client.contact.find_unique(where={"id": contact_id})
+        owner_name: Optional[str] = None
+        owner_id: Optional[str] = None
+        client_type_value: Optional[str] = None
+        if contact is not None:
+            owner_id = getattr(contact, "ownerId", None)
+            raw_client_type = getattr(contact, "clientType", None) or getattr(contact, "client_type", None)
+            if isinstance(raw_client_type, str):
+                client_type_value = _CLIENT_TYPE_CANONICAL.get(raw_client_type.strip().upper())
+
+            if owner_id:
+                owner = await self._client.user.find_unique(where={"id": owner_id})
+                if owner is not None:
+                    first_name = getattr(owner, "firstName", None)
+                    last_name = getattr(owner, "lastName", None)
+                    parts = [part for part in [first_name, last_name] if part]
+                    if parts:
+                        owner_name = " ".join(parts)
+                    else:
+                        owner_name = getattr(owner, "email", None)
+
+        history = await self._client.pipelinehistory.find_first(
+            where={
+                "contactId": contact_id,
+                "toPipeline": state.pipelineType,
+            },
+            order={"occurredAt": "desc"},
+        )
+        last_transition_ts = history.occurredAt if history is not None else None
+
+        extras_payload = {
+            "owner_id": owner_id,
+            "owner_name": owner_name,
+            "client_type": client_type_value,
+            "last_transition_ts": last_transition_ts,
+        }
+        extras = extras_payload if any(value is not None for value in extras_payload.values()) else None
+
         return {
             "exists": True,
             "pipeline": state.pipelineType.value,
-            "stage": _normalize_stage(state.stageKey),
+            "stage": normalized_stage,
             "updatedAt": state.updatedAt,
+            "extras": extras,
         }
 
     async def create_contact_membership(
@@ -222,12 +270,12 @@ class PipelineService:
         *,
         contact_id: str,
         from_pipeline: PipelineType,
-        from_stage: str,
+        from_stage: Optional[str],
         to_pipeline: PipelineType,
-        to_stage: str,
+        to_stage: Optional[str],
         note: Optional[str],
         actor: ActorContext,
-        idempotency_key: Optional[str],
+        idempotency_key: str,
     ) -> PromotionResult:
         if not self._permissions_bypass and not actor.permissions.promote:
             raise PipelineServiceError(403, "L'utente non ha i permessi per promuovere contatti.")
@@ -235,21 +283,25 @@ class PipelineService:
         if from_pipeline != PipelineType.PUSH or to_pipeline != PipelineType.PULL:
             raise PipelineServiceError(422, "La promozione supporta esclusivamente PUSH → PULL.")
 
-        normalized_from = _normalize_stage(from_stage)
-        normalized_to = _normalize_stage(to_stage)
+        normalized_from = _normalize_stage(from_stage) if from_stage else None
+        normalized_to = _normalize_stage(to_stage) if to_stage else None
 
-        if not normalized_from:
-            raise PipelineServiceError(422, "Stage di origine non valido.")
-        if not normalized_to:
+        default_pull_stage = _normalize_stage(_DEFAULT_STAGE_BY_PIPELINE[PipelineType.PULL])
+
+        if normalized_to == "":
             raise PipelineServiceError(422, "Stage di destinazione non valido.")
 
-        key = idempotency_key.strip() if idempotency_key else None
+        key = idempotency_key.strip()
+        if not key:
+            raise PipelineServiceError(422, "Idempotency-Key non valido.")
         if key:
             existing = await self._client.idempotencykey.find_unique(where={"key": key})
             if existing is not None:
-                payload = existing.response
-                payload.setdefault("idempotency", {"key": key, "replayed": True})
-                payload["idempotency"]["replayed"] = True
+                stored_payload = existing.response
+                if isinstance(stored_payload, dict):
+                    payload = dict(stored_payload)
+                else:
+                    payload = stored_payload
                 return PromotionResult(payload=payload, idempotency_key=key, replayed=True)
 
         async with self._client.tx() as prisma:
@@ -270,11 +322,16 @@ class PipelineService:
                 raise PipelineServiceError(422, "Nessuno stato PUSH attivo trovato per il contatto.")
 
             current_push_stage = _normalize_stage(push_state.stageKey)
-            if current_push_stage != normalized_from:
+            if normalized_from and current_push_stage != normalized_from:
                 raise PipelineServiceError(
                     422,
                     "Lo stage corrente della pipeline PUSH non corrisponde alla richiesta.",
                 )
+
+            normalized_from = normalized_from or current_push_stage
+            normalized_to = normalized_to or default_pull_stage
+            if not normalized_to:
+                raise PipelineServiceError(422, "Stage di destinazione non valido.")
 
             await prisma.pipelinestate.delete(where={"id": push_state.id})
 
@@ -357,12 +414,8 @@ class PipelineService:
             )
 
             payload = {
-                "pipeline_state": _serialize_state(new_state),
-                "history_entry": _serialize_history(history),
-                "audit_log": _serialize_audit(audit),
-                "contact": _serialize_contact(updated_contact),
-                "tag_applied": tag_applied,
-                "idempotency": {"key": key, "replayed": False} if key else None,
+                "ok": True,
+                "journal_id": history.id,
             }
 
             encoded_payload = jsonable_encoder(payload)
@@ -380,8 +433,13 @@ class PipelineService:
                 except UniqueViolationError:
                     existing = await prisma.idempotencykey.find_unique(where={"key": key})
                     if existing is not None:
+                        payload = (
+                            dict(existing.response)
+                            if isinstance(existing.response, dict)
+                            else existing.response
+                        )
                         return PromotionResult(
-                            payload=existing.response,
+                            payload=payload,
                             idempotency_key=key,
                             replayed=True,
                         )
@@ -395,6 +453,7 @@ class PipelineService:
         contact_id: str,
         pipeline_type: PipelineType,
         to_stage: str,
+        reason: Optional[str],
         note: Optional[str],
         actor: ActorContext,
     ) -> TransitionResult:
@@ -485,6 +544,7 @@ class PipelineService:
                         "pipeline": pipeline_type.value,
                         "fromStage": state.stageKey,
                         "toStage": normalized_stage,
+                        "reason": reason,
                         "note": note,
                     },
                 }
@@ -498,7 +558,7 @@ class PipelineService:
                 to_pipeline=pipeline_type.value,
                 to_stage=normalized_stage,
                 performed_by=actor.id,
-                payload=_compact_payload(note=note),
+                payload=_compact_payload(reason=reason, note=note),
             )
 
             payload = {
@@ -513,10 +573,12 @@ class PipelineService:
         self,
         *,
         contact_id: str,
-        reason: ArchiveReason,
+        outcome: ArchiveOutcome,
+        reason: Optional[str],
         note: Optional[str] = None,
         actor: ActorContext,
     ) -> ArchiveResult:
+        resolved_reason = _resolve_archive_reason(outcome, reason)
         async with self._client.tx() as prisma:
             contact = await prisma.contact.find_unique(where={"id": contact_id})
             if contact is None:
@@ -541,8 +603,9 @@ class PipelineService:
                     state=state,
                     contact=contact,
                     actor=actor,
-                    reason=reason,
+                    reason=resolved_reason,
                     note=note,
+                    archived_as=outcome,
                 )
                 payload = updated_state
             elif can_archive_request:
@@ -551,8 +614,9 @@ class PipelineService:
                     state=state,
                     contact=contact,
                     actor=actor,
-                    reason=reason,
+                    reason=resolved_reason,
                     note=note,
+                    archived_as=outcome,
                 )
             else:
                 raise PipelineServiceError(403, "L'utente non ha i permessi per archiviare il contatto.")
@@ -584,6 +648,8 @@ class PipelineService:
                     where={"contactId": contact_id, "pipelineType": PipelineType.PUSH}
                 )
 
+            request_reason = _coerce_archive_reason(archive_request.reason)
+
             payload = await self._complete_archive(
                 prisma=prisma,
                 state=state,
@@ -592,7 +658,8 @@ class PipelineService:
                 archive_request=archive_request,
                 approved=True,
                 note=note,
-                reason=_coerce_archive_reason(archive_request.reason),
+                reason=request_reason,
+                archived_as=_archived_outcome_from_reason(request_reason),
             )
 
         return ArchiveResult(payload=payload)
@@ -665,6 +732,7 @@ class PipelineService:
                 "audit_log": _serialize_audit(audit),
                 "contact": _serialize_contact(contact),
                 "mode": "REJECTION",
+                "archived_as": None,
             }
 
             current_stage = _normalize_stage(state.stageKey) if state else None
@@ -696,6 +764,7 @@ class PipelineService:
         actor: ActorContext,
         reason: ArchiveReason,
         note: Optional[str],
+        archived_as: ArchiveOutcome,
         request_id: Optional[str] = None,
         mode: str = "IMMEDIATE",
     ) -> dict[str, Any]:
@@ -738,6 +807,7 @@ class PipelineService:
                     "reason": reason.value,
                     "note": note,
                     "mode": mode,
+                    "archivedAs": archived_as.value,
                     "pipeline": state.pipelineType.value,
                     "fromStage": normalized_stage,
                 },
@@ -756,6 +826,7 @@ class PipelineService:
                 reason=reason.value,
                 note=note,
                 mode=mode,
+                archived_as=archived_as.value,
                 request_id=request_id,
                 pipeline_type=state.pipelineType.value,
                 stage=normalized_stage,
@@ -769,6 +840,7 @@ class PipelineService:
             "contact": _serialize_contact(updated_contact),
             "archive_request": None,
             "mode": "IMMEDIATE",
+            "archived_as": archived_as.value,
         }
 
     async def _request_archive(
@@ -780,6 +852,7 @@ class PipelineService:
         actor: ActorContext,
         reason: ArchiveReason,
         note: Optional[str],
+        archived_as: ArchiveOutcome,
     ) -> dict[str, Any]:
         normalized_stage = _normalize_stage(state.stageKey)
 
@@ -814,6 +887,7 @@ class PipelineService:
                     "note": note,
                     "pipeline": state.pipelineType.value,
                     "stage": normalized_stage,
+                    "archivedAs": archived_as.value,
                 },
             }
         )
@@ -829,6 +903,7 @@ class PipelineService:
             payload=_compact_payload(
                 reason=reason.value,
                 note=note,
+                archived_as=archived_as.value,
                 request_id=archive_request.id,
                 pipeline_type=state.pipelineType.value,
                 stage=normalized_stage,
@@ -842,6 +917,7 @@ class PipelineService:
             "archive_request": _serialize_archive_request(archive_request),
             "contact": _serialize_contact(contact),
             "mode": "REQUEST",
+            "archived_as": archived_as.value,
         }
 
     async def _complete_archive(
@@ -855,6 +931,7 @@ class PipelineService:
         approved: bool,
         note: Optional[str],
         reason: ArchiveReason,
+        archived_as: ArchiveOutcome,
     ) -> dict[str, Any]:
         decision_time = datetime.now(timezone.utc)
 
@@ -877,6 +954,7 @@ class PipelineService:
             actor=actor,
             reason=reason,
             note=note,
+            archived_as=archived_as,
             request_id=archive_request.id,
             mode="APPROVAL",
         )
@@ -928,7 +1006,23 @@ def _compact_payload(**kwargs: object) -> dict[str, object]:
     return {key: value for key, value in kwargs.items() if value is not None}
 
 
-def _coerce_archive_reason(value: str) -> ArchiveReason:
+def _resolve_archive_reason(outcome: ArchiveOutcome, provided: Optional[str]) -> ArchiveReason:
+    if provided:
+        return _coerce_archive_reason(provided)
+    if outcome == ArchiveOutcome.SUCCESS:
+        return ArchiveReason.SUCCESSO_CLIENTE_ATTIVO
+    return ArchiveReason.ALTRO
+
+
+def _archived_outcome_from_reason(reason: ArchiveReason) -> ArchiveOutcome:
+    if reason == ArchiveReason.SUCCESSO_CLIENTE_ATTIVO:
+        return ArchiveOutcome.SUCCESS
+    return ArchiveOutcome.NEGATIVE
+
+
+def _coerce_archive_reason(value: Optional[str]) -> ArchiveReason:
+    if not value:
+        return ArchiveReason.ALTRO
     try:
         return ArchiveReason(value)
     except ValueError:
