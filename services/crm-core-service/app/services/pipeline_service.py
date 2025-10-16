@@ -25,6 +25,23 @@ from .permissions import ActorContext
 from .pipeline_rules import get_stage_config, resolve_stage_alias
 from .journal import record_event, to_event_code
 
+# CODEX: helpers per serializzazione enum/str e gestione attore opzionale
+def _enum_val(maybe_enum):
+    """Ritorna la stringa anche se maybe_enum è un Enum; None -> None."""
+    if maybe_enum is None:
+        return None
+    return getattr(maybe_enum, "value", maybe_enum)
+
+
+# CODEX: helpers per serializzazione enum/str e gestione attore opzionale
+def _actor_id_or_none(actor):
+    """Ritorna actor.id se presente e non vuoto; altrimenti None (FK nullable)."""
+    try:
+        _id = getattr(actor, "id", None)
+        return _id if _id else None
+    except Exception:
+        return None
+
 
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
     PipelineType.PUSH: "NUOVI",
@@ -137,7 +154,8 @@ class PipelineService:
 
         return {
             "exists": True,
-            "pipeline": state.pipelineType.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            "pipeline": _enum_val(state.pipelineType),
             "stage": normalized_stage,
             "updatedAt": state.updatedAt,
             "extras": extras,
@@ -222,7 +240,8 @@ class PipelineService:
                 "fromStage": None,
                 "toPipeline": pipeline,
                 "toStage": stage,
-                "performedById": actor.id,
+                # CODEX: performedById ora opzionale
+                "performedById": _actor_id_or_none(actor),
                 "note": note,
             }
         )
@@ -234,7 +253,8 @@ class PipelineService:
                     "contactId": contact_id,
                     "changedByUserId": actor.id,
                     "fromStatus": None,
-                    "toStatus": f"{pipeline.value}:{stage}",
+                    # CODEX: serializza pipeline nello status history
+                    "toStatus": f"{_enum_val(pipeline)}:{stage}",
                     "pipelineType": pipeline,
                     "stage": stage,
                     "note": note,
@@ -243,7 +263,8 @@ class PipelineService:
 
         audit_payload = {
             "contactId": contact_id,
-            "pipeline": pipeline.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            "pipeline": _enum_val(pipeline),
             "stage": stage,
             "note": note,
         }
@@ -259,7 +280,8 @@ class PipelineService:
 
         return {
             "exists": True,
-            "pipeline": new_state.pipelineType.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            "pipeline": _enum_val(new_state.pipelineType),
             "stage": new_state.stageKey,
             "updatedAt": new_state.updatedAt,
             "idempotencyKey": idempotency_key,
@@ -350,7 +372,8 @@ class PipelineService:
                     "fromStage": current_push_stage,
                     "toPipeline": PipelineType.PULL,
                     "toStage": normalized_to,
-                    "performedById": actor.id,
+                    # CODEX: performedById ora opzionale
+                    "performedById": _actor_id_or_none(actor),
                     "note": note,
                 }
             )
@@ -377,11 +400,13 @@ class PipelineService:
             audit_payload = {
                 "contactId": contact_id,
                 "from": {
-                    "pipeline": from_pipeline.value,
+                    # CODEX: serializza pipeline in modo enum-safe
+                    "pipeline": _enum_val(from_pipeline),
                     "stage": current_push_stage,
                 },
                 "to": {
-                    "pipeline": to_pipeline.value,
+                    # CODEX: serializza pipeline in modo enum-safe
+                    "pipeline": _enum_val(to_pipeline),
                     "stage": normalized_to,
                 },
                 "note": note,
@@ -401,9 +426,11 @@ class PipelineService:
             record_event(
                 event_type="stage_transition",
                 contact_id=contact_id,
-                from_pipeline=from_pipeline.value,
+                # CODEX: serializza pipeline in modo enum-safe
+                from_pipeline=_enum_val(from_pipeline),
                 from_stage=current_push_stage,
-                to_pipeline=to_pipeline.value,
+                # CODEX: serializza pipeline in modo enum-safe
+                to_pipeline=_enum_val(to_pipeline),
                 to_stage=normalized_to,
                 performed_by=actor.id,
                 payload=_compact_payload(
@@ -461,7 +488,8 @@ class PipelineService:
             raise PipelineServiceError(403, "L'utente non ha i permessi per modificare lo stage.")
 
         normalized_stage = _normalize_stage(to_stage)
-        stage_config = get_stage_config(pipeline_type.value)
+        # CODEX: serializza pipeline in modo enum-safe
+        stage_config = get_stage_config(_enum_val(pipeline_type))
         # derived from docs/rules/pipeline_rules_map.ts
         if not normalized_stage or normalized_stage not in stage_config:
             raise PipelineServiceError(422, "Stage di destinazione non valido.")
@@ -512,11 +540,12 @@ class PipelineService:
             ):
                 event_type = "order_reopen"
 
-            update_result = await prisma.pipelinestate.update_many(
+            # CODEX: Prisma update_many ritorna int
+            updated = await prisma.pipelinestate.update_many(
                 where={"id": state.id, "updatedAt": state.updatedAt},
                 data={"stageKey": normalized_stage},
             )
-            if update_result.count == 0:
+            if updated == 0:
                 raise PipelineServiceError(
                     409, "Lo stato della pipeline è stato aggiornato da un'altra operazione."
                 )
@@ -530,7 +559,8 @@ class PipelineService:
                     "fromStage": current_stage_key,
                     "toPipeline": pipeline_type,
                     "toStage": normalized_stage,
-                    "performedById": actor.id,
+                    # CODEX: performedById ora opzionale
+                    "performedById": _actor_id_or_none(actor),
                     "note": note,
                 }
             )
@@ -541,7 +571,8 @@ class PipelineService:
                     "eventType": to_event_code(AuditEventType.TRANSITION),
                     "payload": {
                         "contactId": contact_id,
-                        "pipeline": pipeline_type.value,
+                        # CODEX: serializza pipeline in modo enum-safe
+                        "pipeline": _enum_val(pipeline_type),
                         "fromStage": state.stageKey,
                         "toStage": normalized_stage,
                         "reason": reason,
@@ -553,9 +584,11 @@ class PipelineService:
             record_event(
                 event_type=event_type,
                 contact_id=contact_id,
-                from_pipeline=pipeline_type.value,
+                # CODEX: serializza pipeline in modo enum-safe
+                from_pipeline=_enum_val(pipeline_type),
                 from_stage=current_stage_key,
-                to_pipeline=pipeline_type.value,
+                # CODEX: serializza pipeline in modo enum-safe
+                to_pipeline=_enum_val(pipeline_type),
                 to_stage=normalized_stage,
                 performed_by=actor.id,
                 payload=_compact_payload(reason=reason, note=note),
@@ -721,7 +754,8 @@ class PipelineService:
                     "fromStage": _normalize_stage(state.stageKey) if state else None,
                     "toPipeline": state.pipelineType if state else None,
                     "toStage": "ARCHIVE_REJECTED",
-                    "performedById": actor.id,
+                    # CODEX: performedById ora opzionale
+                    "performedById": _actor_id_or_none(actor),
                     "note": note,
                 }
             )
@@ -739,16 +773,19 @@ class PipelineService:
             record_event(
                 event_type="archive_rejected",
                 contact_id=contact_id,
-                from_pipeline=state.pipelineType.value if state else None,
+                # CODEX: serializza pipeline in modo enum-safe
+                from_pipeline=_enum_val(state.pipelineType) if state else None,
                 from_stage=current_stage,
-                to_pipeline=state.pipelineType.value if state else None,
+                # CODEX: serializza pipeline in modo enum-safe
+                to_pipeline=_enum_val(state.pipelineType) if state else None,
                 to_stage="ARCHIVE_REJECTED",
                 performed_by=actor.id,
                 payload=_compact_payload(
                     reason=request_reason.value,
                     note=note,
                     request_id=archive_request.id,
-                    pipeline_type=state.pipelineType.value if state else None,
+                    # CODEX: serializza pipeline in modo enum-safe
+                    pipeline_type=_enum_val(state.pipelineType) if state else None,
                     stage=current_stage,
                 ),
             )
@@ -769,11 +806,12 @@ class PipelineService:
         mode: str = "IMMEDIATE",
     ) -> dict[str, Any]:
         normalized_stage = _normalize_stage(state.stageKey)
-        update_result = await prisma.pipelinestate.update_many(
+        # CODEX: Prisma update_many ritorna int
+        updated = await prisma.pipelinestate.update_many(
             where={"id": state.id, "updatedAt": state.updatedAt},
             data={"stageKey": "ARCHIVED"},
         )
-        if update_result.count == 0:
+        if updated == 0:
             raise PipelineServiceError(409, "Lo stato della pipeline è cambiato, riprovare.")
 
         updated_state = await prisma.pipelinestate.find_unique(where={"id": state.id})
@@ -785,7 +823,8 @@ class PipelineService:
                 "fromStage": normalized_stage,
                 "toPipeline": state.pipelineType,
                 "toStage": "ARCHIVED",
-                "performedById": actor.id,
+                # CODEX: performedById ora opzionale
+                "performedById": _actor_id_or_none(actor),
                 "note": note,
             }
         )
@@ -808,7 +847,8 @@ class PipelineService:
                     "note": note,
                     "mode": mode,
                     "archivedAs": archived_as.value,
-                    "pipeline": state.pipelineType.value,
+                    # CODEX: serializza pipeline in modo enum-safe
+                    "pipeline": _enum_val(state.pipelineType),
                     "fromStage": normalized_stage,
                 },
             }
@@ -817,9 +857,11 @@ class PipelineService:
         record_event(
             event_type="archive_approved",
             contact_id=contact.id,
-            from_pipeline=state.pipelineType.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            from_pipeline=_enum_val(state.pipelineType),
             from_stage=normalized_stage,
-            to_pipeline=state.pipelineType.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            to_pipeline=_enum_val(state.pipelineType),
             to_stage="ARCHIVED",
             performed_by=actor.id,
             payload=_compact_payload(
@@ -828,7 +870,8 @@ class PipelineService:
                 mode=mode,
                 archived_as=archived_as.value,
                 request_id=request_id,
-                pipeline_type=state.pipelineType.value,
+                # CODEX: serializza pipeline in modo enum-safe
+                pipeline_type=_enum_val(state.pipelineType),
                 stage=normalized_stage,
             ),
         )
@@ -871,7 +914,8 @@ class PipelineService:
                 "fromStage": normalized_stage,
                 "toPipeline": state.pipelineType,
                 "toStage": "ARCHIVE_REQUESTED",
-                "performedById": actor.id,
+                # CODEX: performedById ora opzionale
+                "performedById": _actor_id_or_none(actor),
                 "note": note,
             }
         )
@@ -885,7 +929,8 @@ class PipelineService:
                     "requestId": archive_request.id,
                     "reason": reason.value,
                     "note": note,
-                    "pipeline": state.pipelineType.value,
+                    # CODEX: serializza pipeline in modo enum-safe
+                    "pipeline": _enum_val(state.pipelineType),
                     "stage": normalized_stage,
                     "archivedAs": archived_as.value,
                 },
@@ -895,9 +940,11 @@ class PipelineService:
         record_event(
             event_type="archive_requested",
             contact_id=contact.id,
-            from_pipeline=state.pipelineType.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            from_pipeline=_enum_val(state.pipelineType),
             from_stage=normalized_stage,
-            to_pipeline=state.pipelineType.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            to_pipeline=_enum_val(state.pipelineType),
             to_stage="ARCHIVE_REQUESTED",
             performed_by=actor.id,
             payload=_compact_payload(
@@ -905,7 +952,8 @@ class PipelineService:
                 note=note,
                 archived_as=archived_as.value,
                 request_id=archive_request.id,
-                pipeline_type=state.pipelineType.value,
+                # CODEX: serializza pipeline in modo enum-safe
+                pipeline_type=_enum_val(state.pipelineType),
                 stage=normalized_stage,
             ),
         )
@@ -1039,7 +1087,8 @@ def _serialize_state(state: PipelineState) -> dict[str, Any]:
     return {
         "id": state.id,
         "contact_id": state.contactId,
-        "pipeline_type": state.pipelineType.value,
+        # CODEX: serializza pipeline in modo enum-safe
+        "pipeline_type": _enum_val(state.pipelineType),
         "stage_key": state.stageKey,
         "created_at": state.createdAt,
         "updated_at": state.updatedAt,
@@ -1050,9 +1099,11 @@ def _serialize_history(history: PipelineHistory) -> dict[str, Any]:
     return {
         "id": history.id,
         "contact_id": history.contactId,
-        "from_pipeline": history.fromPipeline.value if history.fromPipeline else None,
+        # CODEX: serializza pipeline in modo enum-safe
+        "from_pipeline": _enum_val(history.fromPipeline) if history.fromPipeline else None,
         "from_stage": history.fromStage,
-        "to_pipeline": history.toPipeline.value if history.toPipeline else None,
+        # CODEX: serializza pipeline in modo enum-safe
+        "to_pipeline": _enum_val(history.toPipeline) if history.toPipeline else None,
         "to_stage": history.toStage,
         "performed_by": history.performedById,
         "note": history.note,
@@ -1107,9 +1158,8 @@ def _serialize_status_history(entry: ContactStatusHistory) -> dict[str, Any]:
         "changed_by_user_id": entry.changedByUserId,
         "from_status": entry.fromStatus,
         "to_status": entry.toStatus,
-        "pipeline_type": entry.pipelineType.value
-        if hasattr(entry.pipelineType, "value")
-        else entry.pipelineType,
+        # CODEX: serializza pipeline in modo enum-safe
+        "pipeline_type": _enum_val(entry.pipelineType),
         "stage": entry.stage,
         "note": entry.note,
         "created_at": entry.createdAt,
