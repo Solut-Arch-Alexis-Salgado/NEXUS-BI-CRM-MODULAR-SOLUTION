@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from prisma import Prisma
 from prisma.enums import PipelineType
 
 from ..dependencies import get_actor_context, get_prisma_client, permissions_bypass
 from ..models.pipeline_domain import (
-    ContactMembershipCreateResponse,
     ContactMembershipResponse,
-    CreateMembershipRequest,
+    MembershipRequest,
+    MembershipUpsertResponse,
 )
 from ..services.permissions import ActorContext
 from ..services.pipeline_service import PipelineService, PipelineServiceError
@@ -56,16 +56,16 @@ async def get_membership(
 
 @router.post(
     "",
-    status_code=status.HTTP_201_CREATED,
-    response_model=ContactMembershipCreateResponse,
+    response_model=MembershipUpsertResponse,
     response_model_exclude_none=True,
 )
 async def create_membership(
     contact_id: str,
-    request: CreateMembershipRequest,
+    request: MembershipRequest,
+    response: Response,
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
-) -> ContactMembershipCreateResponse:
+) -> MembershipUpsertResponse:
     try:
         pipeline = _parse_pipeline(request.pipeline, "pipeline")
         payload = await service.create_contact_membership(
@@ -73,9 +73,10 @@ async def create_membership(
             pipeline=pipeline,
             stage=request.stage,
             actor=actor,
-            note=request.note,
+            note=None,
         )
     except PipelineServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
-    return ContactMembershipCreateResponse(**payload)
+    response.status_code = status.HTTP_200_OK if payload.get("conflict") else status.HTTP_201_CREATED
+    return MembershipUpsertResponse(**payload)

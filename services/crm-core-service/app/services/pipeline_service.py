@@ -21,6 +21,7 @@ from prisma.models import (
 )
 
 from ..models.pipeline_domain import ArchiveOutcome, ArchiveReason
+from ..rules import ADVANCE_REASONS, ALLOWED_TRANSITIONS, ARCHIVE_REASONS
 from .permissions import ActorContext
 from .pipeline_rules import get_stage_config, resolve_stage_alias
 from .journal import record_event, to_event_code
@@ -44,8 +45,8 @@ def _actor_id_or_none(actor):
 
 
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
-    PipelineType.PUSH: "NUOVI",
-    PipelineType.PULL: "NUOVO_ORDINE",
+    PipelineType.PUSH: "NUOVI_LEAD",
+    PipelineType.PULL: "IN_ATTESA",
 }
 
 _CLIENT_TYPE_CANONICAL: dict[str, str] = {
@@ -206,12 +207,6 @@ class PipelineService:
         actor: ActorContext,
         note: Optional[str],
     ) -> dict[str, Any]:
-        existing_states = await prisma.pipelinestate.find_many(
-            where={"contactId": contact_id}
-        )
-        if existing_states:
-            raise PipelineServiceError(409, "Membership conflict")
-
         contact = await prisma.contact.find_unique(where={"id": contact_id})
         if contact is None:
             raise PipelineServiceError(404, "Contatto non trovato.")
@@ -222,22 +217,45 @@ class PipelineService:
 
         await prisma.contact.update(where={"id": contact_id}, data=contact_update)
 
-        try:
-            new_state = await prisma.pipelinestate.create(
-                data={
-                    "contactId": contact_id,
-                    "pipelineType": pipeline,
-                    "stageKey": stage,
+        existing_state = await prisma.pipelinestate.find_first(
+            where={"contactId": contact_id, "pipelineType": pipeline}
+        )
+
+        if existing_state is not None:
+            current_stage = _normalize_stage(existing_state.stageKey)
+            if current_stage == stage:
+                return {
+                    "conflict": True,
+                    "existing": {
+                        "pipeline": _enum_val(existing_state.pipelineType),
+                        "stage": existing_state.stageKey,
+                        "updatedAt": existing_state.updatedAt,
+                    },
                 }
+
+            updated_state = await prisma.pipelinestate.update(
+                where={"id": existing_state.id},
+                data={"stageKey": stage},
             )
-        except UniqueViolationError as exc:
-            raise PipelineServiceError(409, "Membership conflict") from exc
+            history_from_stage = current_stage
+        else:
+            try:
+                updated_state = await prisma.pipelinestate.create(
+                    data={
+                        "contactId": contact_id,
+                        "pipelineType": pipeline,
+                        "stageKey": stage,
+                    }
+                )
+            except UniqueViolationError as exc:
+                raise PipelineServiceError(409, "Membership conflict") from exc
+            history_from_stage = None
 
         history = await prisma.pipelinehistory.create(
             data={
                 "contactId": contact_id,
-                "fromPipeline": None,
-                "fromStage": None,
+                "fromPipeline": pipeline if history_from_stage else None,
+                "fromStage": history_from_stage,
                 "toPipeline": pipeline,
                 "toStage": stage,
                 # CODEX: performedById ora opzionale
@@ -279,11 +297,18 @@ class PipelineService:
         idempotency_key = str(uuid4())
 
         return {
-            "exists": True,
-            # CODEX: serializza pipeline in modo enum-safe
-            "pipeline": _enum_val(new_state.pipelineType),
-            "stage": new_state.stageKey,
-            "updatedAt": new_state.updatedAt,
+            "conflict": False,
+            "membership": {
+                # CODEX: serializza pipeline in modo enum-safe
+                "pipeline": _enum_val(updated_state.pipelineType),
+                "stage": updated_state.stageKey,
+                "updatedAt": updated_state.updatedAt,
+            },
+            "history": _serialize_history(history),
+            "status_history": _serialize_status_history(status_history)
+            if status_history
+            else None,
+            "audit": _serialize_audit(audit),
             "idempotencyKey": idempotency_key,
         }
 
@@ -521,24 +546,29 @@ class PipelineService:
                     "Lo stage corrente non supporta transizioni automatiche.",
                 )
 
-            if normalized_stage not in stage_entry.allowed_transitions:
+            pipeline_key = _enum_val(pipeline_type)
+            allowed_transitions = ALLOWED_TRANSITIONS.get(pipeline_key, {})
+            allowed_destinations = allowed_transitions.get(current_stage_key, [])
+            if normalized_stage not in allowed_destinations:
                 raise PipelineServiceError(
-                    422, "La transizione richiesta non è consentita per lo stage corrente."
+                    422,
+                    f"Transizione non consentita: {current_stage_key} → {normalized_stage}",
                 )
+
+            _validate_transition_reason(
+                pipeline_key=pipeline_key,
+                from_stage=current_stage_key,
+                to_stage=normalized_stage,
+                reason=reason,
+            )
 
             event_type = "stage_transition"
             if (
                 pipeline_type == PipelineType.PUSH
-                and current_stage_key == "PERSO"
+                and current_stage_key == "LOST"
                 and normalized_stage == "QUALIFICATI"
             ):
                 event_type = "lead_recycle"
-            elif (
-                pipeline_type == PipelineType.PULL
-                and current_stage_key == "NON_EVASO"
-                and normalized_stage == "IN_LAVORAZIONE"
-            ):
-                event_type = "order_reopen"
 
             # CODEX: Prisma update_many ritorna int
             updated = await prisma.pipelinestate.update_many(
@@ -1052,6 +1082,37 @@ def _normalize_stage(stage: Optional[str]) -> str:
 
 def _compact_payload(**kwargs: object) -> dict[str, object]:
     return {key: value for key, value in kwargs.items() if value is not None}
+
+
+def _validate_transition_reason(
+    *,
+    pipeline_key: str,
+    from_stage: str,
+    to_stage: str,
+    reason: Optional[str],
+) -> None:
+    """Ensure the provided reason complies with the configured catalog for PUSH transitions."""
+
+    if pipeline_key != "PUSH":
+        return
+
+    required_catalog_key: Optional[str] = None
+    if from_stage == "QUALIFICATI" and to_stage == "PROPOSTA":
+        required_catalog_key = "PROPOSTA"
+    elif from_stage == "PROPOSTA" and to_stage == "NEGOZIAZIONE":
+        required_catalog_key = "PROPOSTA"
+    elif to_stage in {"WON", "LOST"}:
+        required_catalog_key = to_stage
+
+    if not required_catalog_key:
+        return
+
+    allowed_reasons = ADVANCE_REASONS.get(required_catalog_key, [])
+    if not reason or reason not in allowed_reasons:
+        raise PipelineServiceError(
+            422,
+            f"Motivazione non valida per la transizione verso {to_stage}.",
+        )
 
 
 def _resolve_archive_reason(outcome: ArchiveOutcome, provided: Optional[str]) -> ArchiveReason:
