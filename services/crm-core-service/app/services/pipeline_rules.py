@@ -9,35 +9,33 @@ from ..models.pipeline_domain import PipelineTypeLiteral, UnifiedPipelineStage
 # derived from docs/rules/pipeline_rules_map.ts – keep in sync with docs.
 PIPELINE_RULES: Dict[PipelineTypeLiteral, Dict[str, list[str]]] = {
     "PUSH": {
-        "NUOVI": ["QUALIFICATI"],
+        "NUOVI_LEAD": ["QUALIFICATI"],
         "QUALIFICATI": ["PROPOSTA"],
-        "PROPOSTA": ["QUALIFICATI", "NEGOZIAZIONE"],
-        "NEGOZIAZIONE": ["PROPOSTA", "ATTIVO", "PERSO"],
-        "ATTIVO": [],
-        "PERSO": ["QUALIFICATI"],  # Eccezione: riciclo lead
+        "PROPOSTA": ["NEGOZIAZIONE", "WON", "LOST"],
+        "NEGOZIAZIONE": ["WON", "LOST"],
+        "WON": [],
+        "LOST": [],
     },
     "PULL": {
-        "NUOVO_ORDINE": ["IN_LAVORAZIONE"],
-        "IN_LAVORAZIONE": ["EVASO", "NON_EVASO"],
-        "EVASO": [],
-        "NON_EVASO": ["IN_LAVORAZIONE"],  # Eccezione: riapertura ordine
+        "IN_ATTESA": ["IN_LAVORAZIONE", "CHIUSO"],
+        "IN_LAVORAZIONE": ["CHIUSO"],
+        "CHIUSO": [],
     },
 }
 
 _PUSH_STAGE_LABELS: Dict[str, str] = {
-    "NUOVI": "Nuovi",
+    "NUOVI_LEAD": "Nuovi lead",
     "QUALIFICATI": "Qualificati",
     "PROPOSTA": "Proposta",
     "NEGOZIAZIONE": "Negoziazione",
-    "ATTIVO": "Attivo",
-    "PERSO": "Perso",
+    "WON": "Vinti",
+    "LOST": "Persi",
 }
 
 _PULL_STAGE_LABELS: Dict[str, str] = {
-    "NUOVO_ORDINE": "Nuovo ordine",
+    "IN_ATTESA": "In attesa",
     "IN_LAVORAZIONE": "In lavorazione",
-    "EVASO": "Evaso",
-    "NON_EVASO": "Non evaso",
+    "CHIUSO": "Chiuso",
 }
 
 _STAGE_LABELS: Dict[PipelineTypeLiteral, Dict[str, str]] = {
@@ -48,6 +46,12 @@ _STAGE_LABELS: Dict[PipelineTypeLiteral, Dict[str, str]] = {
 # Aliases ensure backwards compatibility with legacy stage keys.
 STAGE_ALIASES: Dict[str, str] = {
     "CONFERMA": "QUALIFICATI",
+    "NUOVI": "NUOVI_LEAD",
+    "ATTIVO": "WON",
+    "PERSO": "LOST",
+    "NUOVO_ORDINE": "IN_ATTESA",
+    "EVASO": "CHIUSO",
+    "NON_EVASO": "IN_LAVORAZIONE",
 }
 
 

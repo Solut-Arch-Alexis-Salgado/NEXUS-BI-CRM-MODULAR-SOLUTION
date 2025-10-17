@@ -74,7 +74,7 @@ async def transition_stage(
             pipeline_type=_pipeline_type(payload.pipeline_type, "pipeline_type"),
             to_stage=payload.to_stage,
             reason=payload.reason,
-            note=payload.note,
+            note=payload.notes,
             actor=actor,
         )
     except PipelineServiceError as exc:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
-from typing import Dict, Literal, Optional
+from typing import Any, Dict, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -154,7 +154,7 @@ class TransitionRequest(BaseModel):
                 "pipeline_type": "PUSH",
                 "to_stage": "NEGOZIAZIONE",
                 "reason": "Revisione preventivo",
-                "note": "Cliente richiede sconto del 5%.",
+                "notes": "Cliente richiede sconto del 5%.",
             }
         ]
     })
@@ -166,9 +166,9 @@ class TransitionRequest(BaseModel):
         default=None,
         description="Motivazione della transizione, se prevista dalle regole di business.",
     )
-    note: Optional[str] = Field(
+    notes: Optional[str] = Field(
         default=None,
-        description="Nota operativa facoltativa per l'attività di transizione.",
+        description="Note operative facoltative per l'attività di transizione.",
     )
 
 
@@ -350,24 +350,44 @@ class ContactMembershipResponse(BaseModel):
         description="Metadati supplementari relativi al contatto e alla membership.",
     )
 
-class ContactMembershipCreateResponse(ContactMembershipResponse):
-    """Response returned after successfully creating a contact membership."""
 
-    idempotency_key: str = Field(
-        alias="idempotencyKey",
-        description="Idempotency key associated with the creation response.",
+class MembershipSummary(BaseModel):
+    """Compact representation of a membership returned by mutation endpoints."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    pipeline: PipelineTypeLiteral
+    stage: str
+    updated_at: datetime = Field(alias="updatedAt")
+
+
+class MembershipUpsertResponse(BaseModel):
+    """Payload returned after attempting to upsert a membership."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    conflict: bool
+    membership: Optional[MembershipSummary] = None
+    existing: Optional[MembershipSummary] = None
+    history: Optional[PipelineHistoryOut] = None
+    status_history: Optional[ContactStatusHistoryOut] = Field(
+        default=None, alias="statusHistory"
+    )
+    audit: Optional[AuditLogOut] = None
+    idempotency_key: Optional[str] = Field(
+        default=None, alias="idempotencyKey"
     )
 
 
-class CreateMembershipRequest(BaseModel):
-    """Payload for creating a new pipeline membership for a contact."""
+class MembershipRequest(BaseModel):
+    """Payload for creating or updating a pipeline membership for a contact."""
 
     pipeline: PipelineTypeLiteral = Field(description="Pipeline in which to add the contact.")
     stage: Optional[str] = Field(
         default=None,
         description="Stage to assign to the membership. Defaults to the pipeline canonical stage when omitted.",
     )
-    note: Optional[str] = Field(
+    extras: Optional[Dict[str, Any]] = Field(
         default=None,
-        description="Optional note to store alongside the membership creation event.",
+        description="Metadati aggiuntivi eventualmente associati all'operazione.",
     )
