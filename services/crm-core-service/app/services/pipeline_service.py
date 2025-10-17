@@ -7,10 +7,11 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from uuid import uuid4
 
+from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from prisma import Prisma
 from prisma.enums import ArchiveRequestStatus, AuditEventType, PipelineType
-from prisma.errors import UniqueViolationError
+from prisma.errors import ForeignKeyViolationError, RecordNotFoundError, UniqueViolationError
 from prisma.models import (
     ArchiveRequest,
     AuditLog,
@@ -32,16 +33,6 @@ def _enum_val(maybe_enum):
     if maybe_enum is None:
         return None
     return getattr(maybe_enum, "value", maybe_enum)
-
-
-# CODEX: helpers per serializzazione enum/str e gestione attore opzionale
-def _actor_id_or_none(actor):
-    """Ritorna actor.id se presente e non vuoto; altrimenti None (FK nullable)."""
-    try:
-        _id = getattr(actor, "id", None)
-        return _id if _id else None
-    except Exception:
-        return None
 
 
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
@@ -97,6 +88,30 @@ class PipelineService:
     def __init__(self, client: Prisma, *, permissions_bypass: bool = False):
         self._client = client
         self._permissions_bypass = permissions_bypass
+
+    async def _ensure_actor_exists(self, prisma: Prisma, actor_id: str) -> None:
+        user = await prisma.user.find_unique(where={"id": actor_id})
+        if user is None:
+            raise HTTPException(status_code=422, detail=f"Utente inesistente: {actor_id}")
+
+    async def _create_history_entry(
+        self,
+        prisma: Prisma,
+        *,
+        data: dict[str, Any],
+    ) -> PipelineHistory:
+        try:
+            return await prisma.pipelinehistory.create(data=data)
+        except ForeignKeyViolationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="Actor non valido: impossibile collegare performed_by a User.id.",
+            ) from exc
+        except RecordNotFoundError as exc:
+            raise HTTPException(
+                status_code=404,
+                detail="Record non trovato durante la transizione.",
+            ) from exc
 
     async def get_contact_membership(self, contact_id: str) -> dict[str, Any]:
         """Return the active pipeline membership for a contact if available."""
@@ -168,6 +183,7 @@ class PipelineService:
         pipeline: PipelineType,
         stage: Optional[str],
         actor: ActorContext,
+        actor_id: str,
         note: Optional[str] = None,
     ) -> dict[str, Any]:
         """Create a pipeline membership for the contact enforcing uniqueness."""
@@ -179,6 +195,8 @@ class PipelineService:
                 403,
                 "L'utente non ha i permessi per aggiungere contatti alla pipeline.",
             )
+
+        await self._ensure_actor_exists(self._client, actor_id)
 
         normalized_stage = _normalize_stage(stage)
         if not normalized_stage:
@@ -194,6 +212,7 @@ class PipelineService:
                 pipeline=pipeline,
                 stage=normalized_stage,
                 actor=actor,
+                actor_id=actor_id,
                 note=note,
             )
 
@@ -205,6 +224,7 @@ class PipelineService:
         pipeline: PipelineType,
         stage: str,
         actor: ActorContext,
+        actor_id: str,
         note: Optional[str],
     ) -> dict[str, Any]:
         contact = await prisma.contact.find_unique(where={"id": contact_id})
@@ -251,17 +271,17 @@ class PipelineService:
                 raise PipelineServiceError(409, "Membership conflict") from exc
             history_from_stage = None
 
-        history = await prisma.pipelinehistory.create(
+        history = await self._create_history_entry(
+            prisma,
             data={
                 "contactId": contact_id,
                 "fromPipeline": pipeline if history_from_stage else None,
                 "fromStage": history_from_stage,
                 "toPipeline": pipeline,
                 "toStage": stage,
-                # CODEX: performedById ora opzionale
-                "performedById": _actor_id_or_none(actor),
                 "note": note,
-            }
+                "performedBy": {"connect": {"id": actor_id}},
+            },
         )
 
         status_history: Optional[ContactStatusHistory] = None
@@ -322,10 +342,13 @@ class PipelineService:
         to_stage: Optional[str],
         note: Optional[str],
         actor: ActorContext,
+        actor_id: str,
         idempotency_key: str,
     ) -> PromotionResult:
         if not self._permissions_bypass and not actor.permissions.promote:
             raise PipelineServiceError(403, "L'utente non ha i permessi per promuovere contatti.")
+
+        await self._ensure_actor_exists(self._client, actor_id)
 
         if from_pipeline != PipelineType.PUSH or to_pipeline != PipelineType.PULL:
             raise PipelineServiceError(422, "La promozione supporta esclusivamente PUSH → PULL.")
@@ -390,17 +413,17 @@ class PipelineService:
                 }
             )
 
-            history = await prisma.pipelinehistory.create(
+            history = await self._create_history_entry(
+                prisma,
                 data={
                     "contactId": contact_id,
                     "fromPipeline": PipelineType.PUSH,
                     "fromStage": current_push_stage,
                     "toPipeline": PipelineType.PULL,
                     "toStage": normalized_to,
-                    # CODEX: performedById ora opzionale
-                    "performedById": _actor_id_or_none(actor),
                     "note": note,
-                }
+                    "performedBy": {"connect": {"id": actor_id}},
+                },
             )
 
             tag_applied = False
@@ -508,9 +531,12 @@ class PipelineService:
         reason: Optional[str],
         note: Optional[str],
         actor: ActorContext,
+        actor_id: str,
     ) -> TransitionResult:
         if not self._permissions_bypass and not actor.permissions.transition:
             raise PipelineServiceError(403, "L'utente non ha i permessi per modificare lo stage.")
+
+        await self._ensure_actor_exists(self._client, actor_id)
 
         normalized_stage = _normalize_stage(to_stage)
         # CODEX: serializza pipeline in modo enum-safe
@@ -582,17 +608,17 @@ class PipelineService:
 
             updated_state = await prisma.pipelinestate.find_unique(where={"id": state.id})
 
-            history = await prisma.pipelinehistory.create(
+            history = await self._create_history_entry(
+                prisma,
                 data={
                     "contactId": contact_id,
                     "fromPipeline": pipeline_type,
                     "fromStage": current_stage_key,
                     "toPipeline": pipeline_type,
                     "toStage": normalized_stage,
-                    # CODEX: performedById ora opzionale
-                    "performedById": _actor_id_or_none(actor),
                     "note": note,
-                }
+                    "performedBy": {"connect": {"id": actor_id}},
+                },
             )
 
             audit = await prisma.auditlog.create(
@@ -640,8 +666,12 @@ class PipelineService:
         reason: Optional[str],
         note: Optional[str] = None,
         actor: ActorContext,
+        actor_id: str,
     ) -> ArchiveResult:
         resolved_reason = _resolve_archive_reason(outcome, reason)
+
+        await self._ensure_actor_exists(self._client, actor_id)
+
         async with self._client.tx() as prisma:
             contact = await prisma.contact.find_unique(where={"id": contact_id})
             if contact is None:
@@ -666,6 +696,7 @@ class PipelineService:
                     state=state,
                     contact=contact,
                     actor=actor,
+                    actor_id=actor_id,
                     reason=resolved_reason,
                     note=note,
                     archived_as=outcome,
@@ -677,6 +708,7 @@ class PipelineService:
                     state=state,
                     contact=contact,
                     actor=actor,
+                    actor_id=actor_id,
                     reason=resolved_reason,
                     note=note,
                     archived_as=outcome,
@@ -693,9 +725,12 @@ class PipelineService:
         request_id: Optional[str],
         actor: ActorContext,
         note: Optional[str] = None,
+        actor_id: str,
     ) -> ArchiveResult:
         if not actor.permissions.approve_archive:
             raise PipelineServiceError(403, "Permessi insufficienti per approvare la richiesta di archiviazione.")
+
+        await self._ensure_actor_exists(self._client, actor_id)
 
         async with self._client.tx() as prisma:
             archive_request = await self._fetch_pending_request(prisma, contact_id, request_id)
@@ -718,6 +753,7 @@ class PipelineService:
                 state=state,
                 contact=contact,
                 actor=actor,
+                actor_id=actor_id,
                 archive_request=archive_request,
                 approved=True,
                 note=note,
@@ -734,9 +770,12 @@ class PipelineService:
         request_id: Optional[str],
         actor: ActorContext,
         note: Optional[str] = None,
+        actor_id: str,
     ) -> ArchiveResult:
         if not actor.permissions.reject_archive:
             raise PipelineServiceError(403, "Permessi insufficienti per rifiutare la richiesta di archiviazione.")
+
+        await self._ensure_actor_exists(self._client, actor_id)
 
         async with self._client.tx() as prisma:
             archive_request = await self._fetch_pending_request(prisma, contact_id, request_id)
@@ -777,17 +816,17 @@ class PipelineService:
                 }
             )
 
-            history = await prisma.pipelinehistory.create(
+            history = await self._create_history_entry(
+                prisma,
                 data={
                     "contactId": contact_id,
                     "fromPipeline": state.pipelineType if state else None,
                     "fromStage": _normalize_stage(state.stageKey) if state else None,
                     "toPipeline": state.pipelineType if state else None,
                     "toStage": "ARCHIVE_REJECTED",
-                    # CODEX: performedById ora opzionale
-                    "performedById": _actor_id_or_none(actor),
                     "note": note,
-                }
+                    "performedBy": {"connect": {"id": actor_id}},
+                },
             )
 
             payload = {
@@ -829,6 +868,7 @@ class PipelineService:
         state: PipelineState,
         contact: Contact,
         actor: ActorContext,
+        actor_id: str,
         reason: ArchiveReason,
         note: Optional[str],
         archived_as: ArchiveOutcome,
@@ -846,17 +886,17 @@ class PipelineService:
 
         updated_state = await prisma.pipelinestate.find_unique(where={"id": state.id})
 
-        history = await prisma.pipelinehistory.create(
+        history = await self._create_history_entry(
+            prisma,
             data={
                 "contactId": contact.id,
                 "fromPipeline": state.pipelineType,
                 "fromStage": normalized_stage,
                 "toPipeline": state.pipelineType,
                 "toStage": "ARCHIVED",
-                # CODEX: performedById ora opzionale
-                "performedById": _actor_id_or_none(actor),
                 "note": note,
-            }
+                "performedBy": {"connect": {"id": actor_id}},
+            },
         )
 
         updated_contact = await prisma.contact.update(
@@ -923,6 +963,7 @@ class PipelineService:
         state: PipelineState,
         contact: Contact,
         actor: ActorContext,
+        actor_id: str,
         reason: ArchiveReason,
         note: Optional[str],
         archived_as: ArchiveOutcome,
@@ -937,17 +978,17 @@ class PipelineService:
             }
         )
 
-        history = await prisma.pipelinehistory.create(
+        history = await self._create_history_entry(
+            prisma,
             data={
                 "contactId": contact.id,
                 "fromPipeline": state.pipelineType,
                 "fromStage": normalized_stage,
                 "toPipeline": state.pipelineType,
                 "toStage": "ARCHIVE_REQUESTED",
-                # CODEX: performedById ora opzionale
-                "performedById": _actor_id_or_none(actor),
                 "note": note,
-            }
+                "performedBy": {"connect": {"id": actor_id}},
+            },
         )
 
         audit = await prisma.auditlog.create(
@@ -1005,6 +1046,7 @@ class PipelineService:
         state: Optional[PipelineState],
         contact: Contact,
         actor: ActorContext,
+        actor_id: str,
         archive_request: ArchiveRequest,
         approved: bool,
         note: Optional[str],
@@ -1030,6 +1072,7 @@ class PipelineService:
             state=state,
             contact=contact,
             actor=actor,
+            actor_id=actor_id,
             reason=reason,
             note=note,
             archived_as=archived_as,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from prisma import Prisma
 from prisma.enums import PipelineType
 
@@ -65,7 +65,10 @@ async def create_membership(
     response: Response,
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
+    actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ) -> MembershipUpsertResponse:
+    if not actor_id:
+        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
     try:
         pipeline = _parse_pipeline(request.pipeline, "pipeline")
         payload = await service.create_contact_membership(
@@ -73,6 +76,7 @@ async def create_membership(
             pipeline=pipeline,
             stage=request.stage,
             actor=actor,
+            actor_id=actor_id,
             note=None,
         )
     except PipelineServiceError as exc:
