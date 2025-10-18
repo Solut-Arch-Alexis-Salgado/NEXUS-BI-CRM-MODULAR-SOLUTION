@@ -1,3 +1,6 @@
+# ANCHOR: API_MAP_REDIRECT_NOTE_BEGIN
+# NOTE: canonical location is docs/rules/api_map.yml (this file exists for convenience only).
+# ANCHOR: API_MAP_REDIRECT_NOTE_END
 # ANCHOR: API_MAP_BEGIN
 name: Nexus CRM TSvapo API Map
 version: 0.3

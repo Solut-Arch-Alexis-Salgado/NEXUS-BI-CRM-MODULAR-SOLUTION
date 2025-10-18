@@ -254,7 +254,6 @@ export interface GetRecommendationsParams {
 
 // ANCHOR: API_TYPES_JOURNAL_BEGIN
 export interface PipelineTransitionResponse {
-  ok: boolean;
   journal_id?: string;
 }
 
