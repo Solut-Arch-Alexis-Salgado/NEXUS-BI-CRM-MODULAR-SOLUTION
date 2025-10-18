@@ -52,6 +52,7 @@ import type {
   ContactMembershipResponse,
   CreateMembershipResponse,
   CreateContactMembershipPayload,
+  PipelineTransitionResponse,
 } from './api-types';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
@@ -62,6 +63,28 @@ const httpClient: AxiosInstance = axios.create({
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
 });
+
+// ANCHOR: API_HEADERS_BEGIN
+const resolveActorId = (): string => {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    const stored = window.localStorage.getItem('actorId');
+    if (stored && stored.trim()) {
+      return stored;
+    }
+  }
+  return 'usr_123';
+};
+
+httpClient.interceptors.request.use((config) => {
+  const headers = config.headers ?? {};
+  const actorId = resolveActorId();
+  if (actorId && !headers['X-Actor-Id']) {
+    headers['X-Actor-Id'] = actorId;
+  }
+  config.headers = headers;
+  return config;
+});
+// ANCHOR: API_HEADERS_END
 
 const isNotFoundError = (error: unknown): boolean => axios.isAxiosError(error) && error.response?.status === 404;
 
@@ -126,8 +149,6 @@ export type PipelineTransitionRequest = {
   clientType?: string | null;
 };
 
-export type PipelineTransitionResponse = { ok: boolean };
-
 interface RequestConfig<TBody = unknown> {
   method: HttpMethod;
   url: string;
@@ -149,15 +170,21 @@ const generateIdempotencyKey = () => {
   return Math.random().toString(36).slice(2, 10);
 };
 
+// ANCHOR: API_IDEMPOTENCY_BEGIN
+const withIdempotencyKey = <TBody = unknown>(config: RequestConfig<TBody>): RequestConfig<TBody> => {
+  const headers = { ...(config.headers ?? {}) };
+  if (!headers['Idempotency-Key']) {
+    headers['Idempotency-Key'] = generateIdempotencyKey();
+  }
+  return { ...config, headers };
+};
+
 const requestWithIdempotency = async <TResponse, TBody = unknown>(
   config: RequestConfig<TBody>,
 ): Promise<TResponse> => {
-  const headers = {
-    ...(config.headers ?? {}),
-    'Idempotency-Key': generateIdempotencyKey(),
-  };
-  return await request<TResponse, TBody>({ ...config, headers });
+  return await request<TResponse, TBody>(withIdempotencyKey(config));
 };
+// ANCHOR: API_IDEMPOTENCY_END
 
 const call = async <T>(mockFn: () => Promise<T> | T, httpFn: () => Promise<T>): Promise<T> => {
   if (USE_MOCK) {
@@ -290,6 +317,22 @@ export const Api = {
       () => mockApi.getContact(contactId),
       () => request<Contact>({ method: 'get', url: `/crm/contacts/${encodeURIComponent(contactId)}` }),
     ),
+  // ANCHOR: API_RULES_FETCH_BEGIN
+  getPipelineRules: () =>
+    call(
+      () => mockApi.getPipelineRules(),
+      () =>
+        request<{
+          allowedTransitions?: Record<string, unknown>;
+          advanceReasons?: Record<string, string[]>;
+          archiveReasons?: Record<string, string[]>;
+          clientTypes?: string[];
+        }>({
+          method: 'get',
+          url: '/pipeline/rules',
+        }),
+    ),
+  // ANCHOR: API_RULES_FETCH_END
   createContact: (payload: Partial<Contact>) =>
     call<Contact>(
       () => mockApi.createContact(payload),
@@ -428,17 +471,19 @@ export const Api = {
     call<PipelineTransitionResponse>(
       () => mockApi.transitionPipelineStage(payload),
       () =>
-        httpClient
-          .post<PipelineTransitionResponse>(
-            '/pipeline/transition',
-            {
-              contact_id: payload.contactId,
-              pipeline_type: payload.pipeline,
-              to_stage: payload.target,
-            },
-            { headers: { 'Idempotency-Key': generateIdempotencyKey() } },
-          )
-          .then((r) => r.data),
+        requestWithIdempotency<PipelineTransitionResponse, {
+          contact_id: string;
+          pipeline_type: PipelineType;
+          to_stage: string;
+        }>({
+          method: 'post',
+          url: '/pipeline/transition',
+          data: {
+            contact_id: payload.contactId,
+            pipeline_type: payload.pipeline,
+            to_stage: payload.target,
+          },
+        }),
     ),
   getPullPipelineItems: (params?: { status?: PullPipelineItem['status'] }) =>
     call<PullPipelineItem[]>(
@@ -476,7 +521,7 @@ export const Api = {
     call<{ lead: Lead; item: PullPipelineItem }>(
       () => mockApi.promoteLead(payload),
       () =>
-        request<{ lead: Lead; item: PullPipelineItem }, PromoteLeadPayload>({
+        requestWithIdempotency<{ lead: Lead; item: PullPipelineItem }, PromoteLeadPayload>({
           method: 'post',
           url: '/crm/pipeline/promote',
           data: payload,
@@ -491,7 +536,7 @@ export const Api = {
     call<PromotionResponse>(
       () => mockApi.promoteToPull(payload),
       () =>
-        request<PromotionResponse, PromotionRequest>({
+        requestWithIdempotency<PromotionResponse, PromotionRequest>({
           method: 'post',
           url: '/crm/pipeline/promote',
           data: payload,
@@ -501,7 +546,7 @@ export const Api = {
     call<ArchiveResponse>(
       () => mockApi.archiveContact(contactId, payload),
       () =>
-        request<ArchiveResponse, ArchiveRequest>({
+        requestWithIdempotency<ArchiveResponse, ArchiveRequest>({
           method: 'post',
           url: `/crm/contacts/${encodeURIComponent(contactId)}/archive`,
           data: payload,

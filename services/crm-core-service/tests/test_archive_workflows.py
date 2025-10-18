@@ -9,6 +9,7 @@ import asyncio
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from uuid import uuid4
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
 if str(SERVICE_ROOT) not in sys.path:
@@ -129,7 +130,7 @@ def test_archive_endpoint_requires_reason() -> None:
     response = client.post(
         "/contacts/contact-123/archive",
         json={"note": "Missing reason"},
-        headers={"X-Actor-Id": "actor-1"},
+        headers=archive_headers(),
     )
     assert response.status_code == 422
 
@@ -336,3 +337,15 @@ def test_request_archive_persists_reason_and_note() -> None:
     assert payload["history_entry"]["note"] == note
     assert payload["audit_log"]["payload"]["reason"] == reason.value
     assert payload["audit_log"]["payload"]["note"] == note
+# ANCHOR: TESTS_HEADERS_BEGIN
+def archive_headers(extra_headers: dict[str, str] | None = None) -> dict[str, str]:
+    headers = {
+        "X-Actor-Id": "actor-1",
+        "Idempotency-Key": str(uuid4()),
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    return headers
+
+
+# ANCHOR: TESTS_HEADERS_END

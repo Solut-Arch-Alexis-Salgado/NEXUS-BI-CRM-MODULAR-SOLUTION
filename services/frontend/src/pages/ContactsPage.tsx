@@ -355,16 +355,34 @@ const ContactsPage = () => {
       {
         title: 'Azioni',
         key: 'actions',
-        render: (_, contact) => (
-          <Space>
-            <Button type="link" onClick={() => openPipelineDialog(contact)}>
-              Aggiungi a Pipeline (PUSH/PULL)
-            </Button>
-            <Button type="link" onClick={() => openTimelineModal(contact)}>
-              Vedi Timeline
-            </Button>
-          </Space>
-        ),
+        render: (_, contact) => {
+          // ANCHOR: UI_HIDE_ADD_IF_MEMBER_BEGIN
+          const activeMembership = contact.pipelineStates?.find((state) => state.isActive) ?? null;
+          const pipelineLabel = activeMembership
+            ? activeMembership.pipeline === 'PULL'
+              ? 'Pipeline PULL'
+              : 'Pipeline PUSH'
+            : null;
+          const stageLabel = activeMembership ? stageCodeToLabel(activeMembership.stage) : null;
+          const membershipTag = activeMembership ? (
+            <Tag color={activeMembership.pipeline === 'PULL' ? 'green' : 'geekblue'}>
+              {pipelineLabel} • {stageLabel ?? activeMembership.stage}
+            </Tag>
+          ) : null;
+          // ANCHOR: UI_HIDE_ADD_IF_MEMBER_END
+          return (
+            <Space>
+              {membershipTag ?? (
+                <Button type="link" onClick={() => openPipelineDialog(contact)}>
+                  Aggiungi a Pipeline (PUSH/PULL)
+                </Button>
+              )}
+              <Button type="link" onClick={() => openTimelineModal(contact)}>
+                Vedi Timeline
+              </Button>
+            </Space>
+          );
+        },
       },
     ],
     [navigate, openPipelineDialog, openTimelineModal],

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, Dropdown, Modal, Select, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 
@@ -7,6 +8,7 @@ import { getMoveReasons } from '../../domain/pipeline/rules';
 import { getArchiveReasons, isSuccessOnly } from '../../domain/pipeline/archive';
 import type { Outcome } from '../../domain/pipeline/archive';
 import type { ClientType } from '../../types/domain';
+import { Api } from '../../lib';
 
 import './ActionMenu.css';
 import { Form, Input } from 'antd';
@@ -67,6 +69,19 @@ export const PipelineActionMenu = ({
 
   void _entityName;
 
+  // ANCHOR: UI_RULES_NUOVI_LEAD_BEGIN
+  const { data: pipelineRules } = useQuery({
+    queryKey: ['pipeline', 'rules'],
+    queryFn: () => Api.getPipelineRules(),
+  });
+  const nuoviLeadAdvanceReasons = useMemo(
+    () =>
+      (pipelineRules?.advanceReasons?.NUOVI_LEAD ?? [])
+        .map((reason) => (typeof reason === 'string' ? reason.trim() : ''))
+        .filter((reason): reason is string => Boolean(reason)),
+    [pipelineRules],
+  );
+
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
 
   const { forwardTransitions, backwardTransitions } = useMemo(() => {
@@ -104,11 +119,19 @@ export const PipelineActionMenu = ({
   }));
 
   const buildReasonOptions = useCallback(
-    (targetStageId?: string) =>
-      getMoveReasons(stage.id, targetStageId).map((reason) => ({ value: reason, label: reason })),
-    [stage.id],
+    (targetStageId?: string) => {
+      if (stage.pipelineType === 'PUSH' && stage.id === 'NUOVI' && nuoviLeadAdvanceReasons.length) {
+        return nuoviLeadAdvanceReasons.map((reason) => ({ value: reason, label: reason }));
+      }
+      return getMoveReasons(stage.id, targetStageId).map((reason) => ({ value: reason, label: reason }));
+    },
+    [nuoviLeadAdvanceReasons, stage.id, stage.pipelineType],
   );
   const [reasonOptions, setReasonOptions] = useState(() => buildReasonOptions());
+  useEffect(() => {
+    setReasonOptions(buildReasonOptions());
+  }, [buildReasonOptions]);
+  // ANCHOR: UI_RULES_NUOVI_LEAD_END
 
   const submitTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
     if (!targetStageId) {

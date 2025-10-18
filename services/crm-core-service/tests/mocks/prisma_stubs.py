@@ -196,4 +196,47 @@ def build_prisma_stub():
         "email": "giulia.bianchi@example.com",
         "role": "AGENTE",
     })
+    # ANCHOR: TESTS_STUBS_BEGIN
+
+    original_user_find_unique = prisma.user.find_unique
+
+    async def _user_find_unique(where=None, **kwargs):
+        if where and where.get("id") == "usr_123":
+            return _as_namespace(
+                {
+                    "id": "usr_123",
+                    "email": "giulia.bianchi@example.com",
+                    "role": "AGENTE",
+                }
+            )
+        return await original_user_find_unique(where=where, **kwargs)
+
+    prisma.user.find_unique = _user_find_unique
+
+    async def _pipelinehistory_create(data=None, **kwargs):
+        payload = _coerce_seed(data or {})
+        performed_by_id = payload.get("performedById")
+        if not performed_by_id:
+            performed_by = payload.get("performedBy")
+            if isinstance(performed_by, dict):
+                connect = performed_by.get("connect") or {}
+                performed_by_id = connect.get("id")
+        payload["performedById"] = performed_by_id
+        payload.setdefault("contactId", payload.get("contactId"))
+        payload.setdefault("fromPipeline", payload.get("fromPipeline"))
+        payload.setdefault("fromStage", payload.get("fromStage"))
+        payload.setdefault("toPipeline", payload.get("toPipeline"))
+        payload.setdefault("toStage", payload.get("toStage"))
+        payload.setdefault("note", payload.get("note"))
+        payload.setdefault("occurredAt", _now())
+        payload.setdefault("createdAt", payload["occurredAt"])
+        payload.setdefault("updatedAt", payload["occurredAt"])
+        record_id = payload.get("id") or f"jrn_test_{len(prisma.pipelinehistory._data) + 1}"
+        payload["id"] = record_id
+        prisma.pipelinehistory._data[record_id] = payload
+        return _as_namespace(payload)
+
+    prisma.pipelinehistory.create = _pipelinehistory_create
+
+    # ANCHOR: TESTS_STUBS_END
     return prisma
