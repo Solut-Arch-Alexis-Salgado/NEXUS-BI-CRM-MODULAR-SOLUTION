@@ -22,10 +22,87 @@ export const PIPELINE_RULES: PipelineRules = {
   },
 };
 
+// ANCHOR: RULES_ALIASES_BEGIN
+// Legacy FE ↔ Canonical BE aliases (bidirezionali)
+export const STAGE_ALIASES: Record<'PUSH'|'PULL', Record<string,string>> = {
+  PUSH: {
+    // FE -> BE
+    NUOVI: 'NUOVI_LEAD',
+    ATTIVO: 'WON',
+    PERSO: 'LOST',
+    // BE -> FE
+    NUOVI_LEAD: 'NUOVI',
+    WON: 'ATTIVO',
+    LOST: 'PERSO',
+  },
+  PULL: {
+    // FE -> BE (se BE usa IN_ATTESA/CHIUSO)
+    NUOVO_ORDINE: 'IN_ATTESA',
+    EVASO: 'CHIUSO',
+    NON_EVASO: 'IN_LAVORAZIONE',
+    // BE -> FE
+    IN_ATTESA: 'NUOVO_ORDINE',
+    CHIUSO: 'EVASO',
+    IN_LAVORAZIONE: 'IN_LAVORAZIONE',
+  }
+};
+
+export function normalizeStageToBE(pipeline: 'PUSH'|'PULL', stage: string): string {
+  return STAGE_ALIASES[pipeline][stage] ?? stage;
+}
+export function normalizeStageToFE(pipeline: 'PUSH'|'PULL', stage: string): string {
+  // quando mostriamo in UI, convertiamo il canonical BE nel label FE
+  return STAGE_ALIASES[pipeline][stage] ?? stage;
+}
+// ANCHOR: RULES_ALIASES_END
+
+// ANCHOR: RULES_RUNTIME_FETCH_BEGIN
+// Backend-first rules (cached). Fallback: PIPELINE_RULES static.
+let _runtimeRules: Record<'PUSH'|'PULL', Record<string, string[]>> | null = null;
+
+export async function loadPipelineRulesFromBackend(apiBase = import.meta.env.VITE_API_URL ?? '/'): Promise<void> {
+  try {
+    const res = await fetch(`${apiBase.replace(/\/$/,'')}/pipeline/rules`);
+    if (!res.ok) return;
+    const json = await res.json();
+
+    // compat: tenta due shape possibili
+    const advance = json.advanceReasons ?? json.PUSH?.advanceReasons ?? {};
+    const allowed = json.allowedTransitions ?? json.PUSH?.allowedTransitions ?? {};
+
+    // costruiamo una struttura unificata PUSH/PULL normalizzata in FE-labels
+    const result: Record<'PUSH'|'PULL', Record<string, string[]>> = { PUSH: {}, PULL: {} };
+
+    (['PUSH','PULL'] as const).forEach(pipe => {
+      const src = (json[pipe]?.allowedTransitions ?? allowed[pipe] ?? allowed) || {};
+      for (const [from, tos] of Object.entries(src)) {
+        const fromFE = normalizeStageToFE(pipe, from);
+        result[pipe][fromFE] = (tos as string[]).map(to => normalizeStageToFE(pipe, to));
+      }
+    });
+
+    // opzionale: motivazioni se servono in UI (esponi con un export)
+    (globalThis as any).__PIPELINE_ADVANCE_REASONS__ = advance;
+    _runtimeRules = result;
+  } catch {
+    /* fallback silent */
+  }
+}
+
+export function getPipelineRules(): Record<'PUSH'|'PULL', Record<string, string[]>> {
+  return _runtimeRules ?? PIPELINE_RULES; // fallback allo statico esistente
+}
+
+export function canTransition(pipeline: 'PUSH'|'PULL', from: string, to: string): boolean {
+  const rules = getPipelineRules();
+  return rules[pipeline]?.[from]?.includes(to) ?? false;
+}
+// ANCHOR: RULES_RUNTIME_FETCH_END
+
 export const getAllowedTransitions = (
   pipelineType: UnifiedPipelineStage['pipelineType'],
   stageId: string,
-): string[] => PIPELINE_RULES[pipelineType]?.[stageId] ?? [];
+): string[] => getPipelineRules()[pipelineType]?.[stageId] ?? [];
 
 export const MOVE_REASON_MAP = {
   NUOVI_LEAD: ['Lead qualificato', 'Dati di contatto confermati'],

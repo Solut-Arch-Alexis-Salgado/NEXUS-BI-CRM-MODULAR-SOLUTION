@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Button, Dropdown, Modal, Select, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 
@@ -8,8 +7,6 @@ import { getMoveReasons } from '../../domain/pipeline/rules';
 import { getArchiveReasons, isSuccessOnly } from '../../domain/pipeline/archive';
 import type { Outcome } from '../../domain/pipeline/archive';
 import type { ClientType } from '../../types/domain';
-import { Api } from '../../lib';
-
 import './ActionMenu.css';
 import { Form, Input } from 'antd';
 
@@ -70,16 +67,21 @@ export const PipelineActionMenu = ({
   void _entityName;
 
   // ANCHOR: UI_RULES_NUOVI_LEAD_BEGIN
-  const { data: pipelineRules } = useQuery({
-    queryKey: ['pipeline', 'rules'],
-    queryFn: () => Api.getPipelineRules(),
-  });
+  // Assumi che loadPipelineRulesFromBackend sia chiamato a bootstrap (es. App.tsx o Layout)
+  const advanceReasons = (globalThis as any).__PIPELINE_ADVANCE_REASONS__ ?? {};
+  const reasonsNuoviLead: string[] =
+    advanceReasons.NUOVI_LEAD
+    ?? advanceReasons['NUOVI'] // compat se BE restituisce alias legacy (poco probabile)
+    ?? ['Lead qualificato', 'Dati di contatto confermati']; // fallback sicuro
+  // usare reasonsNuoviLead nel modal "Qualifica lead"
+  // ANCHOR: UI_RULES_NUOVI_LEAD_END
+
   const nuoviLeadAdvanceReasons = useMemo(
     () =>
-      (pipelineRules?.advanceReasons?.NUOVI_LEAD ?? [])
+      reasonsNuoviLead
         .map((reason) => (typeof reason === 'string' ? reason.trim() : ''))
         .filter((reason): reason is string => Boolean(reason)),
-    [pipelineRules],
+    [reasonsNuoviLead],
   );
 
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
@@ -131,7 +133,6 @@ export const PipelineActionMenu = ({
   useEffect(() => {
     setReasonOptions(buildReasonOptions());
   }, [buildReasonOptions]);
-  // ANCHOR: UI_RULES_NUOVI_LEAD_END
 
   const submitTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
     if (!targetStageId) {
