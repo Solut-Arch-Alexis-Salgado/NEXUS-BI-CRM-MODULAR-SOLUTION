@@ -47,7 +47,7 @@ async def promote_contact(
     actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
     if not actor_id:
-        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.promote_push_to_pull(
             contact_id=payload.contact_id,
@@ -74,7 +74,7 @@ async def transition_stage(
     actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
     if not actor_id:
-        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.transition(
             contact_id=payload.contact_id,

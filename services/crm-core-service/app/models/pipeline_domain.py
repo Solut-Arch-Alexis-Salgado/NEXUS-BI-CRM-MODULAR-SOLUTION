@@ -136,6 +136,8 @@ class PromotionResponse(BaseModel):
             {
                 "ok": True,
                 "journal_id": "ph_67890",
+                "from_pipeline": "PUSH",
+                "to_pipeline": "PULL",
             }
         ]
     })
@@ -143,6 +145,14 @@ class PromotionResponse(BaseModel):
     ok: bool = Field(description="Esito della richiesta di promozione.")
     journal_id: str = Field(
         description="Identificativo dell'evento di journal (PipelineHistory) generato dalla promozione."
+    )
+    from_pipeline: Optional[PipelineTypeLiteral] = Field(
+        default=None,
+        description="Pipeline di origine della promozione.",
+    )
+    to_pipeline: Optional[PipelineTypeLiteral] = Field(
+        default=None,
+        description="Pipeline di destinazione della promozione.",
     )
 
 
@@ -176,6 +186,7 @@ class TransitionResponse(BaseModel):
     pipeline_state: PipelineStateOut
     history_entry: PipelineHistoryOut
     audit_log: AuditLogOut
+    journal_id: str
 
 
 class ArchiveRequestPayload(BaseModel):
@@ -250,6 +261,7 @@ class ArchiveActionResponse(BaseModel):
                 "archive_request": None,
                 "mode": "IMMEDIATE",
                 "archived_as": "success",
+                "journal_id": "ph_67890",
             }
         ]
     })
@@ -263,6 +275,10 @@ class ArchiveActionResponse(BaseModel):
     archived_as: Optional[ArchiveOutcome] = Field(
         default=None,
         description="Classificazione dell'esito dell'archiviazione.",
+    )
+    journal_id: Optional[str] = Field(
+        default=None,
+        description="Identificativo dell'evento di PipelineHistory associato all'operazione.",
     )
 
 
@@ -377,6 +393,7 @@ class MembershipUpsertResponse(BaseModel):
     idempotency_key: Optional[str] = Field(
         default=None, alias="idempotencyKey"
     )
+    journal_id: Optional[str] = None
 
 
 class MembershipRequest(BaseModel):
