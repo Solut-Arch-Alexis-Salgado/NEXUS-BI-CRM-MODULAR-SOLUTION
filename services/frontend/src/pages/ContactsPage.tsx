@@ -36,6 +36,7 @@ import type { ContactFilters, PaginatedContacts } from '../lib';
 import { useAuth } from '../context/AuthContext';
 import { PIPELINE_PULL_COLUMNS, PIPELINE_PUSH_STAGES } from '../types';
 import { stageCodeToLabel } from '../lib';
+import { normalizeStageToFE } from '../domain/pipeline/rules';
 
 interface CreateContactForm {
   firstName: string;
@@ -357,16 +358,22 @@ const ContactsPage = () => {
         key: 'actions',
         render: (_, contact) => {
           // ANCHOR: UI_HIDE_ADD_IF_MEMBER_BEGIN
-          const activeMembership = contact.pipelineStates?.find((state) => state.isActive) ?? null;
-          const pipelineLabel = activeMembership
-            ? activeMembership.pipeline === 'PULL'
+          const membershipBase = contact.pipelineStates?.find((state) => state.isActive) ?? null;
+          const membership = membershipBase ? { ...membershipBase, exists: true as const } : membershipBase;
+          const showAddToPipeline = !(membership?.exists === true);
+          const currentPipeline = membership?.pipeline
+            ? membership.pipeline === 'PULL'
               ? 'Pipeline PULL'
               : 'Pipeline PUSH'
             : null;
-          const stageLabel = activeMembership ? stageCodeToLabel(activeMembership.stage) : null;
-          const membershipTag = activeMembership ? (
-            <Tag color={activeMembership.pipeline === 'PULL' ? 'green' : 'geekblue'}>
-              {pipelineLabel} • {stageLabel ?? activeMembership.stage}
+          const currentStageCode =
+            membership?.pipeline && membership?.stage
+              ? normalizeStageToFE(membership.pipeline, membership.stage)
+              : null;
+          const stageLabel = currentStageCode ? stageCodeToLabel(currentStageCode) : null;
+          const membershipTag = !showAddToPipeline && membership ? (
+            <Tag color={membership.pipeline === 'PULL' ? 'green' : 'geekblue'}>
+              {currentPipeline} • {stageLabel ?? currentStageCode ?? membership.stage}
             </Tag>
           ) : null;
           // ANCHOR: UI_HIDE_ADD_IF_MEMBER_END

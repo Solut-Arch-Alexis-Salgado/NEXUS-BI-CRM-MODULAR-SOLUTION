@@ -1,4 +1,5 @@
 import type { PipelineType } from '../../types';
+import { normalizeStageToBE } from '../../domain/pipeline/rules';
 import { httpClient } from '../api';
 
 const resolveIdempotencyKey = (explicit?: string) => explicit ?? crypto.randomUUID();
@@ -36,7 +37,7 @@ export const transition = async ({
     {
       contactId,
       pipelineType,
-      toStage,
+      toStage: normalizeStageToBE(pipelineType, toStage),
       note,
     },
     {
