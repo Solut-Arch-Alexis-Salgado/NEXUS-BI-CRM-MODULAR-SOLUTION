@@ -35,7 +35,7 @@ async def archive_contact(
     actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
     if not actor_id:
-        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.archive_contact(
             contact_id=contact_id,
@@ -60,7 +60,7 @@ async def approve_archive_request(
     actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
     if not actor_id:
-        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.approve_archive(
             contact_id=contact_id,
@@ -84,7 +84,7 @@ async def reject_archive_request(
     actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
     if not actor_id:
-        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.reject_archive(
             contact_id=contact_id,

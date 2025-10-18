@@ -68,7 +68,7 @@ async def create_membership(
     actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ) -> MembershipUpsertResponse:
     if not actor_id:
-        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         pipeline = _parse_pipeline(request.pipeline, "pipeline")
         payload = await service.create_contact_membership(
