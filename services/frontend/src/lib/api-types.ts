@@ -251,3 +251,22 @@ export interface GetRecommendationsParams {
   territory?: TerritoryFilter;
   limit?: number;
 }
+
+// ANCHOR: API_TYPES_JOURNAL_BEGIN
+export interface PipelineTransitionResponse {
+  ok: boolean;
+  journal_id?: string;
+}
+
+export interface PromotionResponse {
+  journal_id?: string;
+}
+
+export interface ArchiveResponse {
+  journal_id?: string;
+}
+
+export interface CreateMembershipResponse {
+  journal_id?: string;
+}
+// ANCHOR: API_TYPES_JOURNAL_END

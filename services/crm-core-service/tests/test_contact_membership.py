@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from uuid import uuid4
 
 import pytest
 from fastapi import status
@@ -8,6 +9,20 @@ from fastapi import status
 from prisma.enums import PipelineType
 
 from app.models.pipeline_domain import MembershipRequest
+
+
+# ANCHOR: TESTS_HEADERS_BEGIN
+def mutation_headers(extra_headers: dict[str, str] | None = None) -> dict[str, str]:
+    headers = {
+        "X-Actor-Id": "usr_123",
+        "Idempotency-Key": str(uuid4()),
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    return headers
+
+
+# ANCHOR: TESTS_HEADERS_END
 
 
 def _seed_contact(prisma_stub, contact_id: str) -> None:
@@ -51,7 +66,7 @@ def test_create_membership_sets_state_and_writes_history(client, prisma_stub):
     response = client.post(
         f"/contacts/{contact_id}/pipeline-membership",
         json=payload,
-        headers={"X-Actor-Id": "usr_123"},
+        headers=mutation_headers(),
     )
 
     assert response.status_code == status.HTTP_201_CREATED
@@ -60,6 +75,9 @@ def test_create_membership_sets_state_and_writes_history(client, prisma_stub):
     assert body["membership"]["pipeline"] == "PUSH"
     assert body["membership"]["stage"] == "QUALIFICATI"
     assert body["history"]["performed_by"] == "usr_123"
+    # ANCHOR: TESTS_ASSERT_JOURNAL_BEGIN
+    journal_id = body.get("journal_id")
+    assert isinstance(journal_id, str) and journal_id.strip()
 
     histories = _get_histories_for(prisma_stub, contact_id)
     assert len(histories) == 1
@@ -81,14 +99,17 @@ def test_create_membership_conflict_returns_existing_state(client, prisma_stub):
     first = client.post(
         f"/contacts/{contact_id}/pipeline-membership",
         json=request.model_dump(),
-        headers={"X-Actor-Id": "usr_123"},
+        headers=mutation_headers(),
     )
     assert first.status_code == status.HTTP_201_CREATED
+    first_body = first.json()
+    first_journal_id = first_body.get("journal_id")
+    assert isinstance(first_journal_id, str) and first_journal_id.strip()
 
     second = client.post(
         f"/contacts/{contact_id}/pipeline-membership",
         json=request.model_dump(),
-        headers={"X-Actor-Id": "usr_123"},
+        headers=mutation_headers(),
     )
     assert second.status_code == status.HTTP_200_OK
     body = second.json()
@@ -96,6 +117,9 @@ def test_create_membership_conflict_returns_existing_state(client, prisma_stub):
     assert body["existing"]["pipeline"] == "PUSH"
     assert body["existing"]["stage"] == "QUALIFICATI"
     assert body.get("history") is None
+    journal_id = body.get("journal_id")
+    assert isinstance(journal_id, str) and journal_id.strip()
+    # ANCHOR: TESTS_ASSERT_JOURNAL_END
 
 
 def test_create_membership_requires_actor_header(client, prisma_stub):
@@ -117,7 +141,7 @@ def test_get_membership_returns_summary(client, prisma_stub):
     client.post(
         f"/contacts/{contact_id}/pipeline-membership",
         json={"pipeline": "PUSH", "stage": "QUALIFICATI"},
-        headers={"X-Actor-Id": "usr_123"},
+        headers=mutation_headers(),
     )
 
     response = client.get(
