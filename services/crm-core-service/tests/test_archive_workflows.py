@@ -116,6 +116,18 @@ def _build_actor() -> ActorContext:
     return ActorContext(id="actor-1", role="CEO", original_role="CEO", permissions=permissions)
 
 
+# ANCHOR: TESTS_ASSERT_JOURNAL_BEGIN
+def assert_journal_id(payload: object) -> None:
+    if isinstance(payload, dict):
+        journal_id = payload.get("journal_id")
+    else:
+        journal_id = getattr(payload, "journal_id", None)
+    assert isinstance(journal_id, str) and bool(journal_id.strip())
+
+
+# ANCHOR: TESTS_ASSERT_JOURNAL_END
+
+
 def test_archive_endpoint_requires_reason() -> None:
     app = FastAPI()
     app.include_router(contacts_archive_router)
@@ -225,6 +237,8 @@ def test_archive_immediately_audit_tracks_reason_and_note() -> None:
         )
     )
 
+    assert_journal_id(result)
+
     history_call = prisma.pipelinehistory.create.await_args
     assert history_call.kwargs["data"]["note"] == note
     assert history_call.kwargs["data"]["performedBy"] == {"connect": {"id": actor.id}}
@@ -322,6 +336,8 @@ def test_request_archive_persists_reason_and_note() -> None:
             archived_as=ArchiveOutcome.NEGATIVE,
         )
     )
+
+    assert_journal_id(payload)
 
     request_call = prisma.archiverequest.create.await_args
     assert request_call.kwargs["data"]["reason"] == reason.value
