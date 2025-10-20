@@ -95,6 +95,30 @@ class PipelineService:
         self._client = client
         self._permissions_bypass = permissions_bypass
 
+# ANCHOR: AUDIT_HELPER_BEGIN
+    async def _create_audit_log(
+        self,
+        *,
+        prisma: Prisma,
+        event_type: AuditEventType | str,
+        payload: dict,
+        actor_id: str | None,
+    ) -> AuditLog:
+        """Crea un AuditLog allineato allo schema: usa relazione 'actor' e camelCase."""
+        audit_data: dict[str, t.Any] = {
+            "eventType": event_type,
+            "payload": jsonable_encoder(payload),
+        }
+        if actor_id:
+            audit_data["actor"] = {"connect": {"id": actor_id}}  # relazione, non actorId diretto
+
+        try:
+            return await prisma.auditlog.create(data=audit_data)
+        except prisma_errors.FieldNotFoundError as e:
+            logger.warning("AuditLog schema mismatch: %s", e)
+            raise HTTPException(status_code=500, detail="AuditLog schema mismatch") from e
+# ANCHOR: AUDIT_HELPER_END
+
 # ANCHOR: HISTORY_HELPER_BEGIN
     async def _create_history(
         self,
@@ -390,7 +414,12 @@ class PipelineService:
         )
 
         try:
-            audit = await prisma.auditlog.create(data=audit_data)
+            audit = await self._create_audit_log(
+                prisma=prisma,
+                event_type=event_type,
+                payload=audit_payload,
+                actor_id=actor_connect_id,
+            )
         except ForeignKeyViolationError as exc:
             raise HTTPException(status_code=400, detail="Invalid actor id") from exc
         except prisma_errors.FieldNotFoundError as exc:
@@ -573,7 +602,12 @@ class PipelineService:
             )
 
             try:
-                audit = await prisma.auditlog.create(data=audit_data)
+                audit = await self._create_audit_log(
+                    prisma=prisma,
+                    event_type=event_type,
+                    payload=audit_payload,
+                    actor_id=actor_connect_id,
+                )
             except ForeignKeyViolationError as exc:
                 raise HTTPException(status_code=400, detail="Invalid actor id") from exc
             except prisma_errors.FieldNotFoundError as exc:
@@ -767,7 +801,12 @@ class PipelineService:
             )
 
             try:
-                audit = await prisma.auditlog.create(data=audit_data)
+                audit = await self._create_audit_log(
+                    prisma=prisma,
+                    event_type=event_type,
+                    payload=audit_data["payload"],
+                    actor_id=actor_connect_id,
+                )
             except ForeignKeyViolationError as exc:
                 raise HTTPException(status_code=400, detail="Invalid actor id") from exc
             except prisma_errors.FieldNotFoundError as exc:
@@ -970,7 +1009,12 @@ class PipelineService:
             )
 
             try:
-                audit = await prisma.auditlog.create(data=audit_data)
+                audit = await self._create_audit_log(
+                    prisma=prisma,
+                    event_type=event_type,
+                    payload=audit_data["payload"],
+                    actor_id=actor_connect_id,
+                )
             except ForeignKeyViolationError as exc:
                 raise HTTPException(status_code=400, detail="Invalid actor id") from exc
             except prisma_errors.FieldNotFoundError as exc:
@@ -1108,7 +1152,12 @@ class PipelineService:
         )
 
         try:
-            audit = await prisma.auditlog.create(data=audit_data)
+            audit = await self._create_audit_log(
+                prisma=prisma,
+                event_type=event_type,
+                payload=audit_data["payload"],
+                actor_id=actor_connect_id,
+            )
         except ForeignKeyViolationError as exc:
             raise HTTPException(status_code=400, detail="Invalid actor id") from exc
         except prisma_errors.FieldNotFoundError as exc:
@@ -1221,7 +1270,12 @@ class PipelineService:
         )
 
         try:
-            audit = await prisma.auditlog.create(data=audit_data)
+            audit = await self._create_audit_log(
+                prisma=prisma,
+                event_type=event_type,
+                payload=audit_data["payload"],
+                actor_id=actor_connect_id,
+            )
         except ForeignKeyViolationError as exc:
             raise HTTPException(status_code=400, detail="Invalid actor id") from exc
         except prisma_errors.FieldNotFoundError as exc:
