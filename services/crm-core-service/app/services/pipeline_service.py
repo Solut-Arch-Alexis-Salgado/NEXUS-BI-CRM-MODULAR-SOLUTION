@@ -836,7 +836,7 @@ class PipelineService:
             payload = {
                 "pipeline_state": _serialize_state(updated_state),
                 "history_entry": _serialize_history(history),
-                "audit_log": _serialize_audit(audit),
+                "audit_log": _serialize_audit_safe(audit),
             }
             payload["journal_id"] = journal_id
 
@@ -1048,7 +1048,7 @@ class PipelineService:
             payload = {
                 "archive_request": _serialize_archive_request(archive_request, status_override="REJECTED"),
                 "history_entry": _serialize_history(history),
-                "audit_log": _serialize_audit(audit),
+                "audit_log": _serialize_audit_safe(audit),
                 "contact": _serialize_contact(contact),
                 "mode": "REJECTION",
                 "archived_as": None,
@@ -1196,7 +1196,7 @@ class PipelineService:
         payload = {
             "pipeline_state": _serialize_state(updated_state),
             "history_entry": _serialize_history(history),
-            "audit_log": _serialize_audit(audit),
+            "audit_log": _serialize_audit_safe(audit),
             "contact": _serialize_contact(updated_contact),
             "archive_request": None,
             "mode": "IMMEDIATE",
@@ -1313,7 +1313,7 @@ class PipelineService:
         payload = {
             "pipeline_state": _serialize_state(state),
             "history_entry": _serialize_history(history),
-            "audit_log": _serialize_audit(audit),
+            "audit_log": _serialize_audit_safe(audit),
             "archive_request": _serialize_archive_request(archive_request),
             "contact": _serialize_contact(contact),
             "mode": "REQUEST",
@@ -1552,3 +1552,28 @@ def _serialize_status_history(entry: ContactStatusHistory) -> dict[str, Any]:
         "note": entry.note,
         "created_at": entry.createdAt,
     }
+
+# === ANCHOR: AUDIT_SERIALIZER_SAFE_BEGIN ===
+def _serialize_audit_safe(audit):
+    """
+    Safe serializer per AuditLog:
+    - Se 'audit' è None (audit disabilitato o schema mismatch) ritorna None.
+    - Gestisce sia camelCase (actorId, eventType, createdAt) che snake_case (actor_id, event_type, at).
+    """
+    if audit is None:
+        return None
+
+    # prova a leggere le varianti dei campi
+    actor_id = getattr(audit, "actorId", getattr(audit, "actor_id", None))
+    event_type = getattr(audit, "eventType", getattr(audit, "event_type", None))
+    created_at = getattr(audit, "createdAt", getattr(audit, "at", None))
+
+    # _enum_val() esiste già nel file; se event_type è Enum lo converte in string
+    return {
+        "id": getattr(audit, "id", None),
+        "actor_id": actor_id,
+        "event_type": _enum_val(event_type),
+        "payload": getattr(audit, "payload", None),
+        "created_at": created_at,
+    }
+# === ANCHOR: AUDIT_SERIALIZER_SAFE_END ===
