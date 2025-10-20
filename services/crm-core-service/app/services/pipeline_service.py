@@ -115,8 +115,11 @@ class PipelineService:
         try:
             return await prisma.auditlog.create(data=audit_data)
         except prisma_errors.FieldNotFoundError as e:
-            logger.warning("AuditLog schema mismatch: %s", e)
-            raise HTTPException(status_code=500, detail="AuditLog schema mismatch") from e
+            logger.warning("AuditLog disabled: schema mismatch (%s)", e)
+            return
+        except AttributeError as e:
+            logger.warning("AuditLog disabled: client missing accessor (%s)", e)
+            return
 # ANCHOR: AUDIT_HELPER_END
 
 # ANCHOR: HISTORY_HELPER_BEGIN
