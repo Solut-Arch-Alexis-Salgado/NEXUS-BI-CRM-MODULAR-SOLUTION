@@ -154,6 +154,10 @@ class PromotionResponse(BaseModel):
         default=None,
         description="Pipeline di destinazione della promozione.",
     )
+    audit_log: Optional[AuditLogOut] = Field(
+        default=None,
+        description="AuditLog generato durante la promozione, se disponibile.",
+    )
 
 
 class TransitionRequest(BaseModel):
@@ -185,7 +189,10 @@ class TransitionRequest(BaseModel):
 class TransitionResponse(BaseModel):
     pipeline_state: PipelineStateOut
     history_entry: PipelineHistoryOut
-    audit_log: AuditLogOut
+    audit_log: Optional[AuditLogOut] = Field(
+        default=None,
+        description="AuditLog associato alla transizione, se presente.",
+    )
     journal_id: str
 
 
@@ -268,7 +275,10 @@ class ArchiveActionResponse(BaseModel):
 
     pipeline_state: Optional[PipelineStateOut] = None
     history_entry: PipelineHistoryOut
-    audit_log: AuditLogOut
+    audit_log: Optional[AuditLogOut] = Field(
+        default=None,
+        description="AuditLog generato durante l'archiviazione, se disponibile.",
+    )
     contact: Optional[ContactSummary] = None
     archive_request: Optional[ArchiveRequestOut] = None
     mode: str
