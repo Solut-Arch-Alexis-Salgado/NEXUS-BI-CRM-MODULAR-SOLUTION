@@ -1,61 +1,62 @@
-"""Canonical pipeline transitions and motivation catalogs for CRM pipelines."""
+# NOTE: file generato in modo deterministico per evitare drift tra FE e BE.
 
-from __future__ import annotations
+ALLOWED_TRANSITIONS = {'PULL': {'EVASO': [],
+          'IN_LAVORAZIONE': ['EVASO', 'NON_EVASO', 'NUOVO_ORDINE'],
+          'NON_EVASO': ['IN_LAVORAZIONE'],
+          'NUOVO_ORDINE': ['IN_LAVORAZIONE']},
+ 'PUSH': {'LOST': ['QUALIFICATI'],
+          'NEGOZIAZIONE': ['WON', 'LOST', 'PROPOSTA'],
+          'NUOVI_LEAD': ['QUALIFICATI'],
+          'PROPOSTA': ['NEGOZIAZIONE', 'QUALIFICATI'],
+          'QUALIFICATI': ['PROPOSTA'],
+          'WON': ['NEGOZIAZIONE']}}
 
-from typing import Dict, List
+ADVANCE_REASONS = {'LOST': ['Prezzo troppo alto', 'Concorrenza più forte', 'Bisogno non prioritario', 'Timing non appropriato'],
+ 'NEGOZIAZIONE': ['Termini negoziati', 'Offerta aggiornata'],
+ 'NUOVI_LEAD': ['Contatto verificato', 'Tipologia cliente impostata', 'Interesse confermato'],
+ 'PROPOSTA': ['Proposta inviata', 'Incontro programmato'],
+ 'PULL': {'EVASO': ['Merce spedita', 'Consegna effettuata', 'Ordine completato'],
+          'IN_LAVORAZIONE': ['Ordine preso in carico', 'Pagamenti verificati', 'Disponibilità confermata'],
+          'NON_EVASO': ['Problemi di pagamento', 'Stock non disponibile', 'Richiesta del cliente']},
+ 'QUALIFICATI': ['Budget confermato', 'Decision maker identificato'],
+ 'WON': ['Proposta accettata',
+         'Contratto firmato',
+         'Vendita conclusa',
+         'Upsell effettuato',
+         'Crosssell realizzato']}
 
-PipelineTypeLiteral = str
-StageKey = str
+ARCHIVE_REASONS = {'CHIUSO': ['Ordine completato', 'Consegna effettuata', 'Fatturato registrato'],
+ 'IN_ATTESA': ['Ordine annullato dal cliente', 'Dati ordine incompleti', 'Cliente irraggiungibile'],
+ 'IN_LAVORAZIONE': ['Ordine sospeso', 'Merce non disponibile', 'Richiesta modifiche'],
+ 'LOST': ['Prezzo troppo alto', 'Concorrenza più forte', 'Bisogno non prioritario', 'Timing non appropriato'],
+ 'NEGOZIAZIONE': ['Controproposta non accettata',
+                  'Tempi di consegna',
+                  'Ha scelto un competitor',
+                  'Condizioni contrattuali',
+                  'Priorità cambiate',
+                  'Non più interessato'],
+ 'NUOVI_LEAD': ['Non è interessato',
+                'Non qualificato',
+                'Budget insufficiente',
+                'Timing non appropriato',
+                'Prodotto non compatibile',
+                'Contatto irraggiungibile',
+                'Attività chiusa'],
+ 'PROPOSTA': ['Proposta non accettata',
+              'Controproposta necessaria',
+              'Tempistiche non allineate',
+              'Budget rivisto',
+              'Requisiti cambiati'],
+ 'PULL': {'EVASO': ['Pratica conclusa', 'Documenti archiviati'],
+          'IN_LAVORAZIONE': ['Cliente irraggiungibile', 'Ritardi critici', 'Priorità cambiate'],
+          'NON_EVASO': ['Richiesta cancellata', 'Problemi logistici', 'Fornitori non disponibili'],
+          'NUOVO_ORDINE': ['Ordine annullato dal cliente', 'Preventivo non approvato', 'Dati incompleti']},
+ 'PUSH': {'WON': ['Contratto firmato', 'Vendita conclusa', 'Upsell effettuato', 'Cross-selling fatto']},
+ 'QUALIFICATI': ['Non risponde',
+                 'Budget non confermato',
+                 'Decision maker non disponibile',
+                 'Priorità cambiate',
+                 'Non più interessato'],
+ 'WON': ['Contratto firmato', 'Vendita conclusa', 'Upsell effettuato', 'Cross-selling fatto']}
 
-ALLOWED_TRANSITIONS: Dict[PipelineTypeLiteral, Dict[StageKey, List[StageKey]]] = {
-    "PUSH": {
-        "NUOVI_LEAD": ["QUALIFICATI"],
-        "QUALIFICATI": ["PROPOSTA"],
-        "PROPOSTA": ["NEGOZIAZIONE", "WON", "LOST"],
-        "NEGOZIAZIONE": ["WON", "LOST"],
-        "WON": [],
-        "LOST": [],
-    },
-    "PULL": {
-        "IN_ATTESA": ["IN_LAVORAZIONE", "CHIUSO"],
-        "IN_LAVORAZIONE": ["CHIUSO"],
-        "CHIUSO": [],
-    },
-}
-
-ADVANCE_REASONS: Dict[StageKey, List[str]] = {
-    "QUALIFICATI": ["Budget confermato", "Decision maker identificato"],
-    "PROPOSTA": ["Proposta inviata", "Incontro programmato"],
-    "WON": [
-        "Proposta accettata",
-        "Contratto firmato",
-        "Vendita conclusa",
-        "Upsell effettuato",
-        "Crosssell realizzato",
-    ],
-    "LOST": [
-        "Prezzo troppo alto",
-        "Concorrenza più forte",
-        "Bisogno non prioritario",
-        "Timing non appropriato",
-    ],
-}
-
-ARCHIVE_REASONS: Dict[StageKey, List[str]] = {
-    "NUOVI_LEAD": [
-        "Non è interessato",
-        "Budget insufficiente",
-        "Timing non appropriato",
-        "Prodotto non compatibile",
-    ],
-    "NEGOZIAZIONE": [
-        "Prezzo non accettato",
-        "Tempi di consegna",
-        "Ha scelto un competitor",
-        "Condizioni contrattuali",
-        "Priorità cambiate",
-        "Non interessato",
-    ],
-}
-
-CLIENT_TYPES: List[str] = ["Tabaccheria", "Negoziante", "Distributore", "Corporate"]
+CLIENT_TYPES = ['Tabaccheria', 'Negoziante', 'Distributore', 'Catena']

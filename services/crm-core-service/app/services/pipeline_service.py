@@ -1,6 +1,7 @@
 """Transactional pipeline operations on the CRM pipelines."""
 
 from __future__ import annotations
+import uuid
 
 import logging
 from dataclasses import dataclass
@@ -95,7 +96,7 @@ class PipelineService:
         self._client = client
         self._permissions_bypass = permissions_bypass
 
-# ANCHOR: AUDIT_HELPER_BEGIN
+    # ANCHOR: AUDIT_HELPER_BEGIN
     async def _create_audit_log(
         self,
         *,
@@ -103,24 +104,60 @@ class PipelineService:
         event_type: AuditEventType | str,
         payload: dict,
         actor_id: str | None,
-    ) -> AuditLog:
-        """Crea un AuditLog allineato allo schema: usa relazione 'actor' e camelCase."""
+    ) -> AuditLog | None:
+        """Crea un AuditLog.
+        1) tenta via prisma.auditlog.create (dict "normale")
+        2) in fallback scrive con SQL grezzo su audit_log, poi rilegge.
+        """
+        from uuid import uuid4
+        import json
+        from fastapi.encoders import jsonable_encoder
+
+        # normalizza enum → stringa
+        evt = getattr(event_type, "value", event_type)
+        body = jsonable_encoder(payload)
+
+        # 1) tentativo standard con Prisma
         audit_data: dict[str, t.Any] = {
-            "eventType": event_type,
-            "payload": jsonable_encoder(payload),
+            "eventType": evt,
+            "payload": body,
         }
         if actor_id:
-            audit_data["actor"] = {"connect": {"id": actor_id}}  # relazione, non actorId diretto
+            audit_data["actor"] = {"connect": {"id": actor_id}}
 
         try:
             return await prisma.auditlog.create(data=audit_data)
         except prisma_errors.FieldNotFoundError as e:
-            logger.warning("AuditLog disabled: schema mismatch (%s)", e)
-            return
+            logger.warning("AuditLog mismatch (create via client): %s", e)
+        except prisma_errors.DataError as e:
+            logger.warning("AuditLog DataError (create via client): %s", e)
         except AttributeError as e:
-            logger.warning("AuditLog disabled: client missing accessor (%s)", e)
-            return
-# ANCHOR: AUDIT_HELPER_END
+            logger.warning("AuditLog client accessor mancante: %s", e)
+
+        # 2) FALLBACK SQL GREZZO (PostgreSQL)
+        # - generiamo noi l'UUID così evitiamo funzioni DB extra
+        # - castiamo la stringa in JSONB server-side
+        new_id = str(uuid4())
+        payload_json = json.dumps(body, separators=(',', ':'))
+        # NOTA: payload_json usa SOLO doppi apici → sicuro per $$...$$
+        actor_sql = f"'{actor_id}'" if actor_id else "NULL"
+
+        insert_sql = f"""
+        INSERT INTO audit_log (id, actor_id, event_type, payload, at)
+        VALUES ('{new_id}', {actor_sql}, '{evt}'::"AuditEventType", $${payload_json}$$::jsonb, CURRENT_TIMESTAMP);
+        """
+        try:
+            await prisma.execute_raw(insert_sql)
+            # rileggi tramite client, così restituiamo un AuditLog tipizzato
+            rec = await prisma.auditlog.find_unique(where={"id": new_id})
+            if not rec:
+                logger.error("AuditLog fallback: insert ok ma find_unique ha restituito None (id=%s)", new_id)
+            return rec
+        except Exception as e:
+            logger.error("AuditLog fallback SQL failed: %s", e)
+            return None
+    # ANCHOR: AUDIT_HELPER_END
+
 
 # ANCHOR: HISTORY_HELPER_BEGIN
     async def _create_history(
@@ -377,28 +414,39 @@ class PipelineService:
 
         status_history: Optional[ContactStatusHistory] = None
         if hasattr(prisma, "contactstatushistory"):
-            status_history = await prisma.contactstatushistory.create(
-                data={
-                    "contactId": contact_id,
-                    "changedByUserId": actor.id,
-                    "fromStatus": None,
-                    # CODEX: serializza pipeline nello status history
-                    "toStatus": f"{_enum_val(pipeline)}:{stage}",
-                    "pipelineType": pipeline,
-                    "stage": stage,
-                    "note": note,
-                }
-            )
+            # sanitize actor_id and try to resolve a User; do not fail if lookup fails
+            actor_id = (actor_id or "").strip()
+            user = None
+            if actor_id:
+                try:
+                    user = await prisma.user.find_unique(where={"id": actor_id})
+                except Exception as e:
+                    logger.warning("user lookup failed: %s", e)
 
-        audit_payload = {
-            "contactId": contact_id,
-            # CODEX: serializza pipeline in modo enum-safe
-            "pipeline": _enum_val(pipeline),
-            "stage": stage,
-            "note": note,
-        }
-        event_type = to_event_code(AuditEventType.CONTACT_ADDED_TO_PIPELINE)
-        actor_connect_id = getattr(actor, "id", None)
+            # CREA UNA SOLA RIGA IN "ContactStatusHistory"
+            data_status: dict[str, t.Any] = {
+                "id": str(uuid.uuid4()),
+                "contact": {"connect": {"id": contact_id}},
+                "fromStatus": None,
+                "toStatus": f"{_enum_val(pipeline)}:{stage}",
+                "pipelineType": pipeline,
+                "stage": stage,
+                "note": note,
+            }
+            if user is not None:
+                data_status["changedByUser"] = {"connect": {"id": user.id}}
+
+            status_history = await prisma.contactstatushistory.create(data=data_status)
+
+            audit_payload = {
+                "contactId": contact_id,
+                # CODEX: serializza pipeline in modo enum-safe
+                "pipeline": _enum_val(pipeline),
+                "stage": stage,
+                "note": note,
+            }
+            event_type = to_event_code(AuditEventType.CONTACT_ADDED_TO_PIPELINE)
+            actor_connect_id = getattr(actor, "id", None)
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
         audit_data = {
