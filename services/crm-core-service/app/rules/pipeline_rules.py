@@ -51,6 +51,7 @@ ARCHIVE_REASONS = {'CHIUSO': ['Ordine completato', 'Consegna effettuata', 'Fattu
           'IN_LAVORAZIONE': ['Cliente irraggiungibile', 'Ritardi critici', 'Priorità cambiate'],
           'NON_EVASO': ['Richiesta cancellata', 'Problemi logistici', 'Fornitori non disponibili'],
           'NUOVO_ORDINE': ['Ordine annullato dal cliente', 'Preventivo non approvato', 'Dati incompleti']},
+ 'PUSH': {'WON': ['Contratto firmato', 'Vendita conclusa', 'Upsell effettuato', 'Cross-selling fatto']},
  'QUALIFICATI': ['Non risponde',
                  'Budget non confermato',
                  'Decision maker non disponibile',

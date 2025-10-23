@@ -414,35 +414,29 @@ class PipelineService:
 
         status_history: Optional[ContactStatusHistory] = None
         if hasattr(prisma, "contactstatushistory"):
-            actor_id = (actor_id or '').strip()
-            # BEGIN HISTORY_CREATE_GUARD
-
-            actor = None
-
+            # sanitize actor_id and try to resolve a User; do not fail if lookup fails
+            actor_id = (actor_id or "").strip()
+            user = None
             if actor_id:
-
                 try:
-
-                    actor = await prisma.user.find_unique(where={"id": actor_id})
-
+                    user = await prisma.user.find_unique(where={"id": actor_id})
                 except Exception as e:
-
                     logger.warning("user lookup failed: %s", e)
 
-            # END HISTORY_CREATE_GUARD
+            # CREA UNA SOLA RIGA IN "ContactStatusHistory"
+            data_status: dict[str, t.Any] = {
+                "id": str(uuid.uuid4()),
+                "contact": {"connect": {"id": contact_id}},
+                "fromStatus": None,
+                "toStatus": f"{_enum_val(pipeline)}:{stage}",
+                "pipelineType": pipeline,
+                "stage": stage,
+                "note": note,
+            }
+            if user is not None:
+                data_status["changedByUser"] = {"connect": {"id": user.id}}
 
-            status_history = await prisma.contactstatushistory.create(
-                data={
-                    "id": str(uuid.uuid4()),
-                    "contact": {"connect": {"id": contact_id}},
-                    "changedByUser": {"connect": {"id": actor_id}} if actor_id else None,
-                    "fromStatus": None,
-                    "toStatus": f"{_enum_val(pipeline)}:{stage}",
-                    "pipelineType": pipeline,
-                    "stage": stage,
-                    "note": None,
-                }
-            )
+            status_history = await prisma.contactstatushistory.create(data=data_status)
 
             audit_payload = {
                 "contactId": contact_id,
