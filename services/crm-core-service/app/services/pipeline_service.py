@@ -44,7 +44,7 @@ def _enum_val(maybe_enum):
 
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
     PipelineType.PUSH: "NUOVI_LEAD",
-    PipelineType.PULL: "IN_ATTESA",
+    PipelineType.PULL: "NUOVO_ORDINE",
 }
 
 _CLIENT_TYPE_CANONICAL: dict[str, str] = {
@@ -111,7 +111,16 @@ class PipelineService:
         """
         from uuid import uuid4
         import json
-        from fastapi.encoders import jsonable_encoder
+
+        sanitized_actor_id = (actor_id or "").strip()
+        user_exists = False
+        if sanitized_actor_id:
+            try:
+                user_exists = (
+                    await prisma.user.find_unique(where={"id": sanitized_actor_id})
+                ) is not None
+            except Exception as exc:
+                logger.debug("Audit actor lookup failed (non-blocking): %s", exc)
 
         # normalizza enum → stringa
         evt = getattr(event_type, "value", event_type)
@@ -122,25 +131,27 @@ class PipelineService:
             "eventType": evt,
             "payload": body,
         }
-        if actor_id:
-            audit_data["actor"] = {"connect": {"id": actor_id}}
+        if user_exists:
+            audit_data["actor"] = {"connect": {"id": sanitized_actor_id}}
 
         try:
             return await prisma.auditlog.create(data=audit_data)
-        except prisma_errors.FieldNotFoundError as e:
-            logger.warning("AuditLog mismatch (create via client): %s", e)
-        except prisma_errors.DataError as e:
-            logger.warning("AuditLog DataError (create via client): %s", e)
-        except AttributeError as e:
-            logger.warning("AuditLog client accessor mancante: %s", e)
+        except prisma_errors.FieldNotFoundError as exc:
+            logger.warning("AuditLog mismatch (create via client): %s", exc)
+        except prisma_errors.DataError as exc:
+            logger.warning("AuditLog DataError (create via client): %s", exc)
+        except AttributeError as exc:
+            logger.warning("AuditLog client accessor mancante: %s", exc)
+        except Exception as exc:
+            logger.warning("AuditLog unexpected failure (create via client): %s", exc)
 
         # 2) FALLBACK SQL GREZZO (PostgreSQL)
         # - generiamo noi l'UUID così evitiamo funzioni DB extra
         # - castiamo la stringa in JSONB server-side
         new_id = str(uuid4())
-        payload_json = json.dumps(body, separators=(',', ':'))
+        payload_json = json.dumps(body, separators=(",", ":"))
         # NOTA: payload_json usa SOLO doppi apici → sicuro per $$...$$
-        actor_sql = f"'{actor_id}'" if actor_id else "NULL"
+        actor_sql = f"'{sanitized_actor_id}'" if user_exists else "NULL"
 
         insert_sql = f"""
         INSERT INTO audit_log (id, actor_id, event_type, payload, at)
@@ -151,10 +162,13 @@ class PipelineService:
             # rileggi tramite client, così restituiamo un AuditLog tipizzato
             rec = await prisma.auditlog.find_unique(where={"id": new_id})
             if not rec:
-                logger.error("AuditLog fallback: insert ok ma find_unique ha restituito None (id=%s)", new_id)
+                logger.warning(
+                    "AuditLog fallback: insert ok ma find_unique ha restituito None (id=%s)",
+                    new_id,
+                )
             return rec
-        except Exception as e:
-            logger.error("AuditLog fallback SQL failed: %s", e)
+        except Exception as exc:
+            logger.warning("AuditLog fallback SQL failed: %s", exc)
             return None
     # ANCHOR: AUDIT_HELPER_END
 
@@ -321,7 +335,14 @@ class PipelineService:
                 "L'utente non ha i permessi per aggiungere contatti alla pipeline.",
             )
 
-        await self._ensure_actor_exists(self._client, actor_id)
+        sanitized_actor_id = (actor_id or "").strip()
+        valid_actor_id: Optional[str] = None
+        if sanitized_actor_id:
+            try:
+                await self._ensure_actor_exists(self._client, sanitized_actor_id)
+                valid_actor_id = sanitized_actor_id
+            except HTTPException as exc:
+                logger.debug("Actor lookup failed (non-blocking): %s", exc)
 
         normalized_stage = _normalize_stage(stage)
         if not normalized_stage:
@@ -337,7 +358,7 @@ class PipelineService:
                 pipeline=pipeline,
                 stage=normalized_stage,
                 actor=actor,
-                actor_id=actor_id,
+                actor_id=valid_actor_id,
                 note=note,
             )
 
@@ -349,7 +370,7 @@ class PipelineService:
         pipeline: PipelineType,
         stage: str,
         actor: ActorContext,
-        actor_id: str,
+        actor_id: Optional[str],
         note: Optional[str],
     ) -> dict[str, Any]:
         contact = await prisma.contact.find_unique(where={"id": contact_id})
@@ -414,28 +435,29 @@ class PipelineService:
 
         status_history: Optional[ContactStatusHistory] = None
         if hasattr(prisma, "contactstatushistory"):
-            # sanitize actor_id and try to resolve a User; do not fail if lookup fails
             actor_id = (actor_id or "").strip()
             user = None
             if actor_id:
                 try:
                     user = await prisma.user.find_unique(where={"id": actor_id})
-                except Exception as e:
-                    logger.warning("user lookup failed: %s", e)
+                except Exception as exc:
+                    logger.debug("User lookup failed (non-blocking): %s", exc)
 
-            # CREA UNA SOLA RIGA IN "ContactStatusHistory"
+            stage_key = stage
+            note_value = note or f"Membership creata per pipeline {_enum_val(pipeline)}"
             data_status: dict[str, t.Any] = {
                 "id": str(uuid.uuid4()),
                 "contact": {"connect": {"id": contact_id}},
                 "fromStatus": None,
-                "toStatus": f"{_enum_val(pipeline)}:{stage}",
+                "toStatus": f"{_enum_val(pipeline)}:{stage_key}",
                 "pipelineType": pipeline,
-                "stage": stage,
-                "note": note,
+                "stage": stage_key,
+                "note": note_value,
             }
             if user is not None:
                 data_status["changedByUser"] = {"connect": {"id": user.id}}
 
+            logger.debug("ContactStatusHistory.create data=%s", data_status)
             status_history = await prisma.contactstatushistory.create(data=data_status)
 
             audit_payload = {
@@ -443,20 +465,13 @@ class PipelineService:
                 # CODEX: serializza pipeline in modo enum-safe
                 "pipeline": _enum_val(pipeline),
                 "stage": stage,
-                "note": note,
+                "note": note_value,
             }
             event_type = to_event_code(AuditEventType.CONTACT_ADDED_TO_PIPELINE)
-            actor_connect_id = getattr(actor, "id", None)
+            actor_connect_id = user.id if user is not None else None
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
-        audit_data = {
-            "eventType": event_type,
-            "payload": audit_payload,
-        }
-        if actor_connect_id:
-            audit_data["actor"] = {"connect": {"id": actor_connect_id}}
-
-        logger.info(
+        logger.debug(
             "Creating audit log entry",
             extra={
                 "event_type": event_type,
@@ -464,6 +479,7 @@ class PipelineService:
             },
         )
 
+        audit = None
         try:
             audit = await self._create_audit_log(
                 prisma=prisma,
@@ -471,14 +487,8 @@ class PipelineService:
                 payload=audit_payload,
                 actor_id=actor_connect_id,
             )
-        except ForeignKeyViolationError as exc:
-            raise HTTPException(status_code=400, detail="Invalid actor id") from exc
-        except prisma_errors.FieldNotFoundError as exc:
-            logger.warning("AuditLog schema mismatch: actor relation", exc_info=True)
-            raise HTTPException(
-                status_code=500,
-                detail="AuditLog schema mismatch: actor relation",
-            ) from exc
+        except Exception as exc:
+            logger.warning("Audit creation failed (non-blocking): %s", exc)
 # ANCHOR: AUDITLOG_FIX_END
 
         idempotency_key = str(uuid4())
