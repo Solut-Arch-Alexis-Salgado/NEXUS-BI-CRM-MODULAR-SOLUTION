@@ -29,7 +29,7 @@ from ..models.pipeline_domain import ArchiveOutcome, ArchiveReason
 from ..rules import ADVANCE_REASONS, ALLOWED_TRANSITIONS, ARCHIVE_REASONS
 from .permissions import ActorContext
 from .pipeline_rules import get_stage_config, resolve_stage_alias
-from .journal import record_event, to_event_code
+from .journal import record_event
 
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ def _enum_val(maybe_enum):
 
 _DEFAULT_STAGE_BY_PIPELINE: dict[PipelineType, str] = {
     PipelineType.PUSH: "NUOVI_LEAD",
-    PipelineType.PULL: "NUOVO_ORDINE",
+    PipelineType.PULL: "IN_ATTESA",
 }
 
 _CLIENT_TYPE_CANONICAL: dict[str, str] = {
@@ -105,70 +105,36 @@ class PipelineService:
         payload: dict,
         actor_id: str | None,
     ) -> AuditLog | None:
-        """Crea un AuditLog.
-        1) tenta via prisma.auditlog.create (dict "normale")
-        2) in fallback scrive con SQL grezzo su audit_log, poi rilegge.
-        """
-        from uuid import uuid4
-        import json
+        """Crea un AuditLog best-effort: non blocca il flusso se fallisce."""
 
-        sanitized_actor_id = (actor_id or "").strip()
-        user_exists = False
-        if sanitized_actor_id:
-            try:
-                user_exists = (
-                    await prisma.user.find_unique(where={"id": sanitized_actor_id})
-                ) is not None
-            except Exception as exc:
-                logger.debug("Audit actor lookup failed (non-blocking): %s", exc)
-
-        # normalizza enum → stringa
-        evt = getattr(event_type, "value", event_type)
+        if isinstance(event_type, AuditEventType):
+            evt = event_type.name
+        else:
+            evt = getattr(event_type, "name", None) or getattr(event_type, "value", None) or str(event_type)
+        evt = str(evt)
         body = jsonable_encoder(payload)
 
-        # 1) tentativo standard con Prisma
         audit_data: dict[str, t.Any] = {
             "eventType": evt,
             "payload": body,
         }
-        if user_exists:
-            audit_data["actor"] = {"connect": {"id": sanitized_actor_id}}
+
+        actor_ref = (actor_id or "").strip()
+        if actor_ref:
+            try:
+                user = await prisma.user.find_unique(where={"id": actor_ref})
+            except Exception as lookup_exc:  # pragma: no cover - defensive
+                logger.debug("Audit actor lookup failed (non-blocking): %s", lookup_exc)
+                user = None
+            if user is not None:
+                audit_data["actorId"] = actor_ref
+            else:
+                logger.debug("Audit actor missing or invalid (non-blocking): %s", actor_ref)
 
         try:
             return await prisma.auditlog.create(data=audit_data)
-        except prisma_errors.FieldNotFoundError as exc:
-            logger.warning("AuditLog mismatch (create via client): %s", exc)
-        except prisma_errors.DataError as exc:
-            logger.warning("AuditLog DataError (create via client): %s", exc)
-        except AttributeError as exc:
-            logger.warning("AuditLog client accessor mancante: %s", exc)
         except Exception as exc:
-            logger.warning("AuditLog unexpected failure (create via client): %s", exc)
-
-        # 2) FALLBACK SQL GREZZO (PostgreSQL)
-        # - generiamo noi l'UUID così evitiamo funzioni DB extra
-        # - castiamo la stringa in JSONB server-side
-        new_id = str(uuid4())
-        payload_json = json.dumps(body, separators=(",", ":"))
-        # NOTA: payload_json usa SOLO doppi apici → sicuro per $$...$$
-        actor_sql = f"'{sanitized_actor_id}'" if user_exists else "NULL"
-
-        insert_sql = f"""
-        INSERT INTO audit_log (id, actor_id, event_type, payload, at)
-        VALUES ('{new_id}', {actor_sql}, '{evt}'::"AuditEventType", $${payload_json}$$::jsonb, CURRENT_TIMESTAMP);
-        """
-        try:
-            await prisma.execute_raw(insert_sql)
-            # rileggi tramite client, così restituiamo un AuditLog tipizzato
-            rec = await prisma.auditlog.find_unique(where={"id": new_id})
-            if not rec:
-                logger.warning(
-                    "AuditLog fallback: insert ok ma find_unique ha restituito None (id=%s)",
-                    new_id,
-                )
-            return rec
-        except Exception as exc:
-            logger.warning("AuditLog fallback SQL failed: %s", exc)
+            logger.warning("AuditLog create failed (non-blocking): %s", exc)
             return None
     # ANCHOR: AUDIT_HELPER_END
 
@@ -335,14 +301,7 @@ class PipelineService:
                 "L'utente non ha i permessi per aggiungere contatti alla pipeline.",
             )
 
-        sanitized_actor_id = (actor_id or "").strip()
-        valid_actor_id: Optional[str] = None
-        if sanitized_actor_id:
-            try:
-                await self._ensure_actor_exists(self._client, sanitized_actor_id)
-                valid_actor_id = sanitized_actor_id
-            except HTTPException as exc:
-                logger.debug("Actor lookup failed (non-blocking): %s", exc)
+        await self._ensure_actor_exists(self._client, actor_id)
 
         normalized_stage = _normalize_stage(stage)
         if not normalized_stage:
@@ -358,7 +317,7 @@ class PipelineService:
                 pipeline=pipeline,
                 stage=normalized_stage,
                 actor=actor,
-                actor_id=valid_actor_id,
+                actor_id=actor_id,
                 note=note,
             )
 
@@ -370,7 +329,7 @@ class PipelineService:
         pipeline: PipelineType,
         stage: str,
         actor: ActorContext,
-        actor_id: Optional[str],
+        actor_id: str,
         note: Optional[str],
     ) -> dict[str, Any]:
         contact = await prisma.contact.find_unique(where={"id": contact_id})
@@ -435,29 +394,28 @@ class PipelineService:
 
         status_history: Optional[ContactStatusHistory] = None
         if hasattr(prisma, "contactstatushistory"):
+            # sanitize actor_id and try to resolve a User; do not fail if lookup fails
             actor_id = (actor_id or "").strip()
             user = None
             if actor_id:
                 try:
                     user = await prisma.user.find_unique(where={"id": actor_id})
-                except Exception as exc:
-                    logger.debug("User lookup failed (non-blocking): %s", exc)
+                except Exception as e:
+                    logger.warning("user lookup failed: %s", e)
 
-            stage_key = stage
-            note_value = note or f"Membership creata per pipeline {_enum_val(pipeline)}"
+            # CREA UNA SOLA RIGA IN "ContactStatusHistory"
             data_status: dict[str, t.Any] = {
                 "id": str(uuid.uuid4()),
-                "contact": {"connect": {"id": contact_id}},
+                "contactId": contact_id,
                 "fromStatus": None,
-                "toStatus": f"{_enum_val(pipeline)}:{stage_key}",
+                "toStatus": f"{_enum_val(pipeline)}:{stage}",
                 "pipelineType": pipeline,
-                "stage": stage_key,
-                "note": note_value,
+                "stage": stage,
+                "note": note,
             }
             if user is not None:
-                data_status["changedByUser"] = {"connect": {"id": user.id}}
+                data_status["changedByUserId"] = user.id
 
-            logger.debug("ContactStatusHistory.create data=%s", data_status)
             status_history = await prisma.contactstatushistory.create(data=data_status)
 
             audit_payload = {
@@ -465,13 +423,20 @@ class PipelineService:
                 # CODEX: serializza pipeline in modo enum-safe
                 "pipeline": _enum_val(pipeline),
                 "stage": stage,
-                "note": note_value,
+                "note": note,
             }
-            event_type = to_event_code(AuditEventType.CONTACT_ADDED_TO_PIPELINE)
-            actor_connect_id = user.id if user is not None else None
+            event_type = AuditEventType.CONTACT_ADDED_TO_PIPELINE.name
+            actor_connect_id = getattr(actor, "id", None)
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
-        logger.debug(
+        audit_data = {
+            "eventType": event_type,
+            "payload": audit_payload,
+        }
+        if actor_connect_id:
+            audit_data["actorId"] = actor_connect_id
+
+        logger.info(
             "Creating audit log entry",
             extra={
                 "event_type": event_type,
@@ -479,16 +444,12 @@ class PipelineService:
             },
         )
 
-        audit = None
-        try:
-            audit = await self._create_audit_log(
-                prisma=prisma,
-                event_type=event_type,
-                payload=audit_payload,
-                actor_id=actor_connect_id,
-            )
-        except Exception as exc:
-            logger.warning("Audit creation failed (non-blocking): %s", exc)
+        audit = await self._create_audit_log(
+            prisma=prisma,
+            event_type=event_type,
+            payload=audit_payload,
+            actor_id=actor_connect_id,
+        )
 # ANCHOR: AUDITLOG_FIX_END
 
         idempotency_key = str(uuid4())
@@ -505,7 +466,7 @@ class PipelineService:
             "status_history": _serialize_status_history(status_history)
             if status_history
             else None,
-            "audit": _serialize_audit(audit),
+            "audit": _serialize_audit_safe(audit),
             "idempotencyKey": idempotency_key,
         }
         response_payload["journal_id"] = journal_id
@@ -643,7 +604,7 @@ class PipelineService:
             if key:
                 audit_payload["idempotencyKey"] = key
 
-            event_type = to_event_code(AuditEventType.PROMOTION)
+            event_type = AuditEventType.PROMOTION.name
             actor_connect_id = getattr(actor, "id", None)
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
@@ -652,7 +613,7 @@ class PipelineService:
                 "payload": audit_payload,
             }
             if actor_connect_id:
-                audit_data["actor"] = {"connect": {"id": actor_connect_id}}
+                audit_data["actorId"] = actor_connect_id
 
             logger.info(
                 "Creating audit log entry",
@@ -662,21 +623,12 @@ class PipelineService:
                 },
             )
 
-            try:
-                audit = await self._create_audit_log(
-                    prisma=prisma,
-                    event_type=event_type,
-                    payload=audit_payload,
-                    actor_id=actor_connect_id,
-                )
-            except ForeignKeyViolationError as exc:
-                raise HTTPException(status_code=400, detail="Invalid actor id") from exc
-            except prisma_errors.FieldNotFoundError as exc:
-                logger.warning("AuditLog schema mismatch: actor relation", exc_info=True)
-                raise HTTPException(
-                    status_code=500,
-                    detail="AuditLog schema mismatch: actor relation",
-                ) from exc
+            audit = await self._create_audit_log(
+                prisma=prisma,
+                event_type=event_type,
+                payload=audit_payload,
+                actor_id=actor_connect_id,
+            )
 # ANCHOR: AUDITLOG_FIX_END
 
             record_event(
@@ -707,14 +659,14 @@ class PipelineService:
 
             if key:
                 try:
-                    await prisma.idempotencykey.create(
-                        data={
-                            "key": key,
-                            "eventType": to_event_code(AuditEventType.PROMOTION),
-                            "resourceId": contact_id,
-                            "response": encoded_payload,
-                        }
-                    )
+                            await prisma.idempotencykey.create(
+                                data={
+                                    "key": key,
+                                    "eventType": AuditEventType.PROMOTION.name,
+                                    "resourceId": contact_id,
+                                    "response": encoded_payload,
+                                }
+                            )
                 except UniqueViolationError:
                     existing = await prisma.idempotencykey.find_unique(where={"key": key})
                     if existing is not None:
@@ -834,24 +786,25 @@ class PipelineService:
             if history is None:
                 raise PipelineServiceError(500, "Impossibile registrare l'evento di pipeline.")
 
-            event_type = to_event_code(AuditEventType.TRANSITION)
+            event_type = AuditEventType.TRANSITION.name
             actor_connect_id = getattr(actor, "id", None)
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
+            audit_payload = {
+                "contactId": contact_id,
+                # CODEX: serializza pipeline in modo enum-safe
+                "pipeline": _enum_val(pipeline_type),
+                "fromStage": state.stageKey,
+                "toStage": normalized_stage,
+                "reason": reason,
+                "note": note,
+            }
             audit_data = {
                 "eventType": event_type,
-                "payload": {
-                    "contactId": contact_id,
-                    # CODEX: serializza pipeline in modo enum-safe
-                    "pipeline": _enum_val(pipeline_type),
-                    "fromStage": state.stageKey,
-                    "toStage": normalized_stage,
-                    "reason": reason,
-                    "note": note,
-                },
+                "payload": audit_payload,
             }
             if actor_connect_id:
-                audit_data["actor"] = {"connect": {"id": actor_connect_id}}
+                audit_data["actorId"] = actor_connect_id
 
             logger.info(
                 "Creating audit log entry",
@@ -861,21 +814,12 @@ class PipelineService:
                 },
             )
 
-            try:
-                audit = await self._create_audit_log(
-                    prisma=prisma,
-                    event_type=event_type,
-                    payload=audit_data["payload"],
-                    actor_id=actor_connect_id,
-                )
-            except ForeignKeyViolationError as exc:
-                raise HTTPException(status_code=400, detail="Invalid actor id") from exc
-            except prisma_errors.FieldNotFoundError as exc:
-                logger.warning("AuditLog schema mismatch: actor relation", exc_info=True)
-                raise HTTPException(
-                    status_code=500,
-                    detail="AuditLog schema mismatch: actor relation",
-                ) from exc
+            audit = await self._create_audit_log(
+                prisma=prisma,
+                event_type=event_type,
+                payload=audit_payload,
+                actor_id=actor_connect_id,
+            )
 # ANCHOR: AUDITLOG_FIX_END
 
             record_event(
@@ -1044,22 +988,23 @@ class PipelineService:
                 },
             )
 
-            event_type = to_event_code(AuditEventType.ARCHIVE_REJECTED)
+            event_type = AuditEventType.ARCHIVE_REJECTED.name
             actor_connect_id = getattr(actor, "id", None)
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
+            audit_payload = {
+                "contactId": contact_id,
+                "requestId": archive_request.id,
+                "decision": "REJECTED",
+                "reason": request_reason.value,
+                "note": note,
+            }
             audit_data = {
                 "eventType": event_type,
-                "payload": {
-                    "contactId": contact_id,
-                    "requestId": archive_request.id,
-                    "decision": "REJECTED",
-                    "reason": request_reason.value,
-                    "note": note,
-                },
+                "payload": audit_payload,
             }
             if actor_connect_id:
-                audit_data["actor"] = {"connect": {"id": actor_connect_id}}
+                audit_data["actorId"] = actor_connect_id
 
             logger.info(
                 "Creating audit log entry",
@@ -1069,21 +1014,12 @@ class PipelineService:
                 },
             )
 
-            try:
-                audit = await self._create_audit_log(
-                    prisma=prisma,
-                    event_type=event_type,
-                    payload=audit_data["payload"],
-                    actor_id=actor_connect_id,
-                )
-            except ForeignKeyViolationError as exc:
-                raise HTTPException(status_code=400, detail="Invalid actor id") from exc
-            except prisma_errors.FieldNotFoundError as exc:
-                logger.warning("AuditLog schema mismatch: actor relation", exc_info=True)
-                raise HTTPException(
-                    status_code=500,
-                    detail="AuditLog schema mismatch: actor relation",
-                ) from exc
+            audit = await self._create_audit_log(
+                prisma=prisma,
+                event_type=event_type,
+                payload=audit_payload,
+                actor_id=actor_connect_id,
+            )
 # ANCHOR: AUDITLOG_FIX_END
 
             current_stage = _normalize_stage(state.stageKey) if state else None
@@ -1184,25 +1120,26 @@ class PipelineService:
             },
         )
 
-        event_type = to_event_code(AuditEventType.ARCHIVE_APPROVED)
+        event_type = AuditEventType.ARCHIVE_APPROVED.name
         actor_connect_id = getattr(actor, "id", None)
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
+        audit_payload = {
+            "contactId": contact.id,
+            "reason": reason.value,
+            "note": note,
+            "mode": mode,
+            "archivedAs": archived_as.value,
+            # CODEX: serializza pipeline in modo enum-safe
+            "pipeline": _enum_val(state.pipelineType),
+            "fromStage": normalized_stage,
+        }
         audit_data = {
             "eventType": event_type,
-            "payload": {
-                "contactId": contact.id,
-                "reason": reason.value,
-                "note": note,
-                "mode": mode,
-                "archivedAs": archived_as.value,
-                # CODEX: serializza pipeline in modo enum-safe
-                "pipeline": _enum_val(state.pipelineType),
-                "fromStage": normalized_stage,
-            },
+            "payload": audit_payload,
         }
         if actor_connect_id:
-            audit_data["actor"] = {"connect": {"id": actor_connect_id}}
+            audit_data["actorId"] = actor_connect_id
 
         logger.info(
             "Creating audit log entry",
@@ -1212,21 +1149,12 @@ class PipelineService:
             },
         )
 
-        try:
-            audit = await self._create_audit_log(
-                prisma=prisma,
-                event_type=event_type,
-                payload=audit_data["payload"],
-                actor_id=actor_connect_id,
-            )
-        except ForeignKeyViolationError as exc:
-            raise HTTPException(status_code=400, detail="Invalid actor id") from exc
-        except prisma_errors.FieldNotFoundError as exc:
-            logger.warning("AuditLog schema mismatch: actor relation", exc_info=True)
-            raise HTTPException(
-                status_code=500,
-                detail="AuditLog schema mismatch: actor relation",
-            ) from exc
+        audit = await self._create_audit_log(
+            prisma=prisma,
+            event_type=event_type,
+            payload=audit_payload,
+            actor_id=actor_connect_id,
+        )
 # ANCHOR: AUDITLOG_FIX_END
 
         record_event(
@@ -1302,25 +1230,26 @@ class PipelineService:
         if history is None:
             raise PipelineServiceError(500, "Impossibile registrare l'evento di pipeline.")
 
-        event_type = to_event_code(AuditEventType.ARCHIVE_REQUESTED)
+        event_type = AuditEventType.ARCHIVE_REQUESTED.name
         actor_connect_id = getattr(actor, "id", None)
 
 # ANCHOR: AUDITLOG_FIX_BEGIN
+        audit_payload = {
+            "contactId": contact.id,
+            "requestId": archive_request.id,
+            "reason": reason.value,
+            "note": note,
+            # CODEX: serializza pipeline in modo enum-safe
+            "pipeline": _enum_val(state.pipelineType),
+            "stage": normalized_stage,
+            "archivedAs": archived_as.value,
+        }
         audit_data = {
             "eventType": event_type,
-            "payload": {
-                "contactId": contact.id,
-                "requestId": archive_request.id,
-                "reason": reason.value,
-                "note": note,
-                # CODEX: serializza pipeline in modo enum-safe
-                "pipeline": _enum_val(state.pipelineType),
-                "stage": normalized_stage,
-                "archivedAs": archived_as.value,
-            },
+            "payload": audit_payload,
         }
         if actor_connect_id:
-            audit_data["actor"] = {"connect": {"id": actor_connect_id}}
+            audit_data["actorId"] = actor_connect_id
 
         logger.info(
             "Creating audit log entry",
@@ -1330,21 +1259,12 @@ class PipelineService:
             },
         )
 
-        try:
-            audit = await self._create_audit_log(
-                prisma=prisma,
-                event_type=event_type,
-                payload=audit_data["payload"],
-                actor_id=actor_connect_id,
-            )
-        except ForeignKeyViolationError as exc:
-            raise HTTPException(status_code=400, detail="Invalid actor id") from exc
-        except prisma_errors.FieldNotFoundError as exc:
-            logger.warning("AuditLog schema mismatch: actor relation", exc_info=True)
-            raise HTTPException(
-                status_code=500,
-                detail="AuditLog schema mismatch: actor relation",
-            ) from exc
+        audit = await self._create_audit_log(
+            prisma=prisma,
+            event_type=event_type,
+            payload=audit_payload,
+            actor_id=actor_connect_id,
+        )
 # ANCHOR: AUDITLOG_FIX_END
 
         record_event(
@@ -1557,16 +1477,6 @@ def _serialize_history(history: PipelineHistory) -> dict[str, Any]:
     }
 
 
-def _serialize_audit(audit: AuditLog) -> dict[str, Any]:
-    return {
-        "id": audit.id,
-        "actor_id": audit.actorId,
-        "event_type": getattr(audit.eventType, "value", audit.eventType),
-        "payload": audit.payload,
-        "created_at": audit.createdAt,
-    }
-
-
 def _serialize_contact(contact: Contact) -> dict[str, Any]:
     return {
         "id": contact.id,
@@ -1611,27 +1521,38 @@ def _serialize_status_history(entry: ContactStatusHistory) -> dict[str, Any]:
         "created_at": entry.createdAt,
     }
 
-# === ANCHOR: AUDIT_SERIALIZER_SAFE_BEGIN ===
-def _serialize_audit_safe(audit):
-    """
-    Safe serializer per AuditLog:
-    - Se 'audit' è None (audit disabilitato o schema mismatch) ritorna None.
-    - Gestisce sia camelCase (actorId, eventType, createdAt) che snake_case (actor_id, event_type, at).
-    """
-    if audit is None:
+# === AUDIT SERIALIZER SAFE BEGIN ===
+def _serialize_audit_safe(audit: Optional[Any]) -> Optional[dict[str, Any]]:
+    if not audit:
         return None
 
-    # prova a leggere le varianti dei campi
-    actor_id = getattr(audit, "actorId", getattr(audit, "actor_id", None))
-    event_type = getattr(audit, "eventType", getattr(audit, "event_type", None))
-    created_at = getattr(audit, "createdAt", getattr(audit, "at", None))
+    def pick(obj, *keys):
+        for k in keys:
+            if hasattr(obj, k):
+                return getattr(obj, k)
+            if isinstance(obj, dict) and k in obj:
+                return obj[k]
+        return None
 
-    # _enum_val() esiste già nel file; se event_type è Enum lo converte in string
+    actor_id = pick(audit, "actor_id", "actorId")
+    event_type = pick(audit, "event_type", "eventType", "eventType".lower())
+    payload = pick(audit, "payload")
+    created_at = pick(audit, "created_at", "createdAt", "at")
+
+    if isinstance(event_type, AuditEventType):
+        event_type = event_type.name
+    else:
+        event_type = getattr(event_type, "value", event_type)
+
+    if created_at is None:
+        created_at = datetime.now(timezone.utc)
+
+    _id = pick(audit, "id")
     return {
-        "id": getattr(audit, "id", None),
+        "id": _id,
         "actor_id": actor_id,
-        "event_type": _enum_val(event_type),
-        "payload": getattr(audit, "payload", None),
+        "event_type": event_type,
+        "payload": payload,
         "created_at": created_at,
     }
-# === ANCHOR: AUDIT_SERIALIZER_SAFE_END ===
+# === AUDIT SERIALIZER SAFE END ===
