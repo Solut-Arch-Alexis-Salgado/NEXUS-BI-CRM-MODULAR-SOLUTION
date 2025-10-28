@@ -18,7 +18,7 @@ import {
   mockTerritoryPerformance,
   mockRecommendations,
 } from './data';
-import { PIPELINE_RULES } from '../../domain/pipeline/rules';
+import { MOVE_REASON_MAP, PIPELINE_RULES } from '../../domain/pipeline/rules';
 import { isSuccessOnly } from '../../domain/pipeline/archive';
 import type {
   AccountSnapshot,
@@ -452,6 +452,23 @@ const matchesFilters = (contact: Contact, filters: ContactFilters): boolean => {
 };
 
 export const mockApi = {
+  // ANCHOR: MOCK_PIPELINE_RULES_BEGIN
+  async getPipelineRules(): Promise<{
+    allowedTransitions: typeof PIPELINE_RULES;
+    advanceReasons: Record<string, string[]>;
+    archiveReasons: Record<string, string[]>;
+    clientTypes: string[];
+  }> {
+    return {
+      allowedTransitions: PIPELINE_RULES,
+      advanceReasons: {
+        NUOVI_LEAD: [...MOVE_REASON_MAP.NUOVI_LEAD],
+      },
+      archiveReasons: {},
+      clientTypes: ['NEGOZIANTE', 'HORECA', 'ALTRO'],
+    };
+  },
+  // ANCHOR: MOCK_PIPELINE_RULES_END
   async getContacts(filters: ContactFilters = {}): Promise<PaginatedContacts> {
     const page = filters.page ?? 1;
     const pageSize = filters.pageSize ?? 25;

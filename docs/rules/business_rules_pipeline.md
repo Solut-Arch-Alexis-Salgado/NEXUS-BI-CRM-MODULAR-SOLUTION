@@ -37,3 +37,18 @@ Fasi: `NUOVO_ORDINE → IN_LAVORAZIONE → { EVASO | NON_EVASO }`
 
 ## 5) Tracciamento
 - Timeline transizioni: timestamp, from/to, pipeline, user, motivo (se archiviazione).
+
+<!-- ANCHOR: RULES_DOCS_CANONICAL_BEGIN -->
+## Canonical & Aliases
+
+- **Fonte canonica** delle regole: `GET /pipeline/rules` (backend).  
+- La UI applica **alias bidirezionali** per compatibilità:
+  - **PUSH:** `NUOVI ↔ NUOVI_LEAD`, `ATTIVO ↔ WON`, `PERSO ↔ LOST`
+  - **PULL:** `NUOVO_ORDINE ↔ IN_ATTESA`, `EVASO ↔ CHIUSO`, `NON_EVASO ↔ IN_LAVORAZIONE`
+- Il FE tenta sempre il **caricamento runtime** delle regole; se non riuscito, **fallback** allo statico `PIPELINE_RULES`.
+- Le motivazioni (es. `NUOVI_LEAD`) sono lette da `/pipeline/rules`; se assenti, fallback a:
+  - `NUOVI_LEAD`: `["Lead qualificato", "Dati di contatto confermati"]`.
+
+> **Nota:** ogni modifica locale a `PIPELINE_RULES` deve essere rispecchiata lato backend, ma la fonte verità resta l’endpoint canonico.
+/* timestamp auto: aggiornato runtime */
+<!-- ANCHOR: RULES_DOCS_CANONICAL_END -->

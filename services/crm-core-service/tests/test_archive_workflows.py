@@ -9,6 +9,7 @@ import asyncio
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from uuid import uuid4
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
 if str(SERVICE_ROOT) not in sys.path:
@@ -88,7 +89,7 @@ except ImportError:
 
 from prisma.enums import ArchiveRequestStatus, PipelineType
 
-from app.models.pipeline_domain import ArchiveReason
+from app.models.pipeline_domain import ArchiveOutcome, ArchiveReason
 from app.routers.contacts_archive import (
     get_actor_context,
     get_pipeline_service,
@@ -115,6 +116,18 @@ def _build_actor() -> ActorContext:
     return ActorContext(id="actor-1", role="CEO", original_role="CEO", permissions=permissions)
 
 
+# ANCHOR: TESTS_ASSERT_JOURNAL_BEGIN
+def assert_journal_id(payload: object) -> None:
+    if isinstance(payload, dict):
+        journal_id = payload.get("journal_id")
+    else:
+        journal_id = getattr(payload, "journal_id", None)
+    assert isinstance(journal_id, str) and bool(journal_id.strip())
+
+
+# ANCHOR: TESTS_ASSERT_JOURNAL_END
+
+
 def test_archive_endpoint_requires_reason() -> None:
     app = FastAPI()
     app.include_router(contacts_archive_router)
@@ -126,7 +139,11 @@ def test_archive_endpoint_requires_reason() -> None:
     app.dependency_overrides[get_actor_context] = _build_actor
 
     client = TestClient(app)
-    response = client.post("/contacts/contact-123/archive", json={"note": "Missing reason"})
+    response = client.post(
+        "/contacts/contact-123/archive",
+        json={"note": "Missing reason"},
+        headers=archive_headers(),
+    )
     assert response.status_code == 422
 
 
@@ -168,6 +185,7 @@ def test_archive_immediately_audit_tracks_reason_and_note() -> None:
     )
 
     async def history_side_effect(*, data: dict) -> SimpleNamespace:
+        performed_by = data["performedBy"]["connect"]["id"]
         return SimpleNamespace(
             id="history-1",
             contactId=data["contactId"],
@@ -175,7 +193,7 @@ def test_archive_immediately_audit_tracks_reason_and_note() -> None:
             fromStage=data["fromStage"],
             toPipeline=data["toPipeline"],
             toStage=data["toStage"],
-            performedById=data["performedById"],
+            performedById=performed_by,
             note=data["note"],
             occurredAt=now,
         )
@@ -212,13 +230,18 @@ def test_archive_immediately_audit_tracks_reason_and_note() -> None:
             state=state,
             contact=contact,
             actor=actor,
+            actor_id=actor.id,
             reason=reason,
             note=note,
+            archived_as=ArchiveOutcome.NEGATIVE,
         )
     )
 
+    assert_journal_id(result)
+
     history_call = prisma.pipelinehistory.create.await_args
     assert history_call.kwargs["data"]["note"] == note
+    assert history_call.kwargs["data"]["performedBy"] == {"connect": {"id": actor.id}}
 
     audit_call = prisma.auditlog.create.await_args
     payload = audit_call.kwargs["data"]["payload"]
@@ -271,6 +294,7 @@ def test_request_archive_persists_reason_and_note() -> None:
     )
 
     async def history_side_effect(*, data: dict) -> SimpleNamespace:
+        performed_by = data["performedBy"]["connect"]["id"]
         return SimpleNamespace(
             id="history-2",
             contactId=data["contactId"],
@@ -278,7 +302,7 @@ def test_request_archive_persists_reason_and_note() -> None:
             fromStage=data["fromStage"],
             toPipeline=data["toPipeline"],
             toStage=data["toStage"],
-            performedById=data["performedById"],
+            performedById=performed_by,
             note=data["note"],
             occurredAt=now,
         )
@@ -306,13 +330,20 @@ def test_request_archive_persists_reason_and_note() -> None:
             state=state,
             contact=contact,
             actor=actor,
+            actor_id=actor.id,
             reason=reason,
             note=note,
+            archived_as=ArchiveOutcome.NEGATIVE,
         )
     )
 
+    assert_journal_id(payload)
+
     request_call = prisma.archiverequest.create.await_args
     assert request_call.kwargs["data"]["reason"] == reason.value
+
+    history_call = prisma.pipelinehistory.create.await_args
+    assert history_call.kwargs["data"]["performedBy"] == {"connect": {"id": actor.id}}
 
     audit_call = prisma.auditlog.create.await_args
     audit_payload = audit_call.kwargs["data"]["payload"]
@@ -322,3 +353,15 @@ def test_request_archive_persists_reason_and_note() -> None:
     assert payload["history_entry"]["note"] == note
     assert payload["audit_log"]["payload"]["reason"] == reason.value
     assert payload["audit_log"]["payload"]["note"] == note
+# ANCHOR: TESTS_HEADERS_BEGIN
+def archive_headers(extra_headers: dict[str, str] | None = None) -> dict[str, str]:
+    headers = {
+        "X-Actor-Id": "actor-1",
+        "Idempotency-Key": str(uuid4()),
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    return headers
+
+
+# ANCHOR: TESTS_HEADERS_END

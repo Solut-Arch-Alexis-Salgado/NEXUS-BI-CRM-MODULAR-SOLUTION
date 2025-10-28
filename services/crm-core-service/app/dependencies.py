@@ -26,11 +26,17 @@ async def get_actor_context(request: Request) -> ActorContext:
     if permissions_bypass():
         return build_actor_context("svc-dev", "CEO")
 
+    actor_id = request.headers.get("X-Actor-Id")
+    if not actor_id:
+        raise HTTPException(status_code=422, detail="Header X-Actor-Id mancante.")
+
     user = getattr(request.state, "user", None)
     if user is None:
         raise HTTPException(status_code=401, detail="Utente non autenticato.")
     if not hasattr(user, "role"):
         raise HTTPException(status_code=500, detail="Profilo utente privo di ruolo.")
+    if getattr(user, "id", None) != actor_id:
+        raise HTTPException(status_code=422, detail="L'header X-Actor-Id non corrisponde all'utente autenticato.")
     return build_actor_context(user.id, user.role)
 
 

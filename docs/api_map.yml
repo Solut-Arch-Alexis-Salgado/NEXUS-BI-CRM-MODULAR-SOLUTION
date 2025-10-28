@@ -1,0 +1,114 @@
+# ANCHOR: API_MAP_REDIRECT_NOTE_BEGIN
+# NOTE: canonical location is docs/rules/api_map.yml (this file exists for convenience only).
+# ANCHOR: API_MAP_REDIRECT_NOTE_END
+# ANCHOR: API_MAP_BEGIN
+name: Nexus CRM TSvapo API Map
+version: 0.3
+generated_at: 2025-10-18
+
+policies:
+  single_pipeline_membership: true
+  single_stage_per_contact: true
+  idempotency_header_required: true
+  x_actor_id_required: true
+  journal_required_for_events:
+    - membership_create
+    - stage_transition
+    - lead_recycle
+    - rework
+    - order_reopen
+    - archive_success
+    - archive_lost
+    - promote_to_pull
+    - archive_reason_selected
+
+services:
+  - service: crm-core-service
+    base_url: http://localhost:8000
+    description: FastAPI core backend for contacts, pipeline and analytics
+    endpoints:
+      - method: GET
+        path: /pipeline/rules
+        status: active
+        request_schema: {}
+        response_schema:
+          allowedTransitions: object
+          advanceReasons: object
+          archiveReasons: object
+          clientTypes:
+            - string
+
+      - method: GET
+        path: /contacts/{contact_id}/pipeline-membership
+        status: active
+        response_schema:
+          exists: boolean
+          pipeline: string
+          stage: string
+          updatedAt: string
+          extras:
+            owner_id: string
+            owner_name: string
+            client_type?: string
+            last_transition_ts?: string
+
+      - method: POST
+        path: /contacts/{contact_id}/pipeline-membership
+        status: active
+        headers_required: [X-Actor-Id, Idempotency-Key]
+        request_schema:
+          pipeline: string
+          stage: string
+          extras?: object
+        response_schema:
+          conflict: boolean
+          existing?: { pipeline: string, stage: string, updatedAt: string }
+          membership?: { contact_id: string, pipeline: string, stage: string, extras?: object }
+          journal_id?: string
+
+      - method: POST
+        path: /pipeline/transition
+        status: active
+        headers_required: [X-Actor-Id, Idempotency-Key]
+        request_schema:
+          contact_id: string
+          pipeline: string
+          to_stage: string
+          reason?: string
+          notes?: string
+        response_schema:
+          ok: boolean
+          contact_id: string
+          pipeline: string
+          from_stage: string
+          to_stage: string
+          journal_id: string
+
+      - method: POST
+        path: /pipeline/promote
+        status: active
+        headers_required: [X-Actor-Id, Idempotency-Key]
+        request_schema:
+          contact_id: string
+          from_stage?: string
+          to_stage?: string
+          note?: string
+        response_schema:
+          ok: boolean
+          from_pipeline: string
+          to_pipeline: string
+          journal_id: string
+
+      - method: POST
+        path: /contacts/{contact_id}/archive
+        status: active
+        headers_required: [X-Actor-Id, Idempotency-Key]
+        request_schema:
+          outcome: { type: string, enum: ["success", "negative"] }
+          reason?: string
+          notes?: string
+        response_schema:
+          ok: boolean
+          archived_as: string
+          journal_id: string
+# ANCHOR: API_MAP_END

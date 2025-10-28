@@ -7,7 +7,6 @@ import { getMoveReasons } from '../../domain/pipeline/rules';
 import { getArchiveReasons, isSuccessOnly } from '../../domain/pipeline/archive';
 import type { Outcome } from '../../domain/pipeline/archive';
 import type { ClientType } from '../../types/domain';
-
 import './ActionMenu.css';
 import { Form, Input } from 'antd';
 
@@ -67,6 +66,24 @@ export const PipelineActionMenu = ({
 
   void _entityName;
 
+  // ANCHOR: UI_RULES_NUOVI_LEAD_BEGIN
+  // Assumi che loadPipelineRulesFromBackend sia chiamato a bootstrap (es. App.tsx o Layout)
+  const advanceReasons = (globalThis as any).__PIPELINE_ADVANCE_REASONS__ ?? {};
+  const reasonsNuoviLead: string[] =
+    advanceReasons.NUOVI_LEAD
+    ?? advanceReasons['NUOVI'] // compat se BE restituisce alias legacy (poco probabile)
+    ?? ['Lead qualificato', 'Dati di contatto confermati']; // fallback sicuro
+  // usare reasonsNuoviLead nel modal "Qualifica lead"
+  // ANCHOR: UI_RULES_NUOVI_LEAD_END
+
+  const nuoviLeadAdvanceReasons = useMemo(
+    () =>
+      reasonsNuoviLead
+        .map((reason) => (typeof reason === 'string' ? reason.trim() : ''))
+        .filter((reason): reason is string => Boolean(reason)),
+    [reasonsNuoviLead],
+  );
+
   const currentIndex = useMemo(() => stageOrder.indexOf(stage.id), [stage.id, stageOrder]);
 
   const { forwardTransitions, backwardTransitions } = useMemo(() => {
@@ -104,11 +121,18 @@ export const PipelineActionMenu = ({
   }));
 
   const buildReasonOptions = useCallback(
-    (targetStageId?: string) =>
-      getMoveReasons(stage.id, targetStageId).map((reason) => ({ value: reason, label: reason })),
-    [stage.id],
+    (targetStageId?: string) => {
+      if (stage.pipelineType === 'PUSH' && stage.id === 'NUOVI' && nuoviLeadAdvanceReasons.length) {
+        return nuoviLeadAdvanceReasons.map((reason) => ({ value: reason, label: reason }));
+      }
+      return getMoveReasons(stage.id, targetStageId).map((reason) => ({ value: reason, label: reason }));
+    },
+    [nuoviLeadAdvanceReasons, stage.id, stage.pipelineType],
   );
   const [reasonOptions, setReasonOptions] = useState(() => buildReasonOptions());
+  useEffect(() => {
+    setReasonOptions(buildReasonOptions());
+  }, [buildReasonOptions]);
 
   const submitTransition = (targetStageId: string, extras?: PipelineTransitionExtras) => {
     if (!targetStageId) {

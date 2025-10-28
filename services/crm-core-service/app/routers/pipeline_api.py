@@ -43,8 +43,11 @@ async def promote_contact(
     payload: PromotionRequest,
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
-    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
+    idempotency_key: str = Header(..., alias="Idempotency-Key"),
+    actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
+    if not actor_id:
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.promote_push_to_pull(
             contact_id=payload.contact_id,
@@ -54,6 +57,7 @@ async def promote_contact(
             to_stage=payload.to_stage,
             note=payload.note,
             actor=actor,
+            actor_id=actor_id,
             idempotency_key=idempotency_key,
         )
     except PipelineServiceError as exc:
@@ -67,14 +71,19 @@ async def transition_stage(
     payload: TransitionRequest,
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
+    actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
+    if not actor_id:
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.transition(
             contact_id=payload.contact_id,
             pipeline_type=_pipeline_type(payload.pipeline_type, "pipeline_type"),
             to_stage=payload.to_stage,
-            note=payload.note,
+            reason=payload.reason,
+            note=payload.notes,
             actor=actor,
+            actor_id=actor_id,
         )
     except PipelineServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

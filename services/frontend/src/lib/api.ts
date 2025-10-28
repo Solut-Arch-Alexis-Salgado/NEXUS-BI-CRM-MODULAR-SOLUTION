@@ -18,6 +18,7 @@ import type {
   PivotQuery,
   PivotResult,
   PullPipelineItem,
+  type PullPipelineStatus,
   PullPipelineMetricsSnapshot,
   PullPipelineSummary,
   Recommendation,
@@ -52,7 +53,10 @@ import type {
   ContactMembershipResponse,
   CreateMembershipResponse,
   CreateContactMembershipPayload,
+  PipelineTransitionResponse,
+  type MembershipInfo,
 } from './api-types';
+import { normalizeStageToBE, normalizeStageToFE } from '../domain/pipeline/rules';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
@@ -62,6 +66,28 @@ const httpClient: AxiosInstance = axios.create({
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
 });
+
+// ANCHOR: API_HEADERS_BEGIN
+const resolveActorId = (): string => {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    const stored = window.localStorage.getItem('actorId');
+    if (stored && stored.trim()) {
+      return stored;
+    }
+  }
+  return 'usr_123';
+};
+
+httpClient.interceptors.request.use((config) => {
+  const headers = config.headers ?? {};
+  const actorId = resolveActorId();
+  if (actorId && !headers['X-Actor-Id']) {
+    headers['X-Actor-Id'] = actorId;
+  }
+  config.headers = headers;
+  return config;
+});
+// ANCHOR: API_HEADERS_END
 
 const isNotFoundError = (error: unknown): boolean => axios.isAxiosError(error) && error.response?.status === 404;
 
@@ -102,6 +128,80 @@ const EMPTY_PULL_SUMMARY: PullPipelineSummary = {
   },
 };
 
+const normalizeStageInput = (pipeline: PipelineType, stage?: string | null): string | null | undefined => {
+  if (typeof stage !== 'string' || stage.trim() === '') {
+    return stage ?? undefined;
+  }
+  return normalizeStageToBE(pipeline, stage);
+};
+
+const normalizeStageOutput = (
+  pipeline: PipelineType | null | undefined,
+  stage?: string | null,
+): string | null => {
+  if (!pipeline || !stage) {
+    return stage ?? null;
+  }
+  return normalizeStageToFE(pipeline, stage);
+};
+
+const normalizeMembershipResponse = (membership: ContactMembershipResponse): ContactMembershipResponse => {
+  const pipeline = membership.pipeline ?? null;
+  const normalizedStage = normalizeStageOutput(pipeline, membership.stage);
+  return { ...membership, stage: normalizedStage };
+};
+
+const normalizePullStatus = (status: string): PullPipelineStatus => {
+  return normalizeStageToFE('PULL', status) as PullPipelineStatus;
+};
+
+const withNormalizedPullStatus = <T extends { status: string }>(item: T): T => ({
+  ...item,
+  status: normalizePullStatus(item.status),
+});
+
+const normalizeLeadStage = (lead: Lead): Lead => ({
+  ...lead,
+  status: normalizeStageToFE('PUSH', lead.status) as LeadStatus,
+});
+
+const normalizeLeadPatchPayload = (payload: LeadPatchPayload): LeadPatchPayload => {
+  const next: LeadPatchPayload = { ...payload };
+  if (typeof payload.stage === 'string' && payload.stage.trim() !== '') {
+    next.stage = (normalizeStageInput('PUSH', payload.stage) ?? payload.stage) as LeadStatus;
+  }
+  if (typeof payload.status === 'string' && payload.status.trim() !== '') {
+    next.status = (normalizeStageInput('PUSH', payload.status) ?? payload.status) as LeadStatus;
+  }
+  return next;
+};
+
+const normalizeMembershipInfo = (membership?: MembershipInfo | null): MembershipInfo | null | undefined => {
+  if (membership === undefined) {
+    return undefined;
+  }
+  if (membership === null) {
+    return null;
+  }
+  return {
+    ...membership,
+    stage: normalizeStageOutput(membership.pipeline, membership.stage) ?? membership.stage,
+  };
+};
+
+const normalizeCreateMembershipResponse = (
+  response: CreateMembershipResponse,
+): CreateMembershipResponse => {
+  const base = normalizeMembershipResponse(response);
+  return {
+    ...response,
+    ...base,
+    membership: normalizeMembershipInfo(response.membership),
+    lead: response.lead ? normalizeLeadStage(response.lead) : response.lead,
+    pullItem: response.pullItem ? withNormalizedPullStatus(response.pullItem) : response.pullItem,
+  };
+};
+
 export const setApiUserRole = (role: UserRole | null | undefined) => {
   if (role) {
     httpClient.defaults.headers.common['X-Role'] = role.toUpperCase();
@@ -126,8 +226,6 @@ export type PipelineTransitionRequest = {
   clientType?: string | null;
 };
 
-export type PipelineTransitionResponse = { ok: boolean };
-
 interface RequestConfig<TBody = unknown> {
   method: HttpMethod;
   url: string;
@@ -149,15 +247,21 @@ const generateIdempotencyKey = () => {
   return Math.random().toString(36).slice(2, 10);
 };
 
+// ANCHOR: API_IDEMPOTENCY_BEGIN
+const withIdempotencyKey = <TBody = unknown>(config: RequestConfig<TBody>): RequestConfig<TBody> => {
+  const headers = { ...(config.headers ?? {}) };
+  if (!headers['Idempotency-Key']) {
+    headers['Idempotency-Key'] = generateIdempotencyKey();
+  }
+  return { ...config, headers };
+};
+
 const requestWithIdempotency = async <TResponse, TBody = unknown>(
   config: RequestConfig<TBody>,
 ): Promise<TResponse> => {
-  const headers = {
-    ...(config.headers ?? {}),
-    'Idempotency-Key': generateIdempotencyKey(),
-  };
-  return await request<TResponse, TBody>({ ...config, headers });
+  return await request<TResponse, TBody>(withIdempotencyKey(config));
 };
+// ANCHOR: API_IDEMPOTENCY_END
 
 const call = async <T>(mockFn: () => Promise<T> | T, httpFn: () => Promise<T>): Promise<T> => {
   if (USE_MOCK) {
@@ -255,7 +359,13 @@ const createContactMembershipRequest = (
   requestWithIdempotency<CreateMembershipResponse, CreateContactMembershipPayload>({
     method: 'post',
     url: `/crm/contacts/${encodeURIComponent(contactId)}/pipeline-membership`,
-    data: payload,
+    data: {
+      ...payload,
+      stage:
+        payload.stage === null
+          ? null
+          : normalizeStageInput(payload.pipeline, payload.stage ?? undefined) ?? undefined,
+    },
   });
 
 const serializeKpiParams = (params?: GetKpisParams): WithMetricKeys => {
@@ -290,6 +400,22 @@ export const Api = {
       () => mockApi.getContact(contactId),
       () => request<Contact>({ method: 'get', url: `/crm/contacts/${encodeURIComponent(contactId)}` }),
     ),
+  // ANCHOR: API_RULES_FETCH_BEGIN
+  getPipelineRules: () =>
+    call(
+      () => mockApi.getPipelineRules(),
+      () =>
+        request<{
+          allowedTransitions?: Record<string, unknown>;
+          advanceReasons?: Record<string, string[]>;
+          archiveReasons?: Record<string, string[]>;
+          clientTypes?: string[];
+        }>({
+          method: 'get',
+          url: '/pipeline/rules',
+        }),
+    ),
+  // ANCHOR: API_RULES_FETCH_END
   createContact: (payload: Partial<Contact>) =>
     call<Contact>(
       () => mockApi.createContact(payload),
@@ -302,53 +428,63 @@ export const Api = {
     ),
   getLeads: (params?: GetLeadsParams) =>
     call<Lead[]>(
-      () => mockApi.getLeads(params ?? {}),
-      () =>
-        request<Lead[]>({
+      async () => (await mockApi.getLeads(params ?? {})).map(normalizeLeadStage),
+      async () => {
+        const httpParams = params
+          ? {
+              ...params,
+              stage: params.stage ? normalizeStageInput('PUSH', params.stage) ?? params.stage : undefined,
+              territory: params.territory ? normalizeTerritory(params.territory) : undefined,
+            }
+          : undefined;
+        const leads = await request<Lead[]>({
           method: 'get',
           url: '/crm/leads',
-          params: params
-            ? {
-                ...params,
-                territory: params.territory ? normalizeTerritory(params.territory) : undefined,
-              }
-            : undefined,
-        }),
+          params: httpParams,
+        });
+        return leads.map(normalizeLeadStage);
+      },
     ),
   getLead: (leadId: string) =>
     call<Lead>(
-      () => mockApi.getLead(leadId),
-      () => request<Lead>({ method: 'get', url: `/crm/leads/${leadId}` }),
+      async () => normalizeLeadStage(await mockApi.getLead(leadId)),
+      async () => normalizeLeadStage(await request<Lead>({ method: 'get', url: `/crm/leads/${leadId}` })),
     ),
   createLead: (payload: CreateLeadPayload) =>
     call<Lead>(
-      () => mockApi.createLead(payload),
-      () =>
-        request<Lead, CreateLeadPayload>({
-          method: 'post',
-          url: '/crm/leads',
-          data: payload,
-        }),
+      async () => normalizeLeadStage(await mockApi.createLead(payload)),
+      async () =>
+        normalizeLeadStage(
+          await request<Lead, CreateLeadPayload>({
+            method: 'post',
+            url: '/crm/leads',
+            data: payload,
+          }),
+        ),
     ),
   updateLead: (leadId: string, payload: LeadPatchPayload) =>
     call<Lead>(
-      () => mockApi.updateLead(leadId, payload),
-      () =>
-        request<Lead, LeadPatchPayload>({
-          method: 'patch',
-          url: `/crm/leads/${leadId}`,
-          data: payload,
-        }),
+      async () => normalizeLeadStage(await mockApi.updateLead(leadId, payload)),
+      async () =>
+        normalizeLeadStage(
+          await request<Lead, LeadPatchPayload>({
+            method: 'patch',
+            url: `/crm/leads/${leadId}`,
+            data: normalizeLeadPatchPayload(payload),
+          }),
+        ),
     ),
   updateLeadStage: (leadId: string, stage: LeadStatus) =>
     call<Lead>(
-      () => mockApi.updateLeadStage(leadId, stage),
-      () =>
-        request<Lead, { stage: LeadStatus }>({
-          method: 'patch',
-          url: `/crm/leads/${leadId}/stage`,
-          data: { stage },
-        }),
+      async () => normalizeLeadStage(await mockApi.updateLeadStage(leadId, stage)),
+      async () =>
+        normalizeLeadStage(
+          await request<Lead, { stage: LeadStatus }>({
+            method: 'patch',
+            url: `/crm/leads/${leadId}/stage`,
+            data: { stage: normalizeStageInput('PUSH', stage) ?? stage },
+          }),
+        ),
     ),
   getPipelineSummary: (arg: PipelineType | AnalyticsFilterParams = 'PUSH') =>
     call<PipelineSummary | PullPipelineSummary>(
@@ -408,14 +544,15 @@ export const Api = {
     ),
   getLeadsByStage: (stage: LeadStatus) =>
     call<Lead[]>(
-      () => mockApi.getLeads({ stage }),
+      async () => (await mockApi.getLeads({ stage })).map(normalizeLeadStage),
       async () => {
         try {
-          return await request<Lead[]>({
+          const leads = await request<Lead[]>({
             method: 'get',
             url: '/crm/leads',
-            params: { stage },
+            params: { stage: normalizeStageInput('PUSH', stage) ?? stage },
           });
+          return leads.map(normalizeLeadStage);
         } catch (error) {
           if (isNotFoundError(error)) {
             return [];
@@ -428,32 +565,38 @@ export const Api = {
     call<PipelineTransitionResponse>(
       () => mockApi.transitionPipelineStage(payload),
       () =>
-        httpClient
-          .post<PipelineTransitionResponse>(
-            '/pipeline/transition',
-            {
-              contact_id: payload.contactId,
-              pipeline_type: payload.pipeline,
-              to_stage: payload.target,
-            },
-            { headers: { 'Idempotency-Key': generateIdempotencyKey() } },
-          )
-          .then((r) => r.data),
+        requestWithIdempotency<PipelineTransitionResponse, {
+          contact_id: string;
+          pipeline_type: PipelineType;
+          to_stage: string;
+        }>({
+          method: 'post',
+          url: '/pipeline/transition',
+          data: {
+            contact_id: payload.contactId,
+            pipeline_type: payload.pipeline,
+            to_stage: normalizeStageInput(payload.pipeline, payload.target) ?? payload.target,
+          },
+        }),
     ),
   getPullPipelineItems: (params?: { status?: PullPipelineItem['status'] }) =>
     call<PullPipelineItem[]>(
-      () => mockApi.getPullPipelineItems(params),
+      async () => (await mockApi.getPullPipelineItems(params)).map(withNormalizedPullStatus),
       async () => {
         try {
+          const statusParam = params?.status
+            ? normalizeStageInput('PULL', params.status) ?? params.status
+            : undefined;
           const items = await request<PullPipelineItem[]>({
             method: 'get',
             url: '/crm/pipeline/pull',
-            params: params?.status ? { status: params.status } : undefined,
+            params: params?.status ? { status: statusParam } : undefined,
           });
+          const normalized = items.map(withNormalizedPullStatus);
           if (params?.status) {
-            return items.filter((item) => item.status === params.status);
+            return normalized.filter((item) => item.status === params.status);
           }
-          return items;
+          return normalized;
         } catch (error) {
           if (isNotFoundError(error)) {
             return [];
@@ -464,34 +607,49 @@ export const Api = {
     ),
   updatePullPipelineStage: (payload: UpdatePullPipelineStagePayload) =>
     call<PullPipelineItem>(
-      () => mockApi.updatePullPipelineStage(payload),
+      async () => withNormalizedPullStatus(await mockApi.updatePullPipelineStage(payload)),
       () =>
         request<PullPipelineItem, UpdatePullPipelineStagePayload>({
           method: 'patch',
           url: `/crm/pipeline/pull/${payload.itemId}`,
-          data: payload,
-        }),
+          data: {
+            ...payload,
+            status: normalizeStageInput('PULL', payload.status) ?? payload.status,
+          },
+        }).then(withNormalizedPullStatus),
     ),
   promoteLead: (payload: PromoteLeadPayload) =>
     call<{ lead: Lead; item: PullPipelineItem }>(
-      () => mockApi.promoteLead(payload),
+      async () => {
+        const response = await mockApi.promoteLead(payload);
+        return { ...response, item: withNormalizedPullStatus(response.item), lead: normalizeLeadStage(response.lead) };
+      },
       () =>
-        request<{ lead: Lead; item: PullPipelineItem }, PromoteLeadPayload>({
+        requestWithIdempotency<{ lead: Lead; item: PullPipelineItem }, { leadId: string; targetStatus?: string }>({
           method: 'post',
           url: '/crm/pipeline/promote',
-          data: payload,
-        }),
+          data: {
+            ...payload,
+            targetStatus: payload.targetStatus
+              ? normalizeStageInput('PULL', payload.targetStatus) ?? payload.targetStatus
+              : payload.targetStatus,
+          },
+        }).then((response) => ({
+          ...response,
+          lead: normalizeLeadStage(response.lead),
+          item: withNormalizedPullStatus(response.item),
+        })),
     ),
   createContactMembership: (contactId: string, payload: CreateContactMembershipPayload) =>
     call<CreateMembershipResponse>(
-      () => mockApi.createContactMembership(contactId, payload),
-      () => createContactMembershipRequest(contactId, payload),
+      async () => normalizeCreateMembershipResponse(await mockApi.createContactMembership(contactId, payload)),
+      async () => normalizeCreateMembershipResponse(await createContactMembershipRequest(contactId, payload)),
     ),
   promoteToPull: (payload: PromotionRequest) =>
     call<PromotionResponse>(
       () => mockApi.promoteToPull(payload),
       () =>
-        request<PromotionResponse, PromotionRequest>({
+        requestWithIdempotency<PromotionResponse, PromotionRequest>({
           method: 'post',
           url: '/crm/pipeline/promote',
           data: payload,
@@ -501,7 +659,7 @@ export const Api = {
     call<ArchiveResponse>(
       () => mockApi.archiveContact(contactId, payload),
       () =>
-        request<ArchiveResponse, ArchiveRequest>({
+        requestWithIdempotency<ArchiveResponse, ArchiveRequest>({
           method: 'post',
           url: `/crm/contacts/${encodeURIComponent(contactId)}/archive`,
           data: payload,
@@ -667,8 +825,8 @@ export const Api = {
     ),
   getContactMembership: (contactId: string) =>
     call<ContactMembershipResponse>(
-      () => mockApi.getContactMembership(contactId),
-      () => getContactMembershipRequest(contactId),
+      async () => normalizeMembershipResponse(await mockApi.getContactMembership(contactId)),
+      async () => normalizeMembershipResponse(await getContactMembershipRequest(contactId)),
     ),
 };
 

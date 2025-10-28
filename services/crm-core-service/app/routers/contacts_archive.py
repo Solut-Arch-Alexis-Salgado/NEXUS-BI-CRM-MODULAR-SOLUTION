@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from prisma import Prisma
 
 from ..dependencies import get_actor_context, get_prisma_client, permissions_bypass
@@ -32,13 +32,18 @@ async def archive_contact(
     payload: ArchiveRequestPayload,
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
+    actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
+    if not actor_id:
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.archive_contact(
             contact_id=contact_id,
+            outcome=payload.outcome,
             reason=payload.reason,
             note=payload.note,
             actor=actor,
+            actor_id=actor_id,
         )
     except PipelineServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
@@ -52,13 +57,17 @@ async def approve_archive_request(
     payload: Optional[ArchiveDecisionPayload] = Body(default=None),
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
+    actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
+    if not actor_id:
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.approve_archive(
             contact_id=contact_id,
             request_id=payload.request_id if payload else None,
             actor=actor,
             note=payload.note if payload else None,
+            actor_id=actor_id,
         )
     except PipelineServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
@@ -72,13 +81,17 @@ async def reject_archive_request(
     payload: Optional[ArchiveDecisionPayload] = Body(default=None),
     service: PipelineService = Depends(get_pipeline_service),
     actor: ActorContext = Depends(get_actor_context),
+    actor_id: str | None = Header(None, alias="X-Actor-Id"),
 ):
+    if not actor_id:
+        raise HTTPException(status_code=400, detail="Header X-Actor-Id mancante.")
     try:
         result = await service.reject_archive(
             contact_id=contact_id,
             request_id=payload.request_id if payload else None,
             actor=actor,
             note=payload.note if payload else None,
+            actor_id=actor_id,
         )
     except PipelineServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
